@@ -12,7 +12,9 @@ Inter, self-hosted, weights 400 to 600. Sebastian asked for Inter or Geist. Syst
 
 ## Layout
 
-An 880px column. Sticky header with the wordmark, Feed, Projects, About, and the theme button. The feed is rows with a bottom border and a hover wash. The advisory page leads with the upgrade, then the affected packages, then the longer advisory text.
+A 1080px column. Sticky header with the wordmark, Feed, Projects, About, and the theme button. The home page opens with the advisories heading, then figures for the current window, drawn from the dataset at build time: a ruled strip (advisories, critical, high, this week), weekly bars stacked by severity, then severity, projects, categories, ecosystems, and whether a patched version is listed. Severity color stays the only saturated color. Counts and bars are text as well as pictures.
+
+The feed is rows with a bottom border and a hover wash. From 720px up, the severity and date sit to the left of the title. The advisory page leads with the upgrade, in a bordered panel, then the affected packages, then the longer advisory text. A project row shows a small severity meter when that project has advisories in the window.
 
 ## Motion
 
