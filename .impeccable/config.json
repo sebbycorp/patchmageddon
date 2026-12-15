@@ -1,0 +1,23 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "createdAt": "2026-12-15T00:35:14.895Z",
+        "reason": "Sebastian asked for Inter or Geist. Inter is the pinned UI face."
+      },
+      {
+        "rule": "em-dash-overuse",
+        "value": "*",
+        "files": [
+          "dist/advisories/**"
+        ],
+        "createdAt": "2026-12-15T00:36:17.042Z",
+        "reason": "Advisory bodies are the vendor text, kept as published."
+      }
+    ]
+  }
+}

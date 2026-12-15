@@ -1,0 +1,343 @@
+{
+  "version": 1,
+  "categories": [
+    {
+      "id": "mcp",
+      "name": "MCP",
+      "description": "SDKs and servers that speak the Model Context Protocol."
+    },
+    {
+      "id": "framework",
+      "name": "Agent frameworks",
+      "description": "Libraries and apps used to build and run agents."
+    },
+    {
+      "id": "gateway",
+      "name": "Gateways",
+      "description": "Proxies that sit between agents and model APIs."
+    },
+    {
+      "id": "model-server",
+      "name": "Model servers",
+      "description": "Servers that run open-weight models."
+    },
+    {
+      "id": "infra",
+      "name": "Kubernetes and Envoy",
+      "description": "The cluster and proxy path those systems often run on."
+    }
+  ],
+  "projects": [
+    {
+      "id": "mcp-typescript-sdk",
+      "name": "MCP TypeScript SDK",
+      "category": "mcp",
+      "summary": "Official TypeScript SDK for the Model Context Protocol.",
+      "homepage": "https://github.com/modelcontextprotocol/typescript-sdk",
+      "repo": "modelcontextprotocol/typescript-sdk",
+      "packages": [{ "ecosystem": "npm", "name": "@modelcontextprotocol/sdk" }]
+    },
+    {
+      "id": "mcp-python-sdk",
+      "name": "MCP Python SDK",
+      "category": "mcp",
+      "summary": "Official Python SDK for the Model Context Protocol.",
+      "homepage": "https://github.com/modelcontextprotocol/python-sdk",
+      "repo": "modelcontextprotocol/python-sdk",
+      "packages": [{ "ecosystem": "PyPI", "name": "mcp" }]
+    },
+    {
+      "id": "mcp-go-sdk",
+      "name": "MCP Go SDK",
+      "category": "mcp",
+      "summary": "Official Go SDK for the Model Context Protocol.",
+      "homepage": "https://github.com/modelcontextprotocol/go-sdk",
+      "repo": "modelcontextprotocol/go-sdk",
+      "packages": [{ "ecosystem": "Go", "name": "github.com/modelcontextprotocol/go-sdk" }]
+    },
+    {
+      "id": "mcp-csharp-sdk",
+      "name": "MCP C# SDK",
+      "category": "mcp",
+      "summary": "Official C# SDK for the Model Context Protocol.",
+      "homepage": "https://github.com/modelcontextprotocol/csharp-sdk",
+      "repo": "modelcontextprotocol/csharp-sdk",
+      "packages": [{ "ecosystem": "NuGet", "name": "ModelContextProtocol" }]
+    },
+    {
+      "id": "mcp-rust-sdk",
+      "name": "MCP Rust SDK",
+      "category": "mcp",
+      "summary": "Official Rust SDK for the Model Context Protocol, published as rmcp.",
+      "homepage": "https://github.com/modelcontextprotocol/rust-sdk",
+      "repo": "modelcontextprotocol/rust-sdk",
+      "packages": [{ "ecosystem": "crates.io", "name": "rmcp" }]
+    },
+    {
+      "id": "mcp-inspector",
+      "name": "MCP Inspector",
+      "category": "mcp",
+      "summary": "Developer tool for inspecting and calling MCP servers.",
+      "homepage": "https://github.com/modelcontextprotocol/inspector",
+      "repo": "modelcontextprotocol/inspector",
+      "packages": [{ "ecosystem": "npm", "name": "@modelcontextprotocol/inspector" }]
+    },
+    {
+      "id": "fastmcp",
+      "name": "FastMCP",
+      "category": "mcp",
+      "summary": "Python framework for building MCP servers.",
+      "homepage": "https://gofastmcp.com",
+      "repo": "PrefectHQ/fastmcp",
+      "packages": [{ "ecosystem": "PyPI", "name": "fastmcp" }]
+    },
+    {
+      "id": "langchain",
+      "name": "LangChain",
+      "category": "framework",
+      "summary": "Library for building applications around LLM calls.",
+      "homepage": "https://github.com/langchain-ai/langchain",
+      "repo": "langchain-ai/langchain",
+      "packages": [
+        { "ecosystem": "PyPI", "name": "langchain" },
+        { "ecosystem": "PyPI", "name": "langchain-core" },
+        { "ecosystem": "PyPI", "name": "langchain-community" },
+        { "ecosystem": "PyPI", "name": "langchain-openai" },
+        { "ecosystem": "npm", "name": "langchain" },
+        { "ecosystem": "npm", "name": "@langchain/core" },
+        { "ecosystem": "npm", "name": "@langchain/community" },
+        { "ecosystem": "npm", "name": "@langchain/openai" }
+      ]
+    },
+    {
+      "id": "langgraph",
+      "name": "LangGraph",
+      "category": "framework",
+      "summary": "Graph runtime for stateful, multi-step agents.",
+      "homepage": "https://github.com/langchain-ai/langgraph",
+      "repo": "langchain-ai/langgraph",
+      "packages": [
+        { "ecosystem": "PyPI", "name": "langgraph" },
+        { "ecosystem": "PyPI", "name": "langgraph-checkpoint" },
+        { "ecosystem": "npm", "name": "@langchain/langgraph" }
+      ]
+    },
+    {
+      "id": "llamaindex",
+      "name": "LlamaIndex",
+      "category": "framework",
+      "summary": "Framework for connecting data to LLM applications.",
+      "homepage": "https://github.com/run-llama/llama_index",
+      "repo": "run-llama/llama_index",
+      "packages": [
+        { "ecosystem": "PyPI", "name": "llama-index" },
+        { "ecosystem": "PyPI", "name": "llama-index-core" }
+      ]
+    },
+    {
+      "id": "crewai",
+      "name": "CrewAI",
+      "category": "framework",
+      "summary": "Framework for role-based multi-agent jobs.",
+      "homepage": "https://github.com/crewAIInc/crewAI",
+      "repo": "crewAIInc/crewAI",
+      "packages": [
+        { "ecosystem": "PyPI", "name": "crewai" },
+        { "ecosystem": "PyPI", "name": "crewai-tools" }
+      ]
+    },
+    {
+      "id": "autogen",
+      "name": "AutoGen",
+      "category": "framework",
+      "summary": "Microsoft framework for multi-agent conversations.",
+      "homepage": "https://github.com/microsoft/autogen",
+      "repo": "microsoft/autogen",
+      "packages": [
+        { "ecosystem": "PyPI", "name": "autogen-core" },
+        { "ecosystem": "PyPI", "name": "autogen-agentchat" },
+        { "ecosystem": "PyPI", "name": "autogen-ext" }
+      ]
+    },
+    {
+      "id": "openai-agents",
+      "name": "OpenAI Agents SDK",
+      "category": "framework",
+      "summary": "OpenAI's SDK for building agents in Python and JavaScript.",
+      "homepage": "https://github.com/openai/openai-agents-python",
+      "repo": "openai/openai-agents-python",
+      "packages": [
+        { "ecosystem": "PyPI", "name": "openai-agents" },
+        { "ecosystem": "npm", "name": "@openai/agents" }
+      ]
+    },
+    {
+      "id": "semantic-kernel",
+      "name": "Semantic Kernel",
+      "category": "framework",
+      "summary": "Microsoft SDK for composing AI agents and plugins.",
+      "homepage": "https://github.com/microsoft/semantic-kernel",
+      "repo": "microsoft/semantic-kernel",
+      "packages": [
+        { "ecosystem": "PyPI", "name": "semantic-kernel" },
+        { "ecosystem": "NuGet", "name": "Microsoft.SemanticKernel" }
+      ]
+    },
+    {
+      "id": "google-adk",
+      "name": "Google ADK",
+      "category": "framework",
+      "summary": "Google's Agent Development Kit.",
+      "homepage": "https://github.com/google/adk-python",
+      "repo": "google/adk-python",
+      "packages": [{ "ecosystem": "PyPI", "name": "google-adk" }]
+    },
+    {
+      "id": "n8n",
+      "name": "n8n",
+      "category": "framework",
+      "summary": "Workflow automation tool with agent and LLM nodes.",
+      "homepage": "https://github.com/n8n-io/n8n",
+      "repo": "n8n-io/n8n",
+      "packages": [{ "ecosystem": "npm", "name": "n8n" }]
+    },
+    {
+      "id": "dify",
+      "name": "Dify",
+      "category": "framework",
+      "summary": "Platform for building LLM apps and agent workflows.",
+      "homepage": "https://github.com/langgenius/dify",
+      "repo": "langgenius/dify",
+      "packages": [{ "ecosystem": "GIT", "name": "github.com/langgenius/dify" }]
+    },
+    {
+      "id": "flowise",
+      "name": "Flowise",
+      "category": "framework",
+      "summary": "Visual builder for LLM flows and agents.",
+      "homepage": "https://github.com/FlowiseAI/Flowise",
+      "repo": "FlowiseAI/Flowise",
+      "packages": [{ "ecosystem": "npm", "name": "flowise" }]
+    },
+    {
+      "id": "kagent",
+      "name": "kagent",
+      "category": "framework",
+      "summary": "Kubernetes-native agent runtime.",
+      "homepage": "https://github.com/kagent-dev/kagent",
+      "repo": "kagent-dev/kagent",
+      "packages": [{ "ecosystem": "Go", "name": "github.com/kagent-dev/kagent" }]
+    },
+    {
+      "id": "litellm",
+      "name": "LiteLLM",
+      "category": "gateway",
+      "summary": "Proxy and client that calls many model APIs through one interface.",
+      "homepage": "https://github.com/BerriAI/litellm",
+      "repo": "BerriAI/litellm",
+      "packages": [{ "ecosystem": "PyPI", "name": "litellm" }]
+    },
+    {
+      "id": "agentgateway",
+      "name": "agentgateway",
+      "category": "gateway",
+      "summary": "Proxy for AI agents and MCP servers.",
+      "homepage": "https://agentgateway.dev",
+      "repo": "agentgateway/agentgateway",
+      "packages": [{ "ecosystem": "Go", "name": "github.com/agentgateway/agentgateway" }]
+    },
+    {
+      "id": "kong",
+      "name": "Kong Gateway",
+      "category": "gateway",
+      "summary": "Kong Gateway, including its AI gateway features.",
+      "homepage": "https://github.com/Kong/kong",
+      "repo": "Kong/kong",
+      "packages": [{ "ecosystem": "GIT", "name": "github.com/Kong/kong" }]
+    },
+    {
+      "id": "envoy-ai-gateway",
+      "name": "Envoy AI Gateway",
+      "category": "gateway",
+      "summary": "Gateway in front of model APIs, built on Envoy. The GitHub repo moved from envoyproxy/ai-gateway to theagentrouter/agent-router.",
+      "homepage": "https://github.com/theagentrouter/agent-router",
+      "repo": "theagentrouter/agent-router",
+      "packages": [{ "ecosystem": "Go", "name": "github.com/envoyproxy/ai-gateway" }]
+    },
+    {
+      "id": "vllm",
+      "name": "vLLM",
+      "category": "model-server",
+      "summary": "Serving engine for LLM inference.",
+      "homepage": "https://github.com/vllm-project/vllm",
+      "repo": "vllm-project/vllm",
+      "packages": [{ "ecosystem": "PyPI", "name": "vllm" }]
+    },
+    {
+      "id": "sglang",
+      "name": "SGLang",
+      "category": "model-server",
+      "summary": "Serving engine for LLMs and vision-language models.",
+      "homepage": "https://github.com/sgl-project/sglang",
+      "repo": "sgl-project/sglang",
+      "packages": [{ "ecosystem": "PyPI", "name": "sglang" }]
+    },
+    {
+      "id": "ollama",
+      "name": "Ollama",
+      "category": "model-server",
+      "summary": "Local runner for open-weight models.",
+      "homepage": "https://github.com/ollama/ollama",
+      "repo": "ollama/ollama",
+      "packages": [{ "ecosystem": "Go", "name": "github.com/ollama/ollama" }]
+    },
+    {
+      "id": "llama-cpp",
+      "name": "llama.cpp",
+      "category": "model-server",
+      "summary": "C and C++ inference runtime for Llama-family models.",
+      "homepage": "https://github.com/ggml-org/llama.cpp",
+      "repo": "ggml-org/llama.cpp",
+      "packages": [
+        { "ecosystem": "GIT", "name": "github.com/ggml-org/llama.cpp" },
+        { "ecosystem": "GIT", "name": "github.com/ggerganov/llama.cpp" }
+      ]
+    },
+    {
+      "id": "text-generation-inference",
+      "name": "Text Generation Inference",
+      "category": "model-server",
+      "summary": "Hugging Face server for text-generation models.",
+      "homepage": "https://github.com/huggingface/text-generation-inference",
+      "repo": "huggingface/text-generation-inference",
+      "packages": [{ "ecosystem": "GIT", "name": "github.com/huggingface/text-generation-inference" }]
+    },
+    {
+      "id": "kubernetes",
+      "name": "Kubernetes",
+      "category": "infra",
+      "summary": "Container orchestrator many agent platforms run on.",
+      "homepage": "https://github.com/kubernetes/kubernetes",
+      "repo": "kubernetes/kubernetes",
+      "packages": [{ "ecosystem": "Go", "name": "k8s.io/kubernetes" }]
+    },
+    {
+      "id": "envoy",
+      "name": "Envoy",
+      "category": "infra",
+      "summary": "Proxy used under many gateways and service meshes.",
+      "homepage": "https://github.com/envoyproxy/envoy",
+      "repo": "envoyproxy/envoy",
+      "packages": [{ "ecosystem": "GIT", "name": "github.com/envoyproxy/envoy" }]
+    },
+    {
+      "id": "envoy-gateway",
+      "name": "Envoy Gateway",
+      "category": "infra",
+      "summary": "Kubernetes Gateway API implementation on Envoy.",
+      "homepage": "https://github.com/envoyproxy/gateway",
+      "repo": "envoyproxy/gateway",
+      "packages": [{ "ecosystem": "Go", "name": "github.com/envoyproxy/gateway" }]
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "patchmageddon-www",
+  "main": "worker/www-redirect.js",
+  "compatibility_date": "2026-12-15",
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  },
+  "workers_dev": true,
+  "routes": [
+    {
+      "pattern": "www.patchmageddon.ai",
+      "custom_domain": true
+    }
+  ]
+}
