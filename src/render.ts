@@ -1,0 +1,680 @@
+import { createHash } from "node:crypto";
+import type { Advisory, Dataset, Watchlist, WatchProject } from "./types.js";
+import { oneLine } from "./normalize.js";
+
+export const SITE_ORIGIN = "https://patchmageddon.ai";
+
+export const THEME_SCRIPT =
+  '(function(){try{var q=new URLSearchParams(location.search).get("theme");var t=(q==="light"||q==="dark")?q:localStorage.getItem("theme");if(t!=="light"&&t!=="dark")t="dark";document.documentElement.setAttribute("data-theme",t);}catch(e){document.documentElement.setAttribute("data-theme","dark");}})();';
+
+export function themeScriptHash(): string {
+  return createHash("sha256").update(THEME_SCRIPT).digest("base64");
+}
+
+export function contentSecurityPolicy(): string {
+  return [
+    "default-src 'self'",
+    `script-src 'self' 'sha256-${themeScriptHash()}'`,
+    "style-src 'self'",
+    "font-src 'self'",
+    "img-src 'self'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+  ].join("; ");
+}
+
+type Nav = "feed" | "projects" | "about" | "";
+
+type Page = {
+  title: string;
+  description: string;
+  path: string;
+  nav: Nav;
+  body: string;
+  ogType?: string;
+};
+
+export function renderPage(page: Page, assets: { css: string; js: string }): string {
+  const canonical = `${SITE_ORIGIN}${page.path}`;
+  const csp = contentSecurityPolicy();
+  return `<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>${escapeHtml(page.title)}</title>
+  <meta name="description" content="${escapeHtml(page.description)}">
+  <link rel="canonical" href="${escapeHtml(canonical)}">
+  <meta property="og:title" content="${escapeHtml(page.title)}">
+  <meta property="og:description" content="${escapeHtml(page.description)}">
+  <meta property="og:type" content="${page.ogType ?? "website"}">
+  <meta property="og:url" content="${escapeHtml(canonical)}">
+  <meta property="og:image" content="${SITE_ORIGIN}/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="${escapeHtml(page.title)}">
+  <meta name="twitter:description" content="${escapeHtml(page.description)}">
+  <meta name="twitter:image" content="${SITE_ORIGIN}/og.png">
+  <meta http-equiv="Content-Security-Policy" content="${escapeHtml(csp)}">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="alternate" type="application/rss+xml" title="patchmageddon" href="${SITE_ORIGIN}/rss.xml">
+  <link rel="alternate" type="application/atom+xml" title="patchmageddon" href="${SITE_ORIGIN}/atom.xml">
+  <link rel="alternate" type="application/json" title="patchmageddon advisories" href="${SITE_ORIGIN}/advisories.json">
+  <link rel="stylesheet" href="${escapeHtml(assets.css)}">
+  <script>${THEME_SCRIPT}</script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  ${header(page.nav)}
+  <main id="content" class="wrap">
+    ${page.body}
+  </main>
+  ${footer()}
+  <script src="${escapeHtml(assets.js)}" defer></script>
+</body>
+</html>
+`;
+}
+
+export function renderHome(dataset: Dataset, watchlist: Watchlist, assets: { css: string; js: string }): string {
+  const counts = countSeverities(dataset.advisories);
+  const description = "Security advisories for the AI agent stack: MCP, agent frameworks, gateways, model servers, Kubernetes, and Envoy.";
+  const body = `
+    <h1>Advisories</h1>
+    <p class="lede">What to patch in the agent stack.</p>
+    <p class="status">${dataset.advisories.length} advisories published since ${escapeHtml(formatDate(dataset.windowStart))}. Updated ${escapeHtml(formatDate(dataset.generatedAt))}. ${counts}. <a href="/rss.xml">RSS</a>, <a href="/advisories.json">JSON</a>.</p>
+    <noscript class="noscript">Search and filters need JavaScript. The list below is the full feed.</noscript>
+    ${filters(watchlist)}
+    <p class="shown" data-shown>${dataset.advisories.length} advisories</p>
+    <p class="empty" data-empty hidden>Nothing matches. Clear severity, category, or the search box.</p>
+    <ol class="feed">
+      ${dataset.advisories.map((advisory) => renderCard(advisory, watchlist)).join("\n")}
+    </ol>
+  `;
+  return renderPage(
+    { title: "Advisories · patchmageddon", description, path: "/", nav: "feed", body },
+    assets,
+  );
+}
+
+export function renderAdvisory(advisory: Advisory, watchlist: Watchlist, assets: { css: string; js: string }): string {
+  const projects = projectsFor(advisory, watchlist);
+  const description = metaText(`${advisory.summary} ${fixedLabel(advisory)}`);
+  const body = `
+    <p class="crumb"><a href="/">Advisories</a> / ${escapeHtml(advisory.id)}</p>
+    <div class="item-top">
+      <span class="pill sev-${advisory.severity}">${escapeHtml(labelSeverity(advisory.severity))}${advisory.withdrawnAt ? `<span class="withdrawn">Withdrawn</span>` : ""}</span>
+      <time class="when" datetime="${escapeHtml(advisory.publishedAt)}">${escapeHtml(formatDate(advisory.publishedAt))}</time>
+    </div>
+    <h1>${escapeHtml(advisory.title)}</h1>
+    <p class="ids">
+      ${advisory.ghsaId ? `<a class="mono" href="${escapeHtml(githubAdvisoryUrl(advisory.ghsaId))}">${escapeHtml(advisory.ghsaId)}</a>` : ""}
+      ${advisory.cveId ? `<a class="mono" href="https://nvd.nist.gov/vuln/detail/${escapeHtml(advisory.cveId)}">${escapeHtml(advisory.cveId)}</a>` : ""}
+      ${advisory.cvssScore !== null ? `<span class="mono">CVSS ${advisory.cvssScore.toFixed(1)}</span>` : ""}
+    </p>
+    <section class="section">
+      <h2>What to do</h2>
+      <div class="prose">${renderWhatToDo(advisory.whatToDo)}</div>
+    </section>
+    <section class="section">
+      <h2>Affected</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Package</th><th>Affected versions</th><th>Fixed in</th><th>Project</th></tr>
+          </thead>
+          <tbody>
+            ${advisory.affected
+              .map((row) => {
+                const project = watchlist.projects.find((item) => item.id === row.projectId);
+                const projectCell = project
+                  ? `<a href="/projects/${escapeHtml(project.id)}/">${escapeHtml(project.name)}</a>`
+                  : escapeHtml(row.projectId);
+                return `<tr><td>${escapeHtml(row.packageName)} <span class="mono">${escapeHtml(row.ecosystem)}</span></td><td>${escapeHtml(row.vulnerableRange ?? "Not listed")}</td><td>${escapeHtml(row.fixedVersion ?? "Not listed")}</td><td>${projectCell}</td></tr>`;
+              })
+              .join("")}
+          </tbody>
+        </table>
+      </div>
+    </section>
+    ${
+      advisory.details
+        ? `<section class="section">
+      <h2>What it means</h2>
+      <div class="md">${renderMarkdown(advisory.details)}</div>
+    </section>`
+        : ""
+    }
+    <section class="section">
+      <h2>References</h2>
+      <ul class="refs">
+        ${referenceLinks(advisory).map((url) => `<li><a href="${escapeHtml(url)}">${escapeHtml(linkLabel(url))}</a></li>`).join("")}
+      </ul>
+    </section>
+    <p class="status">Projects: ${projects.map((project) => `<a href="/projects/${escapeHtml(project.id)}/">${escapeHtml(project.name)}</a>`).join(", ")}. Sources: ${escapeHtml(advisory.sources.join(", "))}.</p>
+  `;
+  const jsonLd = JSON.stringify({
+    "@context": "https://schema.org",
+    "@type": "Article",
+    headline: advisory.title,
+    datePublished: advisory.publishedAt,
+    dateModified: advisory.updatedAt,
+    description: advisory.summary,
+    url: `${SITE_ORIGIN}/advisories/${advisory.id}/`,
+  });
+  const html = renderPage(
+    {
+      title: `${advisory.id} · patchmageddon`,
+      description,
+      path: `/advisories/${advisory.id}/`,
+      nav: "feed",
+      ogType: "article",
+      body,
+    },
+    assets,
+  );
+  return html.replace("</head>", `  <script type="application/ld+json">${jsonLd.replaceAll("<", "\\u003c")}</script>\n</head>`);
+}
+
+export function renderProject(project: WatchProject, dataset: Dataset, watchlist: Watchlist, assets: { css: string; js: string }): string {
+  const advisories = dataset.advisories.filter((advisory) => advisory.projectIds.includes(project.id));
+  const category = watchlist.categories.find((item) => item.id === project.category);
+  const packages = project.packages.map((pkg) => `${pkg.name} (${pkg.ecosystem})`).join(", ");
+  const body = `
+    <p class="crumb"><a href="/projects/">Projects</a> / ${escapeHtml(project.name)}</p>
+    <h1>${escapeHtml(project.name)}</h1>
+    <p class="lede">${escapeHtml(project.summary)}</p>
+    <p class="status">${category ? escapeHtml(category.name) : ""}. <a href="${escapeHtml(project.homepage)}">Project site</a>${project.repo ? `. <a href="https://github.com/${escapeHtml(project.repo)}">${escapeHtml(project.repo)}</a>` : ""}. ${advisories.length} ${advisories.length === 1 ? "advisory" : "advisories"} since ${escapeHtml(formatDate(dataset.windowStart))}.</p>
+    ${packages ? `<p class="status">Watched packages: ${escapeHtml(packages)}.</p>` : ""}
+    ${
+      advisories.length === 0
+        ? `<p class="empty">${escapeHtml(project.name)} has no advisories published in the last ${dataset.lookbackDays} days.</p>`
+        : `<ol class="feed">${advisories.map((advisory) => renderCard(advisory, watchlist)).join("")}</ol>`
+    }
+  `;
+  return renderPage(
+    {
+      title: `${project.name} advisories · patchmageddon`,
+      description: metaText(`${project.summary} Advisories from the last ${dataset.lookbackDays} days.`),
+      path: `/projects/${project.id}/`,
+      nav: "projects",
+      body,
+    },
+    assets,
+  );
+}
+
+export function renderProjects(dataset: Dataset, watchlist: Watchlist, assets: { css: string; js: string }): string {
+  const groups = watchlist.categories
+    .map((category) => {
+      const projects = watchlist.projects.filter((project) => project.category === category.id);
+      const rows = projects
+        .map((project) => {
+          const count = dataset.advisories.filter((advisory) => advisory.projectIds.includes(project.id)).length;
+          return `<li><a class="row" href="/projects/${escapeHtml(project.id)}/"><strong>${escapeHtml(project.name)}</strong><span>${escapeHtml(project.summary)}</span><span class="count">${count} ${count === 1 ? "advisory" : "advisories"}</span></a></li>`;
+        })
+        .join("");
+      return `<section class="group"><h2>${escapeHtml(category.name)}</h2><p class="lede">${escapeHtml(category.description)}</p><ul class="project-list">${rows}</ul></section>`;
+    })
+    .join("");
+  return renderPage(
+    {
+      title: "Projects · patchmageddon",
+      description: "Projects watched for security advisories across MCP, agent frameworks, gateways, model servers, and Kubernetes.",
+      path: "/projects/",
+      nav: "projects",
+      body: `<h1>Projects</h1><p class="lede">The watchlist is a single file, watchlist.json. Counts are advisories from the last ${dataset.lookbackDays} days.</p>${groups}`,
+    },
+    assets,
+  );
+}
+
+export function renderAbout(dataset: Dataset, assets: { css: string; js: string }): string {
+  const body = `
+    <h1>About</h1>
+    <div class="prose">
+      <section class="section">
+        <h2>What this covers</h2>
+        <p>Patchmageddon lists security advisories for a watchlist of MCP SDKs and servers, agent frameworks, LLM gateways, model servers, and Kubernetes and Envoy. The list lives in watchlist.json.</p>
+      </section>
+      <section class="section">
+        <h2>Where the records come from</h2>
+        <p>A GitHub Action runs once a day. It reads the GitHub Advisory Database and OSV.dev for every package and repository on the watchlist, keeps advisories published in the last ${dataset.lookbackDays} days, and merges records that share a CVE or GHSA id.</p>
+        <p>The title on each advisory is the vendor's summary. What it means is the rest of the advisory text, when the source included more. What to do is the fixed version, written as an upgrade line. When GitHub and OSV both have a severity, the page uses the GitHub severity. NVD scoring stays off unless the refresh job has an NVD API key.</p>
+      </section>
+      <section class="section">
+        <h2>How to add a project</h2>
+        <p>Add an entry to watchlist.json with a category, the packages to query, and the GitHub repo if it publishes its own advisories. The next refresh picks it up.</p>
+      </section>
+      <section class="section">
+        <h2>Feeds</h2>
+        <p>The home page is newest first. <a href="/rss.xml">RSS</a> and <a href="/atom.xml">Atom</a> list the same advisories. <a href="/advisories.json">advisories.json</a> is the JSON file for a newsletter or an X account. Each object has id, url, title, summary, severity, publishedAt, whatToDo, affected packages, projects, and references.</p>
+        <p>Check the linked advisory before you upgrade. This site repeats public advisory data and can lag the vendor by a day.</p>
+      </section>
+    </div>
+  `;
+  return renderPage(
+    {
+      title: "About · patchmageddon",
+      description: "How Patchmageddon collects advisories and how to add a project to the watchlist.",
+      path: "/about/",
+      nav: "about",
+      body,
+    },
+    assets,
+  );
+}
+
+export function renderNotFound(assets: { css: string; js: string }): string {
+  return renderPage(
+    {
+      title: "Page not found · patchmageddon",
+      description: "That page is not on patchmageddon.",
+      path: "/404.html",
+      nav: "",
+      body: `<h1>Page not found</h1><p class="lede">That page is not on this site. The feed is on the <a href="/">home page</a>.</p>`,
+    },
+    assets,
+  );
+}
+
+export function renderRss(dataset: Dataset): string {
+  const items = dataset.advisories
+    .map((advisory) => {
+      const link = `${SITE_ORIGIN}/advisories/${encodeURIComponent(advisory.id)}/`;
+      return `    <item>
+      <title>${escapeXml(advisory.title)}</title>
+      <link>${escapeXml(link)}</link>
+      <guid isPermaLink="true">${escapeXml(link)}</guid>
+      <pubDate>${escapeXml(new Date(advisory.publishedAt).toUTCString())}</pubDate>
+      <category>${escapeXml(advisory.severity)}</category>
+      <description>${escapeXml(`${advisory.summary}\n\n${advisory.whatToDo}`)}</description>
+    </item>`;
+    })
+    .join("\n");
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>patchmageddon</title>
+    <link>${SITE_ORIGIN}/</link>
+    <description>Security advisories for the AI agent stack.</description>
+    <lastBuildDate>${escapeXml(new Date(dataset.generatedAt).toUTCString())}</lastBuildDate>
+${items}
+  </channel>
+</rss>
+`;
+}
+
+export function renderAtom(dataset: Dataset): string {
+  const items = dataset.advisories
+    .map((advisory) => {
+      const link = `${SITE_ORIGIN}/advisories/${encodeURIComponent(advisory.id)}/`;
+      return `  <entry>
+    <title>${escapeXml(advisory.title)}</title>
+    <id>${escapeXml(link)}</id>
+    <link href="${escapeXml(link)}"/>
+    <updated>${escapeXml(advisory.updatedAt)}</updated>
+    <published>${escapeXml(advisory.publishedAt)}</published>
+    <summary>${escapeXml(`${advisory.summary}\n\n${advisory.whatToDo}`)}</summary>
+  </entry>`;
+    })
+    .join("\n");
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>patchmageddon</title>
+  <link href="${SITE_ORIGIN}/atom.xml" rel="self"/>
+  <link href="${SITE_ORIGIN}/"/>
+  <id>${SITE_ORIGIN}/</id>
+  <updated>${escapeXml(dataset.generatedAt)}</updated>
+${items}
+</feed>
+`;
+}
+
+export function renderPublicJson(dataset: Dataset, watchlist: Watchlist): string {
+  const payload = {
+    generatedAt: dataset.generatedAt,
+    lookbackDays: dataset.lookbackDays,
+    windowStart: dataset.windowStart,
+    count: dataset.advisories.length,
+    advisories: dataset.advisories.map((advisory) => ({
+      id: advisory.id,
+      url: `${SITE_ORIGIN}/advisories/${advisory.id}/`,
+      title: advisory.title,
+      summary: advisory.summary,
+      severity: advisory.severity,
+      cvssScore: advisory.cvssScore,
+      publishedAt: advisory.publishedAt,
+      updatedAt: advisory.updatedAt,
+      withdrawnAt: advisory.withdrawnAt,
+      whatToDo: advisory.whatToDo,
+      cveId: advisory.cveId,
+      ghsaId: advisory.ghsaId,
+      aliases: advisory.aliases,
+      projects: projectsFor(advisory, watchlist).map((project) => ({
+        id: project.id,
+        name: project.name,
+        category: project.category,
+      })),
+      affected: advisory.affected,
+      references: advisory.references,
+      sources: advisory.sources,
+    })),
+  };
+  return `${JSON.stringify(payload, null, 2)}\n`;
+}
+
+export function renderSitemap(paths: string[]): string {
+  const body = paths
+    .map((path) => `  <url><loc>${SITE_ORIGIN}${path === "/" ? "/" : path}</loc></url>`)
+    .join("\n");
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${body}
+</urlset>
+`;
+}
+
+export function renderHeaders(): string {
+  const csp = contentSecurityPolicy();
+  return `/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: DENY
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  Content-Security-Policy: ${csp}
+
+/advisories.json
+  Access-Control-Allow-Origin: *
+
+/rss.xml
+  Access-Control-Allow-Origin: *
+
+/atom.xml
+  Access-Control-Allow-Origin: *
+
+/assets/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+
+/fonts/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+
+https://:subdomain.workers.dev/*
+  X-Robots-Tag: noindex
+`;
+}
+
+export function renderRedirects(): string {
+  return `/api/advisories.json /advisories.json 301
+/feed /rss.xml 301
+/feed.xml /rss.xml 301
+/atom /atom.xml 301
+`;
+}
+
+function renderCard(advisory: Advisory, watchlist: Watchlist): string {
+  const projects = projectsFor(advisory, watchlist);
+  const categories = unique(projects.map((project) => project.category));
+  const search = [
+    advisory.title,
+    advisory.summary,
+    advisory.id,
+    advisory.cveId ?? "",
+    advisory.ghsaId ?? "",
+    ...advisory.aliases,
+    ...advisory.affected.map((row) => `${row.packageName} ${row.fixedVersion ?? ""}`),
+    ...projects.map((project) => project.name),
+    advisory.whatToDo,
+  ]
+    .join(" ")
+    .toLowerCase();
+  return `<li class="item" data-advisory data-severity="${escapeHtml(advisory.severity)}" data-projects="${escapeHtml(advisory.projectIds.join(" "))}" data-categories="${escapeHtml(categories.join(" "))}" data-search="${escapeHtml(search)}">
+    <div class="item-top">
+      <a class="pill sev-${advisory.severity}" href="/advisories/${escapeHtml(advisory.id)}/">${escapeHtml(labelSeverity(advisory.severity))}</a>
+      <time class="when" datetime="${escapeHtml(advisory.publishedAt)}">${escapeHtml(formatDate(advisory.publishedAt))}</time>
+    </div>
+    <h2><a href="/advisories/${escapeHtml(advisory.id)}/">${escapeHtml(advisory.title)}</a></h2>
+    <p class="item-meta">
+      ${projects.map((project) => `<a href="/projects/${escapeHtml(project.id)}/">${escapeHtml(project.name)}</a>`).join("")}
+      <span>${escapeHtml(fixedLabel(advisory))}</span>
+      <span class="mono">${escapeHtml(advisory.cveId ?? advisory.id)}</span>
+    </p>
+  </li>`;
+}
+
+function filters(watchlist: Watchlist): string {
+  const severities = ["all", "critical", "high", "medium", "low", "unknown"] as const;
+  const buttons = severities
+    .map((severity) => {
+      const label = severity === "all" ? "All" : labelSeverity(severity);
+      const dot = severity === "all" ? "" : `<span class="dot sev-${severity}" aria-hidden="true"></span>`;
+      return `<button type="button" data-severity-value="${severity}" aria-pressed="${severity === "all" ? "true" : "false"}">${dot}${label}</button>`;
+    })
+    .join("");
+  const categories = [`<option value="all">All categories</option>`]
+    .concat(watchlist.categories.map((category) => `<option value="${escapeHtml(category.id)}">${escapeHtml(category.name)}</option>`))
+    .join("");
+  const projects = [`<option value="all">All projects</option>`]
+    .concat(
+      watchlist.categories.map((category) => {
+        const options = watchlist.projects
+          .filter((project) => project.category === category.id)
+          .map((project) => `<option value="${escapeHtml(project.id)}">${escapeHtml(project.name)}</option>`)
+          .join("");
+        return `<optgroup label="${escapeHtml(category.name)}">${options}</optgroup>`;
+      }),
+    )
+    .join("");
+  return `<form class="filters" data-filters action="/" method="get">
+    <div class="filter-row">
+      <label class="field"><span>Search</span><input type="search" name="q" data-search placeholder="Title, CVE, package" autocomplete="off"></label>
+      <label class="field"><span>Category</span><select name="category" data-category>${categories}</select></label>
+      <label class="field"><span>Project</span><select name="project" data-project>${projects}</select></label>
+    </div>
+    <div>
+      <div class="seg-label" id="severity-label">Severity</div>
+      <div class="seg" role="group" aria-labelledby="severity-label">${buttons}</div>
+    </div>
+    <div><button class="text-button" type="button" data-clear>Clear filters</button></div>
+  </form>`;
+}
+
+function header(nav: Nav): string {
+  const link = (href: string, id: Nav, label: string) =>
+    `<a href="${href}"${nav === id ? ' aria-current="page"' : ""}>${label}</a>`;
+  return `<header class="header">
+    <div class="wrap header-inner">
+      <a class="brand" href="/"><span class="mark" aria-hidden="true">P</span>patchmageddon</a>
+      <nav class="nav" aria-label="Primary">
+        ${link("/", "feed", "Feed")}
+        ${link("/projects/", "projects", "Projects")}
+        ${link("/about/", "about", "About")}
+        <button type="button" class="icon-button" data-theme-toggle aria-label="Use light theme">
+          <svg class="icon-sun" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1.5v1.5M8 13v1.5M1.5 8H3M13 8h1.5M3.2 3.2l1.1 1.1M11.7 11.7l1.1 1.1M3.2 12.8l1.1-1.1M11.7 4.3l1.1-1.1" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          <svg class="icon-moon" viewBox="0 0 16 16" aria-hidden="true"><path d="M9.2 1.6a5.8 5.8 0 1 0 5.2 8.6A4.7 4.7 0 0 1 9.2 1.6Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+        </button>
+      </nav>
+    </div>
+  </header>`;
+}
+
+function footer(): string {
+  return `<footer class="footer"><div class="wrap">Data from the GitHub Advisory Database and OSV.dev. <a href="/about/">About</a>, <a href="/rss.xml">RSS</a>, <a href="/advisories.json">JSON</a>.</div></footer>`;
+}
+
+function renderMarkdown(source: string): string {
+  const lines = source.replace(/\r\n/g, "\n").split("\n");
+  let html = "";
+  let inList = false;
+  let fence: string[] | null = null;
+  const closeList = () => {
+    if (inList) {
+      html += "</ul>";
+      inList = false;
+    }
+  };
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (trimmed.startsWith("```")) {
+      if (fence) {
+        html += `<pre><code>${escapeHtml(fence.join("\n"))}</code></pre>`;
+        fence = null;
+      } else {
+        closeList();
+        fence = [];
+      }
+      continue;
+    }
+    if (fence) {
+      fence.push(line);
+      continue;
+    }
+    if (!trimmed) {
+      closeList();
+      continue;
+    }
+    const heading = /^(#{1,4})\s+(.+)$/.exec(trimmed);
+    if (heading) {
+      closeList();
+      html += `<h3>${inlineMarkdown(heading[2] ?? "")}</h3>`;
+      continue;
+    }
+    const item = /^[-*]\s+(.+)$/.exec(trimmed);
+    if (item) {
+      if (!inList) {
+        html += "<ul>";
+        inList = true;
+      }
+      html += `<li>${inlineMarkdown(item[1] ?? "")}</li>`;
+      continue;
+    }
+    closeList();
+    html += `<p>${inlineMarkdown(trimmed)}</p>`;
+  }
+  closeList();
+  if (fence) html += `<pre><code>${escapeHtml(fence.join("\n"))}</code></pre>`;
+  return html;
+}
+
+function inlineMarkdown(raw: string): string {
+  const escaped = escapeHtml(raw);
+  return escaped
+    .replace(/`([^`]+)`/g, "<code>$1</code>")
+    .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+    .replace(/\[([^\]]+)\]\((https:\/\/[^)\s]+)\)/g, '<a href="$2">$1</a>');
+}
+
+function renderWhatToDo(text: string): string {
+  const lines = text.split("\n");
+  let html = "";
+  let inList = false;
+  for (const line of lines) {
+    if (line.startsWith("- ")) {
+      if (!inList) {
+        html += "<ul>";
+        inList = true;
+      }
+      html += `<li>${escapeHtml(line.slice(2))}</li>`;
+    } else if (line.trim()) {
+      if (inList) {
+        html += "</ul>";
+        inList = false;
+      }
+      html += `<p>${escapeHtml(line)}</p>`;
+    }
+  }
+  if (inList) html += "</ul>";
+  return html;
+}
+
+function projectsFor(advisory: Advisory, watchlist: Watchlist): WatchProject[] {
+  return advisory.projectIds
+    .map((id) => watchlist.projects.find((project) => project.id === id))
+    .filter((project): project is WatchProject => Boolean(project));
+}
+
+function referenceLinks(advisory: Advisory): string[] {
+  const urls = [...advisory.references];
+  if (advisory.ghsaId) urls.push(githubAdvisoryUrl(advisory.ghsaId));
+  if (advisory.cveId) urls.push(`https://nvd.nist.gov/vuln/detail/${advisory.cveId}`);
+  return unique(urls);
+}
+
+function githubAdvisoryUrl(ghsa: string): string {
+  return `https://github.com/advisories/${ghsa}`;
+}
+
+function fixedLabel(advisory: Advisory): string {
+  const versions = unique(advisory.affected.map((row) => row.fixedVersion).filter((value): value is string => Boolean(value)));
+  if (versions.length === 0) return "No fixed version listed";
+  if (versions.length === 1) return `Fixed in ${versions[0]}`;
+  if (versions.length === 2) return `Fixed in ${versions[0]} and ${versions[1]}`;
+  return `Fixed in ${versions[0]} and ${versions.length - 1} other releases`;
+}
+
+function countSeverities(advisories: Advisory[]): string {
+  const order = ["critical", "high", "medium", "low", "unknown"] as const;
+  return order
+    .map((severity) => {
+      const count = advisories.filter((advisory) => advisory.severity === severity).length;
+      return count > 0 ? `${count} ${severity}` : "";
+    })
+    .filter(Boolean)
+    .join(", ");
+}
+
+function labelSeverity(severity: string): string {
+  if (severity === "unknown") return "Unknown";
+  return severity.slice(0, 1).toUpperCase() + severity.slice(1);
+}
+
+export function formatDate(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  return new Intl.DateTimeFormat("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(date);
+}
+
+function metaText(value: string): string {
+  const text = oneLine(value);
+  if (text.length <= 155) return text;
+  const cut = text.slice(0, 155);
+  const trimmed = cut.replace(/\s+\S*$/, "").trim();
+  return trimmed || cut.trim();
+}
+
+function linkLabel(url: string): string {
+  try {
+    const parsed = new URL(url);
+    const path = parsed.pathname === "/" ? "" : parsed.pathname;
+    const label = `${parsed.hostname}${path}`;
+    return label.length > 72 ? `${label.slice(0, 69)}...` : label;
+  } catch {
+    return url;
+  }
+}
+
+function unique(values: string[]): string[] {
+  return [...new Set(values)];
+}
+
+export function escapeHtml(value: string): string {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
+function escapeXml(value: string): string {
+  return escapeHtml(value);
+}
