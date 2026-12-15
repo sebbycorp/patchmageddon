@@ -229,6 +229,20 @@
       "packages": [{ "ecosystem": "Go", "name": "github.com/kagent-dev/kagent" }]
     },
     {
+      "id": "trueforge",
+      "name": "TrueForge",
+      "category": "framework",
+      "summary": "TrueFoundry's open-source agent harness.",
+      "homepage": "https://trueforge.dev",
+      "repo": "truefoundry/trueforge",
+      "packages": [
+        { "ecosystem": "npm", "name": "@truefoundry/trueforge" },
+        { "ecosystem": "npm", "name": "@truefoundry/trueforge-core" },
+        { "ecosystem": "npm", "name": "@truefoundry/trueforge-sdk" },
+        { "ecosystem": "PyPI", "name": "trueforge-sdk" }
+      ]
+    },
+    {
       "id": "litellm",
       "name": "LiteLLM",
       "category": "gateway",
@@ -263,6 +277,20 @@
       "homepage": "https://github.com/theagentrouter/agent-router",
       "repo": "theagentrouter/agent-router",
       "packages": [{ "ecosystem": "Go", "name": "github.com/envoyproxy/ai-gateway" }]
+    },
+    {
+      "id": "bifrost",
+      "name": "Bifrost",
+      "category": "gateway",
+      "summary": "Maxim's open-source AI gateway for model APIs, MCP servers, and agents.",
+      "homepage": "https://www.getmaxim.ai/bifrost",
+      "repo": "maximhq/bifrost",
+      "packages": [
+        { "ecosystem": "Go", "name": "github.com/maximhq/bifrost/core" },
+        { "ecosystem": "Go", "name": "github.com/maximhq/bifrost/framework" },
+        { "ecosystem": "Go", "name": "github.com/maximhq/bifrost/transports" },
+        { "ecosystem": "npm", "name": "@maximhq/bifrost" }
+      ]
     },
     {
       "id": "vllm",
