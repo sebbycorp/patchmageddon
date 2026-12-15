@@ -25,6 +25,11 @@
       "id": "infra",
       "name": "Kubernetes and Envoy",
       "description": "The cluster and proxy path those systems often run on."
+    },
+    {
+      "id": "sandbox",
+      "name": "Sandboxes",
+      "description": "Isolated runtimes that execute code and agents."
     }
   ],
   "projects": [
@@ -366,6 +371,39 @@
       "homepage": "https://github.com/envoyproxy/gateway",
       "repo": "envoyproxy/gateway",
       "packages": [{ "ecosystem": "Go", "name": "github.com/envoyproxy/gateway" }]
+    },
+    {
+      "id": "openshell",
+      "name": "NVIDIA OpenShell",
+      "category": "sandbox",
+      "summary": "NVIDIA's sandboxed runtime for autonomous AI agents.",
+      "homepage": "https://docs.nvidia.com/openshell/latest/",
+      "repo": "ai-openshell/openshell",
+      "packages": [
+        { "ecosystem": "PyPI", "name": "openshell" },
+        { "ecosystem": "npm", "name": "@ai-openshell/sdk" },
+        { "ecosystem": "Go", "name": "github.com/ai-openshell/sdk-go" }
+      ]
+    },
+    {
+      "id": "opensandbox",
+      "name": "OpenSandbox",
+      "category": "sandbox",
+      "summary": "Sandbox runtime for running AI agent code in isolated containers.",
+      "homepage": "https://open-sandbox.ai",
+      "repo": "opensandbox-group/OpenSandbox",
+      "packages": [
+        { "ecosystem": "PyPI", "name": "opensandbox" },
+        { "ecosystem": "PyPI", "name": "opensandbox-server" },
+        { "ecosystem": "PyPI", "name": "opensandbox-cli" },
+        { "ecosystem": "PyPI", "name": "opensandbox-code-interpreter" },
+        { "ecosystem": "PyPI", "name": "opensandbox-mcp" },
+        { "ecosystem": "npm", "name": "@alibaba-group/opensandbox" },
+        { "ecosystem": "npm", "name": "@alibaba-group/opensandbox-code-interpreter" },
+        { "ecosystem": "Go", "name": "github.com/alibaba/OpenSandbox/sdks/sandbox/go" },
+        { "ecosystem": "Maven", "name": "com.alibaba.opensandbox:sandbox" },
+        { "ecosystem": "NuGet", "name": "Alibaba.OpenSandbox" }
+      ]
     }
   ]
 }
