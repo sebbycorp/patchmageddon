@@ -65,12 +65,16 @@ describe("static build", () => {
     });
     const home = readFileSync(join(outDir, "index.html"), "utf8");
     expect(home).toContain("What to patch in the agent stack.");
+    expect(home).toContain("Published each week");
+    expect(home).toContain("Latest advisories");
+    expect(home).toContain('id="feed"');
     expect(home).toContain("data-theme=\"dark\"");
     expect(home).toContain("&lt;script&gt;");
     expect(home).not.toContain("<script>alert");
     expect(home).toContain("vLLM");
     const advisory = readFileSync(join(outDir, "advisories", "GHSA-TEST-TEST-TEST", "index.html"), "utf8");
     expect(advisory).toContain("What it means");
+    expect(advisory).toContain("callout");
     expect(advisory).toContain("What to do");
     expect(advisory).toContain("0.11.1");
     expect(advisory).toContain("&lt;b&gt;html&lt;/b&gt;");
@@ -80,7 +84,9 @@ describe("static build", () => {
     const api = JSON.parse(readFileSync(join(outDir, "advisories.json"), "utf8")) as { count: number; advisories: { url: string }[] };
     expect(api.count).toBe(1);
     expect(api.advisories[0]?.url).toBe("https://patchmageddon.ai/advisories/GHSA-TEST-TEST-TEST/");
-    expect(readFileSync(join(outDir, "projects", "vllm", "index.html"), "utf8")).toContain("Example");
+    const projectPage = readFileSync(join(outDir, "projects", "vllm", "index.html"), "utf8");
+    expect(projectPage).toContain("Example");
+    expect(projectPage).toContain("meter");
     expect(readFileSync(join(outDir, "about", "index.html"), "utf8")).toContain("watchlist.json");
     expect(readFileSync(join(outDir, "404.html"), "utf8")).toContain("Page not found");
     expect(readFileSync(join(outDir, "_redirects"), "utf8")).toContain("/rss.xml");
