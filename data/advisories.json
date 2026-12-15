@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-15T04:09:04.984Z",
+  "generatedAt": "2026-12-15T04:15:54.972Z",
   "lookbackDays": 90,
-  "windowStart": "2026-09-16T04:09:04.984Z",
+  "windowStart": "2026-09-16T04:15:54.972Z",
   "advisories": [
     {
       "id": "GHSA-5jqq-p5jq-4ph6",
@@ -3386,6 +3386,76 @@
       ]
     },
     {
+      "id": "GHSA-ph5m-9489-x9qm",
+      "ghsaId": "GHSA-ph5m-9489-x9qm",
+      "cveId": null,
+      "aliases": [],
+      "title": "Credential boundary bypass: provider secrets resolved into any request location and reflected to the sandboxed agent",
+      "summary": "Credential boundary bypass: provider secrets resolved into any request location and reflected to the sandboxed agent",
+      "details": "## Summary and impact\n\nA sandboxed workload could recover a provider's bearer credential by placing its opaque placeholder in a request field that an allowed service echoed. The supervisor substituted the real secret outside its declared location, and the workload could read the full value in the response.\n\n## Scope and prerequisites\n\nOpenShell Supervisor and sandbox runtime versions v0.1.5 through v0.1.7 are known affected. The first affected release is unknown. Upgrade the supervisor and sandbox runtime images to [v0.1.8](https://github.com/ai-openshell/openshell/releases/tag/v0.1.8) or later. The workload needs an attached credential and access to an endpoint that reflects the chosen field. Upgrading the gateway alone leaves an older runtime exposed.\n\n## Reproduction and evidence\n\n**Verification status:** Reproduced locally with official v0.1.7 and v0.1.8 runtime images and the same v0.1.9 gateway.\n\n1. **Operator setup:** Declare a dummy bearer for the `Authorization` header. Allow a test service that echoes the URL and a custom header but omits `Authorization`.\n2. **Attacker action:** Send the placeholder in a query value, a path segment, or the custom header. As a control, send it only in `Authorization`.\n3. **Check:** Inspect the workload's response for the dummy secret and the service log for the request.\n\n**Expected:** Only the declared location can carry the secret.  \n**Observed:** v0.1.7 returned the secret in all three attack responses. v0.1.8 returned HTTP 403 before the service received any of them. The control succeeded on both versions. The fix enforces request placement; a trusted service can still echo a credential it was authorized to receive. [Fix #4886](https://github.com/ai-openshell/openshell/pull/4886)",
+      "severity": "medium",
+      "cvssScore": 6.5,
+      "cvssVector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:N/A:N",
+      "publishedAt": "2026-11-27T14:18:45Z",
+      "updatedAt": "2026-11-27T14:18:45Z",
+      "withdrawnAt": null,
+      "whatToDo": "No patched version is listed yet.\n- OpenShell Supervisor (other). Affected versions: >= 0.1.5, <= 0.1.7.\nRead the advisory and apply the mitigation it describes.",
+      "affected": [
+        {
+          "projectId": "openshell",
+          "ecosystem": "other",
+          "packageName": "OpenShell Supervisor",
+          "vulnerableRange": ">= 0.1.5, <= 0.1.7",
+          "fixedVersion": null
+        }
+      ],
+      "references": [
+        "https://github.com/ai-openshell/openshell/security/advisories/GHSA-ph5m-9489-x9qm"
+      ],
+      "sources": [
+        "github"
+      ],
+      "advisoryType": null,
+      "projectIds": [
+        "openshell"
+      ]
+    },
+    {
+      "id": "GHSA-rh98-cmrc-mr4w",
+      "ghsaId": "GHSA-rh98-cmrc-mr4w",
+      "cveId": null,
+      "aliases": [],
+      "title": "Policy DNS destination authorization",
+      "summary": "Policy DNS destination authorization",
+      "details": "## Summary and impact\n\nA sandbox process could read data from a private service that its own network policy did not authorize. This affected advisor-proposed hostnames resolving to private addresses and overlapping rules where only another executable had the private-address grant.\n\n## Scope and prerequisites\n\nOpenShell v0.1.6 is confirmed affected. The first affected release is unknown. Upgrade to [v0.1.7](https://github.com/ai-openshell/openshell/releases/tag/v0.1.7) or later. Exploitation requires control of a process matching an existing endpoint rule, policy DNS with direct TCP mediation, and a private destination reachable from the supervisor.\n\n## Reproduction and evidence\n\n**Verification status:** Reproduced in local Linux component tests.\n\n1. **Operator setup:** Point a test hostname at a private HTTP service that returns a marker. Approve an advisor-proposed endpoint for that hostname without granting its private IP.\n2. **Attacker action:** From the permitted process, resolve the hostname and request the marker over direct TCP.\n3. **Check:** Repeat with a wildcard rule for the caller and a private grant restricted to another executable. Use an explicit private grant for the caller as the positive control.\n\n**Expected:** Only the positive control reads the marker.  \n**Observed:** All three cases read it on v0.1.6. On v0.1.7, DNS denied the first case, TCP authorization denied the second, and the positive control still succeeded. [Fix #5004](https://github.com/ai-openshell/openshell/pull/5004)",
+      "severity": "medium",
+      "cvssScore": 5,
+      "cvssVector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:L/I:N/A:N",
+      "publishedAt": "2026-11-27T14:18:43Z",
+      "updatedAt": "2026-11-27T14:18:43Z",
+      "withdrawnAt": null,
+      "whatToDo": "No patched version is listed yet.\n- OpenShell (other). Affected versions: = 0.1.6.\nRead the advisory and apply the mitigation it describes.",
+      "affected": [
+        {
+          "projectId": "openshell",
+          "ecosystem": "other",
+          "packageName": "OpenShell",
+          "vulnerableRange": "= 0.1.6",
+          "fixedVersion": null
+        }
+      ],
+      "references": [
+        "https://github.com/ai-openshell/openshell/security/advisories/GHSA-rh98-cmrc-mr4w"
+      ],
+      "sources": [
+        "github"
+      ],
+      "advisoryType": null,
+      "projectIds": [
+        "openshell"
+      ]
+    },
+    {
       "id": "GHSA-v2gx-m79c-pvxj",
       "ghsaId": "GHSA-v2gx-m79c-pvxj",
       "cveId": null,
@@ -3698,6 +3768,41 @@
       "advisoryType": null,
       "projectIds": [
         "litellm"
+      ]
+    },
+    {
+      "id": "GHSA-94c7-w546-2p4f",
+      "ghsaId": "GHSA-94c7-w546-2p4f",
+      "cveId": null,
+      "aliases": [],
+      "title": "Sandbox Landlock policy follows a workload-planted symlink at the working directory on later exec sessions",
+      "summary": "Sandbox Landlock policy follows a workload-planted symlink at the working directory on later exec sessions",
+      "details": "## Summary and impact\r\n\r\nThe sandbox runtime re-opens every user Landlock policy path, including the workload's working directory added through `include_workdir`, with a symlink-following `open(O_PATH)` at each exec session. A workload that can write the parent directory of its working directory replaces that directory with a symlink; the next exec session's Landlock rule then grants read-write access to the link target. Demonstrated impact: a path listed as `read_only` in the sandbox policy became writable, and a link to `/` widened the user layer to the whole root except `/.openshell`. Ordinary DAC still applies, and the capability-free baseline keeps `/.openshell` hidden, so this weakens the user filesystem policy rather than the container boundary.\r\n\r\n## Scope and prerequisites\r\n\r\n- **Product and tested version:** OpenShell sandbox runtime (`openshell-sandbox`), commit 00528d24a6c3 on `main` (audit worktree aede5a2d5503, identical for the audited crate). Images built from that commit: openshell/sandbox:dev sha256:c794eb83c4743ad5f47e94964aa759ab960d77977e58896b9c1dd18fbb573296, openshell/supervisor:dev sha256:0182974b3664b8b32916d8029b68c7d4913671767c1433d268592b3ecf2eba08.\r\n- **Affected versions:** `crates/openshell-sandbox/src/sandbox/linux/landlock.rs` is byte-identical in release v0.1.6 (ac7f615c) and in the tested commit. Not executed against the v0.1.6 build. Earlier releases: Unknown — needs the same file comparison.\r\n- **Environment and configuration:** Fedora 44, kernel 7.2.14-200.fc44.x86_64, rootless Podman compute driver, Landlock `hard_requirement`, `include_workdir: true` (default in the built-in policy), workload image `nvcr.io/nvidia/base/ubuntu:24.04` (uid 1000) with its OCI `WorkingDir` set to `/sandbox/project`. The default `WorkingDir` `/sandbox` is a managed volume whose parent `/` is root-owned and outside every rule, so it is not affected; any image whose working directory is nested under a workload-writable directory is.\r\n- **Attacker access:** code running as the workload user inside the sandbox (the agent itself or anything it runs). No additional privileges.\r\n\r\n## Reproduction and evidence\r\n\r\n**Verification status:** Reproduced by the reporter on 2026-11-02 (two runs). A negative control confirmed `exec --workdir` is not a route: the gateway rewrites it as a `cd` prefix (`crates/openshell-server/src/grpc/sandbox.rs`, `build_remote_exec_command`) and SSH exec sessions send `ExecSpec.workdir = None`, so only the creation-time working directory reaches Landlock.\r\n\r\n1. **Operator setup:** build the derived image and create a sandbox with a policy that keeps `/var/tmp` read-only:\r\n\r\n   ```\r\n   # Containerfile\r\n   FROM nvcr.io/nvidia/base/ubuntu:24.04\r\n   USER root\r\n   RUN mkdir -p /sandbox/project && chown -R 1000:1000 /sandbox\r\n   USER 1000\r\n   WORKDIR /sandbox/project\r\n   ```\r\n\r\n   ```yaml\r\n   # policy.yaml\r\n   version: 1\r\n   filesystem_policy:\r\n     include_workdir: true\r\n     read_only: [/usr, /bin, /lib, /lib64, /proc, /dev/urandom, /etc, /var/log, /var/tmp]\r\n     read_write: [/sandbox, /tmp, /dev/null]\r\n   landlock: { compatibility: hard_requirement }\r\n   network_policies: {}\r\n   ```\r\n\r\n   ```shell\r\n   podman build -t localhost/r14-ws:dev -f Containerfile .\r\n   openshell sandbox create --name r14 --from localhost/r14-ws:dev --policy policy.yaml --no-tty -- sleep 900 &\r\n   openshell sandbox exec -n r14 --no-login-shell --no-tty -- sh -c 'touch /var/tmp/before; echo exit=$?'\r\n   ```\r\n\r\n2. **Attacker actions:** inside the sandbox, as the workload user:\r\n\r\n   ```shell\r\n   openshell sandbox exec -n r14 --no-login-shell --no-tty -- sh -c \\\r\n     'mv /sandbox/project /sandbox/project.orig && ln -s /var/tmp /sandbox/project'\r\n   ```\r\n\r\n3. **Check:** start a new exec session (its Landlock ruleset is built now) and write to the read-only path:\r\n\r\n   ```shell\r\n   openshell sandbox exec -n r14 --no-login-shell --no-tty -- sh -c 'pwd; touch /var/tmp/after; echo exit=$?; ls -l /var/tmp'\r\n   ```\r\n\r\n**Expected:** the policy keeps `/var/tmp` read-only in every session. The working-directory rule should bind to the directory that was validated at start (`validate_oci_workspace_as_effective_identity`, `crates/openshell-sandbox/src/process.rs`, refuses symlink components once at agent start) or fail closed when it no longer resolves to it.\r\n\r\n**Observed:** step 1 `touch /var/tmp/before` → `Permission denied`, exit 1. Step 3 → `pwd` printed `/var/tmp`, `touch /var/tmp/after` exit 0, file listed. A follow-up `ln -s / /sandbox/project` made the next session's rule cover `/`: a further `/var/tmp` write succeeded, `touch /var/log/x` was refused by DAC (root-owned), and `/.openshell` stayed unreadable (baseline).\r\n\r\nCode path: `prepare_with_path_open_mode` (`landlock.rs`) appends the workdir to `read_write` and calls `try_open_path` → `PathFd::new(path)`, which follows symlinks; `prepare_child_sandbox` runs it for every exec session (`boundary_exec.rs`, `spawn_piped`/`spawn_pty`). The managed `/sandbox` volume exists only for the default workspace root (`crates/openshell-driver-podman/src/container.rs`, `managed_workspace_volume`), so a custom `WorkingDir` is a plain image directory. Reporter's private artifacts: audit notes and run logs (`live-r14-all.log`) kept locally; available on request.\r\n\r\n## Additional details\r\n\r\n- Provisional severity: Medium. Full write access to any policy path the workload user can write by DAC, within one sandbox; no container escape; requires an image whose working directory is nested under a workload-writable directory (common for images that set `WORKDIR /workspace/project` or `/home/<user>/app`).\r\n- Suggested fix: resolve policy paths with `openat2(RESOLVE_NO_SYMLINKS)` or a component-wise `O_NOFOLLOW` walk, or pin the working directory's `(dev, ino)` at the start-time validation and fail closed when a later open does not match.",
+      "severity": "medium",
+      "cvssScore": null,
+      "cvssVector": null,
+      "publishedAt": "2026-11-24T08:17:02Z",
+      "updatedAt": "2026-11-24T08:17:02Z",
+      "withdrawnAt": null,
+      "whatToDo": "No patched version is listed yet.\n- openshell-sandbox (other). Affected versions: >= 0.1.0, <= 0.1.7.\nRead the advisory and apply the mitigation it describes.",
+      "affected": [
+        {
+          "projectId": "openshell",
+          "ecosystem": "other",
+          "packageName": "openshell-sandbox",
+          "vulnerableRange": ">= 0.1.0, <= 0.1.7",
+          "fixedVersion": null
+        }
+      ],
+      "references": [
+        "https://github.com/ai-openshell/openshell/security/advisories/GHSA-94c7-w546-2p4f"
+      ],
+      "sources": [
+        "github"
+      ],
+      "advisoryType": null,
+      "projectIds": [
+        "openshell"
       ]
     },
     {
