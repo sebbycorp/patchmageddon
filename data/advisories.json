@@ -1,8 +1,300 @@
 {
-  "generatedAt": "2026-12-16T05:03:38.886Z",
+  "generatedAt": "2026-12-16T20:19:31.511Z",
   "lookbackDays": 90,
-  "windowStart": "2026-09-17T05:03:38.886Z",
+  "windowStart": "2026-09-17T20:19:31.511Z",
   "advisories": [
+    {
+      "id": "GHSA-3wpq-8cfx-pc7f",
+      "ghsaId": "GHSA-3wpq-8cfx-pc7f",
+      "cveId": null,
+      "aliases": [],
+      "title": "openshell-supervisor-network: GraphQL POST requests are classified from the body only, so a mutation in the query string bypasses GraphQL operation policy",
+      "summary": "openshell-supervisor-network: GraphQL POST requests are classified from the body only, so a mutation in the query string bypasses GraphQL operation policy",
+      "details": "## Summary and impact\n\nA sandboxed workload could run a GraphQL operation that the OpenShell network policy denies. This affects allowed GraphQL endpoints that give URL parameters precedence over the body of a POST request.\n\nOpenShell checked the operation in the request body. The server could select a different operation from the URL and run it with the permissions granted to the upstream account.\n\nIn the tested configuration, the policy restricted both operations and fields. The workload could read and delete protected records. The CVSS 3.1 score of **9.6 (Critical)** applies to that configuration. In a second test, the policy restricted only operation types and already allowed reads. The score for that configuration was **7.7 (High)**.\n\n## Affected versions\n\nOpenShell stable releases `0.0.37` through `0.1.12` are affected. Testing confirmed the issue on `0.1.7` and `0.1.12`. A review of the source history established the first affected release.\n\n## Remediation\n\nUpgrade to [OpenShell 0.1.13](https://github.com/ai-openshell/openshell/releases/tag/v0.1.13) or later. Version `0.1.13` is the first stable release with the fix. Users on affected `0.0.x` releases must upgrade because there will be no backport.\n\nThe [updated proxy](https://github.com/ai-openshell/openshell/pull/6544) rejects GraphQL POST requests that include operation parameters in the URL. Clients must send those parameters in a UTF-8 JSON body with a JSON content type. The proxy also accepts `+json` media types.",
+      "severity": "critical",
+      "cvssScore": 9.6,
+      "cvssVector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:H/A:N",
+      "publishedAt": "2026-12-16T16:45:38Z",
+      "updatedAt": "2026-12-16T16:45:38Z",
+      "withdrawnAt": null,
+      "whatToDo": "No patched version is listed yet.\n- openshell (other). Affected versions: >= 0.0.37, <= 0.1.12.\nRead the advisory and apply the mitigation it describes.",
+      "affected": [
+        {
+          "projectId": "openshell",
+          "ecosystem": "other",
+          "packageName": "openshell",
+          "vulnerableRange": ">= 0.0.37, <= 0.1.12",
+          "fixedVersion": null
+        }
+      ],
+      "references": [
+        "https://github.com/ai-openshell/openshell/security/advisories/GHSA-3wpq-8cfx-pc7f"
+      ],
+      "sources": [
+        "github"
+      ],
+      "advisoryType": null,
+      "projectIds": [
+        "openshell"
+      ]
+    },
+    {
+      "id": "GHSA-g344-x5pr-jph6",
+      "ghsaId": "GHSA-g344-x5pr-jph6",
+      "cveId": null,
+      "aliases": [],
+      "title": "MCP and GraphQL L7 policy bypass via case-variant JSON keys",
+      "summary": "MCP and GraphQL L7 policy bypass via case-variant JSON keys",
+      "details": "## Summary and impact\n\nA sandboxed workload could invoke a tool or run a GraphQL operation that the OpenShell network policy denies. This affects policies that allow access to a service but restrict the tools, operations, or fields a workload can use.\n\nIf the service ignores case in JSON field names, it can interpret a request differently from OpenShell. The same mismatch can occur with GraphQL query parameters when the service ignores case in parameter names.\n\nThe impact depends on the permissions of the account used to access the service. In the tested Model Context Protocol (MCP) configuration, the workload could read and delete protected records. The CVSS 3.1 score of **9.6 (Critical)** applies to that configuration.\n\n## Affected versions\n\nThe first affected stable release depends on the protocol OpenShell inspects.\n\n| Protocol | First affected version | Last affected version |\n| --- | --- | --- |\n| GraphQL over HTTP | `0.0.37` | `0.1.12` |\n| GraphQL over WebSocket | `0.0.39` | `0.1.12` |\n| JSON-RPC and MCP | `0.0.72` | `0.1.12` |\n\n## Remediation\n\nUpgrade to [OpenShell 0.1.13](https://github.com/ai-openshell/openshell/releases/tag/v0.1.13) or later. Version `0.1.13` is the first stable release with the fix. Users on affected `0.0.x` releases must upgrade because there will be no backport.\n\nThe [updated proxy](https://github.com/ai-openshell/openshell/pull/6462) rejects ambiguous or repeated protocol fields before forwarding the request. This check applies in both enforce and audit modes.",
+      "severity": "critical",
+      "cvssScore": 9.6,
+      "cvssVector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:H/A:N",
+      "publishedAt": "2026-12-16T16:45:34Z",
+      "updatedAt": "2026-12-16T16:45:35Z",
+      "withdrawnAt": null,
+      "whatToDo": "No patched version is listed yet.\n- OpenShell (other). Affected versions: >= 0.0.37, <= 0.1.12.\nRead the advisory and apply the mitigation it describes.",
+      "affected": [
+        {
+          "projectId": "openshell",
+          "ecosystem": "other",
+          "packageName": "OpenShell",
+          "vulnerableRange": ">= 0.0.37, <= 0.1.12",
+          "fixedVersion": null
+        }
+      ],
+      "references": [
+        "https://github.com/ai-openshell/openshell/security/advisories/GHSA-g344-x5pr-jph6"
+      ],
+      "sources": [
+        "github"
+      ],
+      "advisoryType": null,
+      "projectIds": [
+        "openshell"
+      ]
+    },
+    {
+      "id": "GHSA-cpqq-22v3-2wfm",
+      "ghsaId": "GHSA-cpqq-22v3-2wfm",
+      "cveId": "CVE-2026-15978",
+      "aliases": [
+        "CVE-2026-15978"
+      ],
+      "title": "Unauthenticated model weight exfiltration and tampering through distributed weight-transfer endpoints (CVE-2026-15978)",
+      "summary": "Unauthenticated model weight exfiltration and tampering through distributed weight-transfer endpoints (CVE-2026-15978)",
+      "details": "### Summary\n\nSGLang's weight-transfer endpoints let an HTTP caller do two things:\n\n- enroll an address it controls as a member of the distributed process group, and then have the server broadcast every model weight to it;\n- push weights into the served model.\n\nBefore 1.0.0 these endpoints needed no credential on servers started without API keys (the default), so anyone who could reach the HTTP port could use them.\n\nCVE-2026-15978 covers weight disclosure through the two broadcast endpoints. This advisory also covers related access to read and replace weights through three other endpoints fixed in the same release, which is why it includes an integrity impact.\n\n### Details\n\nAffected endpoints:\n\n- `/init_weights_send_group_for_remote_instance` and `/send_weights_to_remote_instance` (from 0.5.3rc0; first stable release 0.5.3), which broadcast the weights to the enrolled address;\n- `/init_weights_update_group`, `/update_weights_from_distributed` and `/get_weights_by_name` (from 0.4.0), which read or replace weights.\n\nThey cross from the HTTP control plane into the `torch.distributed` model-management plane.\n\n### Impact\n\n- Theft of proprietary model weights.\n- Silent replacement of weights to change model behaviour.\n\nBoth apply on servers reachable without API keys.\n\n### Patches\n\nFixed in **1.0.0** (#49895, #49896). These routes now require `--admin-api-key` and are refused with 403 when no admin key is configured.\n\n### Workarounds\n\n- Restrict these routes to trusted administrators at the network boundary or a reverse proxy. If you use an admin key on an affected release, also block untrusted access to both `/server_info` and `/get_server_info`, which disclose it before 1.0.0 (CVE-2026-15977), and rotate any keys that may have been exposed. Do not rely on API keys alone.",
+      "severity": "critical",
+      "cvssScore": 9.1,
+      "cvssVector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N",
+      "publishedAt": "2026-12-16T08:37:59Z",
+      "updatedAt": "2026-12-16T08:37:59Z",
+      "withdrawnAt": null,
+      "whatToDo": "Upgrade to a patched release:\n- sglang (PyPI) to 1.0.0 or later. Affected versions: >= 0.4.0, < 1.0.0.",
+      "affected": [
+        {
+          "projectId": "sglang",
+          "ecosystem": "PyPI",
+          "packageName": "sglang",
+          "vulnerableRange": ">= 0.4.0, < 1.0.0",
+          "fixedVersion": "1.0.0"
+        }
+      ],
+      "references": [
+        "https://github.com/sgl-project/sglang/security/advisories/GHSA-cpqq-22v3-2wfm"
+      ],
+      "sources": [
+        "github"
+      ],
+      "advisoryType": null,
+      "projectIds": [
+        "sglang"
+      ]
+    },
+    {
+      "id": "GHSA-6c2x-4694-jcfw",
+      "ghsaId": "GHSA-6c2x-4694-jcfw",
+      "cveId": "CVE-2026-126021",
+      "aliases": [
+        "CVE-2026-126021"
+      ],
+      "title": "Remote code execution via user-controlled RIFE frame-interpolation checkpoint (CVE-2026-126021)",
+      "summary": "Remote code execution via user-controlled RIFE frame-interpolation checkpoint (CVE-2026-126021)",
+      "details": "### Summary\n\nThe diffusion video API accepts a `frame_interpolation_model_path` request parameter. From 0.5.10rc0 through 0.5.22, its value, a local path or a Hugging Face repo id, was used to load `flownet.pkl` with `torch.load(..., weights_only=False)`. A client could point it at an attacker-controlled checkpoint and execute code on the server.\n\nThis is CVE-2026-126021.\n\n### Details\n\n1. `POST /v1/videos` and other video generation requests accept `enable_frame_interpolation` and `frame_interpolation_model_path` from the client. On versions that support realtime video, those sessions also accept both fields.\n2. The server passes the model path to the RIFE frame interpolator in `python/sglang/multimodal_gen/runtime/postprocess/rife_interpolator.py`.\n3. That code downloaded the repo if needed and unpickled the checkpoint without restriction.\n\nThe diffusion HTTP server has no API-key authentication in these versions, so any client that can reach it can send this parameter.\n\n### Impact\n\nAn unauthenticated client can execute code remotely on a diffusion server that serves a video model. The client can turn on frame interpolation in the request. The operator does not need to enable it on the server.\n\n### Patches\n\nFixed in **0.5.23** (#42760): RIFE weights are loaded with `weights_only=True`.\n\n### Workarounds\n\n- Don't expose the diffusion server to untrusted clients.\n- Strip `frame_interpolation_model_path` from video requests at the reverse proxy. For realtime video, strip the same field from WebSocket messages or restrict those sessions to trusted clients.\n\n### Credits\n\nTim Eilers is also credited in the CVE record.",
+      "severity": "critical",
+      "cvssScore": 9.8,
+      "cvssVector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+      "publishedAt": "2026-12-16T08:34:46Z",
+      "updatedAt": "2026-12-16T08:34:46Z",
+      "withdrawnAt": null,
+      "whatToDo": "Upgrade to a patched release:\n- sglang (PyPI) to 0.5.23 or later. Affected versions: >= 0.5.10rc0, < 0.5.23.",
+      "affected": [
+        {
+          "projectId": "sglang",
+          "ecosystem": "PyPI",
+          "packageName": "sglang",
+          "vulnerableRange": ">= 0.5.10rc0, < 0.5.23",
+          "fixedVersion": "0.5.23"
+        }
+      ],
+      "references": [
+        "https://github.com/sgl-project/sglang/security/advisories/GHSA-6c2x-4694-jcfw"
+      ],
+      "sources": [
+        "github"
+      ],
+      "advisoryType": null,
+      "projectIds": [
+        "sglang"
+      ]
+    },
+    {
+      "id": "GHSA-r8xv-p3w3-58q4",
+      "ghsaId": "GHSA-r8xv-p3w3-58q4",
+      "cveId": "CVE-2026-15977",
+      "aliases": [
+        "CVE-2026-15977"
+      ],
+      "title": "`/server_info` discloses the configured API keys (CVE-2026-15977)",
+      "summary": "`/server_info` discloses the configured API keys (CVE-2026-15977)",
+      "details": "### Summary\n\nSGLang's `/server_info` and deprecated `/get_server_info` endpoints returned sensitive configuration values, including API keys and, when configured, the SSL key-file password.\n\nFrom 0.5.20, the response also included the original launch command, which could contain these credentials.\n\nDepending on the server configuration, clients could obtain credentials that granted them additional privileges.\n\nThis is CVE-2026-15977. CVE-2026-105245 also covers this issue.\n\n### Impact\n\nDisclosure of an admin key could give a client control over weight updates, LoRA loading, profiling and logging.\n\n### Patches\n\n**1.0.0** is the first release to redact these credentials from server-info responses (#48518). It replaces secret values with `<redacted>`, including where they appear in the launch command.\n\n### Workarounds\n\n- Block `/server_info` and `/get_server_info` at a reverse proxy.\n- If native gRPC is enabled, restrict its port (`--grpc-port` or `SGLANG_GRPC_PORT`) to trusted clients. Blocking the HTTP routes alone does not cover `GetServerInfo`.\n- Rotate keys and passwords that may have been exposed.\n\n### Credits\n\nReported by udolemi together with the other researchers credited on this advisory.",
+      "severity": "high",
+      "cvssScore": 7.5,
+      "cvssVector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N",
+      "publishedAt": "2026-12-16T08:14:13Z",
+      "updatedAt": "2026-12-16T08:14:13Z",
+      "withdrawnAt": null,
+      "whatToDo": "Upgrade to a patched release:\n- sglang (PyPI) to 1.0.0 or later. Affected versions: >= 0.5.8, < 1.0.0.",
+      "affected": [
+        {
+          "projectId": "sglang",
+          "ecosystem": "PyPI",
+          "packageName": "sglang",
+          "vulnerableRange": ">= 0.5.8, < 1.0.0",
+          "fixedVersion": "1.0.0"
+        }
+      ],
+      "references": [
+        "https://github.com/sgl-project/sglang/security/advisories/GHSA-r8xv-p3w3-58q4"
+      ],
+      "sources": [
+        "github"
+      ],
+      "advisoryType": null,
+      "projectIds": [
+        "sglang"
+      ]
+    },
+    {
+      "id": "GHSA-fm7p-7wpc-xq28",
+      "ghsaId": "GHSA-fm7p-7wpc-xq28",
+      "cveId": "CVE-2026-93088",
+      "aliases": [
+        "CVE-2026-93088"
+      ],
+      "title": "DiffusionServer frontend deserializes client frames with pickle (CVE-2026-93088)",
+      "summary": "DiffusionServer frontend deserializes client frames with pickle (CVE-2026-93088)",
+      "details": "### Summary\n\nIn diffusion disaggregated serving (`--disagg-role server`), the `DiffusionServer` orchestrator receives requests on a ZeroMQ ROUTER socket with no authentication. From 0.5.11 through 0.5.23 it decoded each request with `pickle.loads`, so any client that could reach this port could execute arbitrary code on the orchestrator.\n\nThis is CVE-2026-93088.\n\n### Details\n\n`python/sglang/multimodal_gen/runtime/disaggregation/orchestrator.py` binds the frontend socket on `tcp://<host>:<scheduler_port>`, using `--host`, and passed the last frame of every message to `pickle.loads`. Disaggregated deployments are commonly started with `--host 0.0.0.0`, which makes this port reachable from the network.\n\n### Impact\n\nUnauthenticated remote code execution on the orchestrator of diffusion disaggregated deployments.\n\n### Patches\n\nFixed in **1.0.0** (#49290): requests are decoded with an allowlist-based unpickler instead of `pickle.loads`, so a message can only construct allowlisted types.\n\n### Workarounds\n\nThe orchestrator's ports are an internal channel. In any version, restrict the scheduler port of the `--disagg-role server` process to trusted hosts with a firewall or network policy.",
+      "severity": "critical",
+      "cvssScore": 9.8,
+      "cvssVector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+      "publishedAt": "2026-12-16T07:50:59Z",
+      "updatedAt": "2026-12-16T07:50:59Z",
+      "withdrawnAt": null,
+      "whatToDo": "Upgrade to a patched release:\n- sglang (PyPI) to 1.0.0 or later. Affected versions: >= 0.5.11, < 1.0.0.",
+      "affected": [
+        {
+          "projectId": "sglang",
+          "ecosystem": "PyPI",
+          "packageName": "sglang",
+          "vulnerableRange": ">= 0.5.11, < 1.0.0",
+          "fixedVersion": "1.0.0"
+        }
+      ],
+      "references": [
+        "https://github.com/sgl-project/sglang/security/advisories/GHSA-fm7p-7wpc-xq28"
+      ],
+      "sources": [
+        "github"
+      ],
+      "advisoryType": null,
+      "projectIds": [
+        "sglang"
+      ]
+    },
+    {
+      "id": "GHSA-g9rw-rvrw-h747",
+      "ghsaId": "GHSA-g9rw-rvrw-h747",
+      "cveId": "CVE-2026-127222",
+      "aliases": [
+        "CVE-2026-127222"
+      ],
+      "title": "`/load_lora_adapter_from_tensors` does not require the admin API key (CVE-2026-127222)",
+      "summary": "`/load_lora_adapter_from_tensors` does not require the admin API key (CVE-2026-127222)",
+      "details": "### Summary\n\n`/load_lora_adapter_from_tensors` loads LoRA weights sent in the request body. From 0.5.8, which introduced `--admin-api-key`, through 0.5.21, this route had no admin auth level, unlike its siblings `/load_lora_adapter` and `/unload_lora_adapter`. Holders of the ordinary user API key could load adapters, even when an admin key was also configured. On servers configured with only `--admin-api-key`, unauthenticated clients could too.\n\nThis is CVE-2026-127222.\n\n### Details\n\nThe route fell back to the default auth level, which checks `--api-key` only and never `--admin-api-key`.\n\n### Impact\n\nClients holding only the user API key, or any client on servers configured with only `--admin-api-key`, could change the served model's behaviour by loading arbitrary adapters. Unauthorized loads also consume memory and can displace legitimate adapters or prevent additional adapters from being pinned, while the server keeps serving requests.\n\n### Patches\n\n- **0.5.22** (#41322): the route takes the same optional admin auth level as the other LoRA routes, so it is protected exactly as they are. A server configured with no API key at all still accepts it from any client, as it does the other LoRA routes.\n- **1.0.0** (#49896): the route always requires `--admin-api-key` and is refused when none is configured.\n\n### Workarounds\n\nOn affected versions, block this route at a reverse proxy or restrict it to trusted administrators. Configuring both API keys does not help, because holders of the user key can still call the route. Upgrade to 1.0.0 or later to require an admin key.",
+      "severity": "high",
+      "cvssScore": 8.2,
+      "cvssVector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:H/A:L",
+      "publishedAt": "2026-12-16T07:46:28Z",
+      "updatedAt": "2026-12-16T07:46:28Z",
+      "withdrawnAt": null,
+      "whatToDo": "Upgrade to a patched release:\n- sglang (PyPI) to 0.5.22 or later. Affected versions: >= 0.5.8, < 0.5.22.",
+      "affected": [
+        {
+          "projectId": "sglang",
+          "ecosystem": "PyPI",
+          "packageName": "sglang",
+          "vulnerableRange": ">= 0.5.8, < 0.5.22",
+          "fixedVersion": "0.5.22"
+        }
+      ],
+      "references": [
+        "https://github.com/sgl-project/sglang/security/advisories/GHSA-g9rw-rvrw-h747"
+      ],
+      "sources": [
+        "github"
+      ],
+      "advisoryType": null,
+      "projectIds": [
+        "sglang"
+      ]
+    },
+    {
+      "id": "GHSA-f4vj-wx52-xw47",
+      "ghsaId": "GHSA-f4vj-wx52-xw47",
+      "cveId": "CVE-2026-15976",
+      "aliases": [
+        "CVE-2026-15976"
+      ],
+      "title": "Unsafe `torch.load` fallback for legacy .tar checkpoints allows code execution (CVE-2026-15976)",
+      "summary": "Unsafe `torch.load` fallback for legacy .tar checkpoints allows code execution (CVE-2026-15976)",
+      "details": "### Summary\n\nSGLang loads `.bin` and `.pt` checkpoints with `torch.load(weights_only=True)`. From 0.5.8 through 0.5.22, when PyTorch refused a file because it was saved in the legacy `.tar` format, the loader retried with `weights_only=False`. A crafted legacy-format checkpoint therefore ran arbitrary code when SGLang loaded it.\n\nThis is CVE-2026-15976.\n\n### Details\n\nThe retry is in `_load_pt_file` in `python/sglang/srt/model_loader/weight_utils.py`, and in its copy in the diffusion loader, `python/sglang/multimodal_gen/runtime/loader/weight_utils.py`. It was meant for old Hugging Face checkpoints, but nothing checked where the file came from. It is reached whenever SGLang loads `.bin` or `.pt` weights:\n\n- the model at startup, for both language and diffusion models;\n- `/update_weights_from_disk`, which before 1.0.0 needs no credential on servers started without API keys;\n- LoRA adapters.\n\n### Impact\n\nArbitrary code execution when the server loads an attacker-supplied checkpoint. That happens either because an operator loads an untrusted model or adapter, or because a client that can call `/update_weights_from_disk` points it at a checkpoint the attacker controls, such as a Hugging Face repo, which the server downloads. The second case needs no action by anyone else.\n\n### Patches\n\nFixed in **0.5.23** (#42760): the `weights_only=False` retry is removed from both loaders, and legacy `.tar` checkpoints are rejected.\n\n### Workarounds\n\n- Load only checkpoints from trusted sources, and prefer `safetensors`.\n- Restrict `/update_weights_from_disk` to trusted administrators at the network boundary or a reverse proxy. If you use an admin key on an affected release, also block untrusted access to both `/server_info` and `/get_server_info`, which disclose it before 1.0.0 (CVE-2026-15977), and rotate any keys that may have been exposed. Do not rely on API keys alone.\n\n### Credits\n\nReported by Omri Dar ([Remedio.io](https://remedio.io/)) together with the other researchers credited on this advisory.",
+      "severity": "critical",
+      "cvssScore": 9.8,
+      "cvssVector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+      "publishedAt": "2026-12-16T07:41:08Z",
+      "updatedAt": "2026-12-16T07:41:08Z",
+      "withdrawnAt": null,
+      "whatToDo": "Upgrade to a patched release:\n- sglang (PyPI) to 0.5.23 or later. Affected versions: >= 0.5.8, < 0.5.23.",
+      "affected": [
+        {
+          "projectId": "sglang",
+          "ecosystem": "PyPI",
+          "packageName": "sglang",
+          "vulnerableRange": ">= 0.5.8, < 0.5.23",
+          "fixedVersion": "0.5.23"
+        }
+      ],
+      "references": [
+        "https://github.com/sgl-project/sglang/security/advisories/GHSA-f4vj-wx52-xw47"
+      ],
+      "sources": [
+        "github"
+      ],
+      "advisoryType": null,
+      "projectIds": [
+        "sglang"
+      ]
+    },
     {
       "id": "GHSA-w8pq-w3vf-3w7r",
       "ghsaId": "GHSA-w8pq-w3vf-3w7r",
@@ -430,12 +722,12 @@
       "aliases": [],
       "title": "TLS session resumption bypasses downstream client-authentication policy changes",
       "summary": "TLS session resumption bypasses downstream client-authentication policy changes",
-      "details": "## Description\r\n\r\n### Summary\r\n\r\nEnvoy's downstream TLS session-context digest does not include all configuration that controls whether a client is authenticated. In particular, `require_client_certificate` is omitted entirely. The default certificate validator also hashes only the first CA in a multi-CA bundle, and the SPIFFE validator omits its URI SAN matchers and other acceptance-affecting settings.\r\n\r\nWhen stateless ticket keys are retained across a configuration update, or shared by otherwise-compatible listeners, a TLS session created under a less restrictive policy can therefore resume under a stricter policy. The primary PoC demonstrates a client with no certificate obtaining a session while client certificates are optional and subsequently receiving HTTP 200 after the same listener is changed to require a client certificate. A fresh no-certificate connection after that change is rejected.\r\n\r\nThe behavior was reproduced locally with both TLS 1.2 and TLS 1.3 using Envoy 1.39.0, and was independently reproduced with Envoy 1.36.7. The same incomplete digest construction remains present in the audited `1.40.0-dev` source tree.\r\n\r\n### Details\r\n\r\nThe required invariant is that any change capable of changing peer acceptance must also change the server TLS session-context identifier, unless all old sessions are independently invalidated.\r\n\r\nThe validator interface states this requirement directly:\r\n\r\n- `source/common/tls/cert_validator/cert_validator.h:104-108` says the implementation must add all certificate-validation configuration to the digest so sessions are not resumed using different validation settings.\r\n\r\nThe digest is generated and installed here:\r\n\r\n- `source/common/tls/server_context_impl.cc:134-143`\r\n- `source/common/tls/server_context_impl.cc:196-200`\r\n\r\nHowever, `require_client_certificate` is passed only into client validation setup at `source/common/tls/server_context_impl.cc:146-151`; it is not included in `generateHashForSessionContextId()`. Its security effect is visible in `source/common/tls/cert_validator/default_validator.cc:606-659`, where it controls whether `SSL_VERIFY_FAIL_IF_NO_PEER_CERT` is enabled.\r\n\r\nTwo independently reproduced variants have the same root cause:\r\n\r\n1. **Removal of a non-first CA.** `source/common/tls/cert_validator/default_validator.cc:140-180` loads every certificate into the trust store but retains only the first certificate in `ca_cert_`. `default_validator.cc:524-541` hashes only that retained certificate. Consequently, `[retained CA, removed CA]` and `[retained CA]` have compatible session contexts, and a client authenticated only by the removed CA can resume after trust is narrowed.\r\n2. **SPIFFE matcher change.** `source/extensions/transport_sockets/tls/cert_validator/spiffe/spiffe_validator.cc:144-171` consumes URI SAN matchers and related settings, but `spiffe_validator.cc:285-304` hashes only CA certificates and one suppression flag. The matcher is enforced during a full handshake at `spiffe_validator.cc:357-375`, but a session issued under matcher A can resume under otherwise-identical matcher B.\r\n\r\nThis is not merely the expected property that TLS resumption skips a new certificate exchange. Envoy has an explicit session-context digest intended to prevent sessions from crossing validation configurations, and the digest omits security-relevant inputs.\r\n\r\nSuggested remediation is to hash a deterministic, framed representation of every acceptance-affecting downstream TLS setting, including the effective client-certificate requirement, all trust anchors, all SPIFFE URI matchers, expiry behavior, trust-domain mappings, and workload mappings. Authentication-policy changes should also invalidate existing tickets when appropriate.\r\n\r\n### PoC\r\n\r\nThe attached ZIP contains only source/configuration files. It contains no generated keys, certificates, or saved TLS sessions. All credentials are generated locally, are synthetic, and expire after two days.\r\n\r\nPrerequisites:\r\n\r\n- Docker Desktop with Linux containers\r\n- PowerShell\r\n- Docker images `envoyproxy/envoy:v1.39.0`, `composer:2`, and `ghcr.io/macbre/curl-http3:latest`\r\n\r\nPrimary same-listener policy-tightening proof:\r\n\r\n```powershell\r\ncd minimal-poc\r\n./run.ps1 -TlsVersion tls1_2\r\n./run.ps1 -TlsVersion tls1_3\r\n```\r\n\r\nExpected result for each protocol:\r\n\r\n```text\r\nbefore update, optional: 200\r\nafter update, fresh:    rejected\r\nafter update, resumed:  200\r\n```\r\n\r\nThe first Envoy instance allows a connection without a client certificate and emits a session ticket. The script then removes that instance and starts the same listener on the same address with the same server identity, CA, and ticket key, changing only `require_client_certificate` from `false` to `true`. A new no-certificate handshake is rejected, but the saved pre-update session resumes and reaches the protected HTTP handler.\r\n\r\nThe selected post-update counters include one fresh no-certificate failure and one successful resumed session:\r\n\r\n```text\r\nfail_verify_no_cert: 1\r\nno_certificate:      1\r\nssl.handshake:       1\r\nssl.session_reused:  1\r\n```\r\n\r\nThe two root-cause variants can be reproduced independently:\r\n\r\n```powershell\r\ncd minimal-poc/variants/multi-ca-removal\r\n./run.ps1\r\n\r\ncd ../spiffe-matcher-change\r\n./run.ps1\r\n```\r\n\r\nExpected multi-CA differential:\r\n\r\n```text\r\ncold restricted:     rejected\r\nfull-bundle session:  200\r\nresumed restricted:   200\r\n```\r\n\r\nExpected SPIFFE differential:\r\n\r\n```text\r\ncold B matcher: rejected\r\nA session:      200\r\nresumed at B:   200\r\n```\r\n\r\nEach runner uses unique local container/network names and removes them in a `finally` block. It makes no request to a third-party deployment.\r\n\r\n### Impact\r\n\r\nAn unauthenticated network client holding an unexpired session created while client certificates were optional can access a listener after it is tightened to mandatory mTLS, if ticket keys are retained. The same defect can preserve access after a client CA is removed or allow a SPIFFE identity authorized by one matcher to cross into a context authorizing a different identity.\r\n\r\nApplications and authorization filters that rely on Envoy's downstream TLS context to establish client-certificate presence or identity can consequently process traffic from a client that the current policy rejects on a fresh connection.\r\n\r\nThe demonstrated attack requires a retained or shared ticket key and a still-valid TLS session. Disabling both stateless and stateful resumption, or rotating ticket keys with every authentication-policy change, prevents this PoC.\r\n\r\nResearch methodology note: this source-guided review and local proof construction were performed with assistance from OpenAI Codex. The finding was manually reviewed and runtime-validated with positive and negative controls.",
+      "details": "## Description\r\n\r\n### Summary\r\n\r\nEnvoy's downstream TLS session-context digest does not include all configuration that controls whether a client is authenticated. In particular, `require_client_certificate` is omitted entirely. The default certificate validator also hashes only the first CA in a multi-CA bundle, and the SPIFFE validator omits its URI SAN matchers and other acceptance-affecting settings.\r\n\r\nWhen stateless ticket keys are retained across a configuration update, or shared by otherwise-compatible listeners, a TLS session created under a less restrictive policy can therefore resume under a stricter policy. The primary PoC demonstrates a client with no certificate obtaining a session while client certificates are optional and subsequently receiving HTTP 200 after the same listener is changed to require a client certificate. A fresh no-certificate connection after that change is rejected.\r\n\r\nThe behavior was reproduced locally with both TLS 1.2 and TLS 1.3 using Envoy 1.39.0, and was independently reproduced with Envoy 1.36.7. The same incomplete digest construction remains present in the audited `1.40.0-dev` source tree.\r\n\r\n### Details\r\n\r\nThe required invariant is that any change capable of changing peer acceptance must also change the server TLS session-context identifier, unless all old sessions are independently invalidated.\r\n\r\nThe validator interface states this requirement directly:\r\n\r\n- `source/common/tls/cert_validator/cert_validator.h:104-108` says the implementation must add all certificate-validation configuration to the digest so sessions are not resumed using different validation settings.\r\n\r\nThe digest is generated and installed here:\r\n\r\n- `source/common/tls/server_context_impl.cc:134-143`\r\n- `source/common/tls/server_context_impl.cc:196-200`\r\n\r\nHowever, `require_client_certificate` is passed only into client validation setup at `source/common/tls/server_context_impl.cc:146-151`; it is not included in `generateHashForSessionContextId()`. Its security effect is visible in `source/common/tls/cert_validator/default_validator.cc:606-659`, where it controls whether `SSL_VERIFY_FAIL_IF_NO_PEER_CERT` is enabled.\r\n\r\nTwo independently reproduced variants have the same root cause:\r\n\r\n1. **Removal of a non-first CA.** `source/common/tls/cert_validator/default_validator.cc:140-180` loads every certificate into the trust store but retains only the first certificate in `ca_cert_`. `default_validator.cc:524-541` hashes only that retained certificate. Consequently, `[retained CA, removed CA]` and `[retained CA]` have compatible session contexts, and a client authenticated only by the removed CA can resume after trust is narrowed.\r\n2. **SPIFFE matcher change.** `source/extensions/transport_sockets/tls/cert_validator/spiffe/spiffe_validator.cc:144-171` consumes URI SAN matchers and related settings, but `spiffe_validator.cc:285-304` hashes only CA certificates and one suppression flag. The matcher is enforced during a full handshake at `spiffe_validator.cc:357-375`, but a session issued under matcher A can resume under otherwise-identical matcher B.\r\n\r\nThis is not merely the expected property that TLS resumption skips a new certificate exchange. Envoy has an explicit session-context digest intended to prevent sessions from crossing validation configurations, and the digest omits security-relevant inputs.\r\n\r\n### Suggested remediation is to hash a deterministic, framed representation of every acceptance-affecting downstream TLS setting, including the effective client-certificate requirement, all trust anchors, all SPIFFE URI matchers, expiry behavior, trust-domain mappings, and workload mappings. Authentication-policy changes should also invalidate existing tickets when appropriate.\r\n\r\n### Impact\r\n\r\nAn unauthenticated network client holding an unexpired session created while client certificates were optional can access a listener after it is tightened to mandatory mTLS, if ticket keys are retained. The same defect can preserve access after a client CA is removed or allow a SPIFFE identity authorized by one matcher to cross into a context authorizing a different identity.\r\n\r\nApplications and authorization filters that rely on Envoy's downstream TLS context to establish client-certificate presence or identity can consequently process traffic from a client that the current policy rejects on a fresh connection.\r\n\r\nThe demonstrated attack requires a retained or shared ticket key and a still-valid TLS session. Disabling both stateless and stateful resumption, or rotating ticket keys with every authentication-policy change, prevents this PoC.\r\n\r\nResearch methodology note: this source-guided review and local proof construction were performed with assistance from LLM. The finding was manually reviewed and runtime-validated with positive and negative controls.",
       "severity": "medium",
       "cvssScore": 4.2,
       "cvssVector": "CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:L/I:L/A:N",
       "publishedAt": "2026-12-16T00:07:34Z",
-      "updatedAt": "2026-12-16T00:23:13Z",
+      "updatedAt": "2026-12-16T09:20:11Z",
       "withdrawnAt": null,
       "whatToDo": "Upgrade to a patched release:\n- Envoy (other) to 1.41.0 or later. Affected versions: >= 1.1.0, <1.41.0.",
       "affected": [
@@ -1741,14 +2033,14 @@
       "aliases": [
         "CVE-2026-59719"
       ],
-      "title": "OOM Denial of Service via Image Decompression Bomb in the multimodal image loader",
-      "summary": "OOM Denial of Service via Image Decompression Bomb in the multimodal image loader",
+      "title": "vllm: Oversized images can exhaust server memory and disrupt service",
+      "summary": "vllm: Oversized images can exhaust server memory and disrupt service",
       "details": "## Summary\n\nThe vLLM multimodal image loader can exhaust server memory when it decodes an image with excessive dimensions. Deployments that accept user-supplied images are affected.\n\n## Details\n\nThe loader opened images with Pillow and proceeded to normalization and pixel decoding without enforcing a vLLM pixel limit. Decoding can allocate substantially more memory than the encoded file occupies.\n\n## Impact\n\nExhausting host memory can terminate the API worker and interrupt service for other requests.\n\n## Affected versions\n\nThis affects `vllm` versions `< 0.25.0`. The first fixed release is `0.25.0`.\n\n## Remediation\n\nThe image loader now checks the declared width and height against `VLLM_MAX_IMAGE_PIXELS` before normalization and pixel decoding. Keep a finite pixel limit enabled on deployments that accept untrusted images.\n\nA fix for this was introduced in https://github.com/vllm-project/vllm/pull/47010.",
-      "severity": "medium",
-      "cvssScore": null,
-      "cvssVector": null,
+      "severity": "high",
+      "cvssScore": 8.2,
+      "cvssVector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:N/VI:N/VA:H/SC:N/SI:N/SA:N",
       "publishedAt": "2026-12-11T09:49:24Z",
-      "updatedAt": "2026-12-11T09:49:24Z",
+      "updatedAt": "2026-12-16T18:45:08.236514Z",
       "withdrawnAt": null,
       "whatToDo": "Upgrade to a patched release:\n- vllm (PyPI) to 0.25.0 or later. Affected versions: < 0.25.0.",
       "affected": [
@@ -1761,12 +2053,17 @@
         }
       ],
       "references": [
+        "https://github.com/advisories/GHSA-v267-gpq6-pvhv",
+        "https://github.com/vllm-project/vllm/commit/364ee36af1ed72a7ae3700b14db8099bc1b94e6c",
+        "https://github.com/vllm-project/vllm/pull/47010",
+        "https://github.com/vllm-project/vllm/releases/tag/v0.25.0",
         "https://github.com/vllm-project/vllm/security/advisories/GHSA-v267-gpq6-pvhv"
       ],
       "sources": [
-        "github"
+        "github",
+        "osv"
       ],
-      "advisoryType": null,
+      "advisoryType": "reviewed",
       "projectIds": [
         "vllm"
       ]
@@ -1778,14 +2075,14 @@
       "aliases": [
         "CVE-2026-59718"
       ],
-      "title": "Explicit truncation_side disables tokenizer-level prompt truncation",
-      "summary": "Explicit truncation_side disables tokenizer-level prompt truncation",
+      "title": "vllm explicit truncation-side handling can cause excessive tokenizer resource consumption",
+      "summary": "vllm explicit truncation-side handling can cause excessive tokenizer resource consumption",
       "details": "## Summary\n\nAn explicit prompt truncation side can cause the vLLM frontend to tokenize more text than the configured context requires.\n\n## Details\n\nThe frontend performed truncation after tokenization when a request selected a truncation side explicitly. That path skipped an earlier text-length check, leaving the amount of tokenizer work dependent on the full prompt text.\n\n## Impact\n\nExcessive tokenizer work can consume frontend CPU and memory and delay or interrupt other requests.\n\n## Affected versions\n\nThis affects `vllm` versions `>= 0.22.0, < 0.25.0`. The first fixed release is `0.25.0`.\n\n## Remediation\n\nBefore tokenization, the frontend now trims the prompt text to a character bound derived from the model's input-token limit. It retains the requested side and performs exact token truncation afterward.\n\n## References\n\nThe explicit truncation-side option was introduced by [PR #43260](https://github.com/vllm-project/vllm/pull/43260).\n\nA fix for this was introduced in https://github.com/vllm-project/vllm/pull/47007.",
       "severity": "medium",
       "cvssScore": 6.5,
       "cvssVector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H",
       "publishedAt": "2026-12-11T09:48:25Z",
-      "updatedAt": "2026-12-11T09:48:25Z",
+      "updatedAt": "2026-12-16T18:45:08.233057Z",
       "withdrawnAt": null,
       "whatToDo": "Upgrade to a patched release:\n- vllm (PyPI) to 0.25.0 or later. Affected versions: >= 0.22.0, < 0.25.0.",
       "affected": [
@@ -1798,12 +2095,19 @@
         }
       ],
       "references": [
+        "https://github.com/advisories/GHSA-984c-w4rc-mv87",
+        "https://github.com/vllm-project/vllm/commit/702f4814fe54fabff350d43cb753ae3e47c0c276",
+        "https://github.com/vllm-project/vllm/commit/c231d1f2906ed3f9a995d84a6c7ba67e6914fb16",
+        "https://github.com/vllm-project/vllm/pull/43260",
+        "https://github.com/vllm-project/vllm/pull/47007",
+        "https://github.com/vllm-project/vllm/releases/tag/v0.25.0",
         "https://github.com/vllm-project/vllm/security/advisories/GHSA-984c-w4rc-mv87"
       ],
       "sources": [
-        "github"
+        "github",
+        "osv"
       ],
-      "advisoryType": null,
+      "advisoryType": "reviewed",
       "projectIds": [
         "vllm"
       ]
@@ -1939,8 +2243,10 @@
     {
       "id": "GHSA-3jgj-pgcx-f7g2",
       "ghsaId": "GHSA-3jgj-pgcx-f7g2",
-      "cveId": null,
-      "aliases": [],
+      "cveId": "CVE-2026-154448",
+      "aliases": [
+        "CVE-2026-154448"
+      ],
       "title": "Padding Oracle in the OAuth Credential Callback Exposes Data Encrypted With the Instance Key",
       "summary": "Padding Oracle in the OAuth Credential Callback Exposes Data Encrypted With the Instance Key",
       "details": "## Impact\r\n\r\nThe OAuth credential callback endpoint, which did not require authentication, decrypted the state value supplied in the request with the instance encryption key before verifying it, and returned different errors depending on the outcome. An unauthenticated attacker who had obtained a value encrypted with the instance key could use these responses as a padding oracle to recover its plaintext.\r\n\r\n## Patches\r\n\r\nThe issue has been fixed in n8n versions 2.50.9, 3.5.6 and 3.6.1. Users should upgrade to one of these versions or later to remediate the vulnerability.\r\n\r\n## Workarounds\r\n\r\nIf upgrading is not immediately possible, administrators should consider the following temporary mitigations:\r\n- Restrict n8n instance access to fully trusted users only.\r\n- Apply network-level controls to restrict access to the n8n instance, including its OAuth callback endpoints, to trusted networks.\r\n- Rate-limit unauthenticated requests to the OAuth callback endpoints at the reverse proxy.\r\n\r\nThese workarounds do not fully remediate the risk and should only be used as short-term mitigation measures.",
@@ -1948,7 +2254,7 @@
       "cvssScore": 6.3,
       "cvssVector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:L/VI:N/VA:N/SC:N/SI:N/SA:N",
       "publishedAt": "2026-12-10T08:53:19Z",
-      "updatedAt": "2026-12-10T08:53:19Z",
+      "updatedAt": "2026-12-16T19:37:35Z",
       "withdrawnAt": null,
       "whatToDo": "Upgrade to a patched release:\n- n8n (npm) to 2.50.9 or later. Affected versions: < 2.50.9.\n- n8nio/n8n (docker) to 2.50.9 or later. Affected versions: < 2.50.9.\n- n8nio/n8n (docker) to 3.5.6 or later. Affected versions: < 3.5.6.\n- n8nio/n8n (docker) to 3.6.1 or later. Affected versions: < 3.6.1.",
       "affected": [
@@ -2065,8 +2371,10 @@
     {
       "id": "GHSA-hgrm-32rp-xj83",
       "ghsaId": "GHSA-hgrm-32rp-xj83",
-      "cveId": null,
-      "aliases": [],
+      "cveId": "CVE-2026-154449",
+      "aliases": [
+        "CVE-2026-154449"
+      ],
       "title": "Chat Trigger Node Accepts Unauthenticated Messages to Private Chats in Test Mode",
       "summary": "Chat Trigger Node Accepts Unauthenticated Messages to Private Chats in Test Mode",
       "details": "## Impact\r\n\r\nWhen the \"Make Chat Publicly Available\" option of the Chat Trigger node was turned off, n8n was expected to reject chat messages that did not come from the n8n editor. While a workflow was listening for a test event, the node did not apply that restriction to requests sent to its test chat URL. An unauthenticated attacker who knew that URL could send messages to the private chat and trigger the workflow, and receive its response, while a user was testing it.\r\n\r\n## Patches\r\n\r\nThe issue has been fixed in n8n version 2.38.0. Users should upgrade to this version or later to remediate the vulnerability.\r\n\r\n## Workarounds\r\n\r\nIf upgrading is not immediately possible, administrators should consider the following temporary mitigations:\r\n- Restrict n8n instance access to fully trusted users only.\r\n- Apply network-level controls to restrict access to webhook endpoints that feed into these workflows.\r\n- Avoid test executions of workflows that start with a private Chat Trigger node until the instance is patched.\r\n\r\nThese workarounds do not fully remediate the risk and should only be used as short-term mitigation measures.",
@@ -2074,7 +2382,7 @@
       "cvssScore": 6.3,
       "cvssVector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:N/VI:L/VA:N/SC:L/SI:L/SA:N",
       "publishedAt": "2026-12-10T08:52:58Z",
-      "updatedAt": "2026-12-10T08:52:58Z",
+      "updatedAt": "2026-12-16T19:45:05Z",
       "withdrawnAt": null,
       "whatToDo": "Upgrade to a patched release:\n- n8n (npm) to 2.38.0 or later. Affected versions: < 2.38.0.\n- n8nio/n8n (docker) to 2.38.0 or later. Affected versions: < 2.38.0.",
       "affected": [
@@ -2310,8 +2618,10 @@
     {
       "id": "GHSA-crff-57pm-j5ph",
       "ghsaId": "GHSA-crff-57pm-j5ph",
-      "cveId": null,
-      "aliases": [],
+      "cveId": "CVE-2026-154447",
+      "aliases": [
+        "CVE-2026-154447"
+      ],
       "title": "Stored Cross-Site Scripting via Credential Field Expressions in the Editor",
       "summary": "Stored Cross-Site Scripting via Credential Field Expressions in the Editor",
       "details": "## Impact\r\n\r\nThe n8n editor evaluated expressions in credential fields with an expression engine that did not sanitize escaped identifiers. A member who could create or share a credential could store an expression that ran script in the browser of another user who opened that credential, with that user's n8n session.\r\n\r\n## Patches\r\n\r\nThe issue has been fixed in n8n versions 2.50.9, 3.5.6 and 3.6.1. Users should upgrade to one of these versions or later to remediate the vulnerability.\r\n\r\n## Workarounds\r\n\r\nIf upgrading is not immediately possible, administrators should consider the following temporary mitigations:\r\n- Restrict n8n instance access to fully trusted users only.\r\n- Remove credential creation and sharing rights from any users who are not fully trusted until the instance is patched.\r\n- Avoid opening credentials created or shared by users who are not fully trusted until the instance is patched.\r\n\r\nThese workarounds do not fully remediate the risk and should only be used as short-term mitigation measures.",
@@ -2319,7 +2629,7 @@
       "cvssScore": 8.6,
       "cvssVector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:P/VC:H/VI:H/VA:H/SC:L/SI:L/SA:N",
       "publishedAt": "2026-12-10T08:52:04Z",
-      "updatedAt": "2026-12-10T08:52:04Z",
+      "updatedAt": "2026-12-16T19:36:50Z",
       "withdrawnAt": null,
       "whatToDo": "Upgrade to a patched release:\n- n8n (npm) to 2.50.9 or later. Affected versions: < 2.50.9.\n- n8nio/n8n (docker) to 2.50.9 or later. Affected versions: < 2.50.9.\n- n8nio/n8n (docker) to 3.5.6 or later. Affected versions: < 3.5.6.\n- n8nio/n8n (docker) to 3.6.1 or later. Affected versions: < 3.6.1.",
       "affected": [
@@ -4221,8 +4531,10 @@
     {
       "id": "GHSA-p3cc-p7wp-f2x7",
       "ghsaId": "GHSA-p3cc-p7wp-f2x7",
-      "cveId": null,
-      "aliases": [],
+      "cveId": "CVE-2026-154440",
+      "aliases": [
+        "CVE-2026-154440"
+      ],
       "title": "Unclaimed WebSocket Upgrade Requests Exhaust File Descriptors in the n8n Server",
       "summary": "Unclaimed WebSocket Upgrade Requests Exhaust File Descriptors in the n8n Server",
       "details": "## Impact\r\n\r\nThe n8n HTTP server accepted WebSocket upgrade requests on paths that no n8n component handled and never closed the resulting connections. Each such request left one socket and file descriptor open in the main process indefinitely. An unauthenticated attacker who could reach the n8n HTTP port could send many of these requests until the process ran out of file descriptors, so the editor, the API and production webhooks stopped responding until n8n was restarted.\r\n\r\n## Patches\r\n\r\nThe issue has been fixed in n8n versions 1.123.102, 2.49.7, 2.50.2 and 3.4.1. Users should upgrade to one of these versions or later to remediate the vulnerability.\r\n\r\n## Workarounds\r\n\r\nIf upgrading is not immediately possible, administrators should consider the following temporary mitigations:\r\n- Restrict n8n instance access to fully trusted users only.\r\n- Apply network-level controls so that only trusted clients can reach the n8n HTTP port.\r\n- Configure the reverse proxy in front of n8n to forward WebSocket upgrade requests only for the paths the n8n editor and chat use.\r\n\r\nThese workarounds do not fully remediate the risk and should only be used as short-term mitigation measures.",
@@ -4230,7 +4542,7 @@
       "cvssScore": 6.9,
       "cvssVector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:L/SC:N/SI:N/SA:N",
       "publishedAt": "2026-11-26T08:18:54Z",
-      "updatedAt": "2026-11-26T08:18:54Z",
+      "updatedAt": "2026-12-16T19:32:31Z",
       "withdrawnAt": null,
       "whatToDo": "Upgrade to a patched release:\n- n8n (npm) to 1.123.102 or later. Affected versions: < 1.123.102.\n- n8n (npm) to 2.49.7 or later. Affected versions: < 2.49.7.\n- n8n (npm) to 2.50.2 or later. Affected versions: < 2.50.2.\n- n8nio/n8n (docker) to 1.123.102 or later. Affected versions: < 1.123.102.\n- n8nio/n8n (docker) to 2.49.7 or later. Affected versions: < 2.49.7.\n- n8nio/n8n (docker) to 2.50.2 or later. Affected versions: < 2.50.2.\n- n8nio/n8n (docker) to 3.4.1 or later. Affected versions: < 3.4.1.",
       "affected": [
