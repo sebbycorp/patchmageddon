@@ -139,6 +139,134 @@ describe("dedupe", () => {
   });
 });
 
+describe("repository advisories", () => {
+  const agentgateway: Watchlist = {
+    version: 1,
+    categories: [{ id: "gateway", name: "Gateways", description: "Gateways." }],
+    projects: [
+      {
+        id: "agentgateway",
+        name: "agentgateway",
+        category: "gateway",
+        summary: "Proxy.",
+        homepage: "https://agentgateway.dev",
+        repo: "agentgateway/agentgateway",
+        packages: [{ ecosystem: "Go", name: "github.com/agentgateway/agentgateway" }],
+      },
+    ],
+  };
+
+  function repoAdvisory(patched: string, range = "<v1.8.0") {
+    return parseGithubAdvisory(
+      {
+        ghsa_id: "GHSA-cmpv-28qp-fqjm",
+        summary: "AgentgatewayBackend policies allow cross-namespace backends without ReferenceGrant",
+        description: "This issue is resolved in v1.8.0 and later.",
+        severity: "medium",
+        published_at: "2026-12-01T00:04:03Z",
+        html_url: "https://github.com/agentgateway/agentgateway/security/advisories/GHSA-cmpv-28qp-fqjm",
+        vulnerabilities: [
+          {
+            package: { ecosystem: "", name: "Agentgateway" },
+            vulnerable_version_range: range,
+            patched_versions: patched,
+          },
+        ],
+      },
+      "agentgateway",
+    );
+  }
+
+  it("keeps an empty ecosystem and a bare patched_versions value", () => {
+    const parsed = repoAdvisory("v1.8.0");
+    expect(parsed?.affected).toEqual([
+      {
+        ecosystem: "GitHub",
+        packageName: "Agentgateway",
+        vulnerableRange: "<v1.8.0",
+        fixedVersion: "v1.8.0",
+        source: "github",
+      },
+    ]);
+    const dataset = assembleDataset([parsed as RawAdvisory], agentgateway, new Date("2026-12-15T00:00:00Z"), 90);
+    const advisory = dataset.advisories[0]!;
+    expect(advisory.affected).toEqual([
+      {
+        projectId: "agentgateway",
+        ecosystem: "GitHub",
+        packageName: "Agentgateway",
+        vulnerableRange: "<v1.8.0",
+        fixedVersion: "v1.8.0",
+      },
+    ]);
+    expect(advisory.whatToDo).toContain("Agentgateway (GitHub) to v1.8.0 or later.");
+    expect(advisory.whatToDo).toContain("Affected versions: <v1.8.0.");
+    expect(advisory.whatToDo).not.toContain("No patched version is listed yet.");
+  });
+
+  it("reads the fixed version from an exclusive range when patched_versions is blank", () => {
+    const parsed = repoAdvisory("");
+    expect(parsed?.affected[0]?.fixedVersion).toBeNull();
+    const dataset = assembleDataset([parsed as RawAdvisory], agentgateway, new Date("2026-12-15T00:00:00Z"), 90);
+    expect(dataset.advisories[0]?.affected[0]).toMatchObject({
+      vulnerableRange: "<v1.8.0",
+      fixedVersion: "v1.8.0",
+    });
+  });
+
+  it("prefers first_patched_version and does not replace a range fix with a comparator", () => {
+    const global = parseGithubAdvisory(
+      {
+        ghsa_id: "GHSA-2g6r-c272-w58r",
+        summary: "LangChain affected by SSRF via image token counting",
+        published_at: "2026-10-20T00:00:00Z",
+        vulnerabilities: [
+          {
+            package: { ecosystem: "pip", name: "langchain-core" },
+            vulnerable_version_range: "< 1.2.11",
+            first_patched_version: "1.2.11",
+            patched_versions: ">= 9.9.9",
+          },
+        ],
+      },
+      null,
+    );
+    const repoConstraint = parseGithubAdvisory(
+      {
+        ghsa_id: "GHSA-2g6r-c272-w58r",
+        summary: "LangChain affected by SSRF via image token counting",
+        published_at: "2026-10-20T00:00:00Z",
+        vulnerabilities: [
+          {
+            package: { ecosystem: "pip", name: "langchain-core" },
+            vulnerable_version_range: "< 1.2.11",
+            patched_versions: ">= 1.2.11",
+          },
+        ],
+      },
+      null,
+    );
+    expect(global?.affected[0]?.fixedVersion).toBe("1.2.11");
+    expect(repoConstraint?.affected[0]?.fixedVersion).toBeNull();
+    const dataset = assembleDataset(
+      [global as RawAdvisory, repoConstraint as RawAdvisory],
+      watchlist,
+      new Date("2026-12-15T00:00:00Z"),
+      90,
+    );
+    expect(dataset.advisories).toHaveLength(1);
+    expect(dataset.advisories[0]?.affected).toEqual([
+      {
+        projectId: "langchain",
+        ecosystem: "PyPI",
+        packageName: "langchain-core",
+        vulnerableRange: "< 1.2.11",
+        fixedVersion: "1.2.11",
+      },
+    ]);
+  });
+});
+
 describe("parsers", () => {
   it("ignores a zero CVSS score with no vector", () => {
     const parsed = parseGithubAdvisory(
