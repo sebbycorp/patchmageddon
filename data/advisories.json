@@ -5600,14 +5600,14 @@
       "publishedAt": "2026-12-01T00:04:03Z",
       "updatedAt": "2026-12-01T00:04:03Z",
       "withdrawnAt": null,
-      "whatToDo": "No patched version is listed yet.\n- agentgateway/agentgateway (GitHub).\nRead the advisory and apply the mitigation it describes.",
+      "whatToDo": "Upgrade to a patched release:\n- Agentgateway (GitHub) to v1.8.0 or later. Affected versions: <v1.8.0.",
       "affected": [
         {
           "projectId": "agentgateway",
           "ecosystem": "GitHub",
-          "packageName": "agentgateway/agentgateway",
-          "vulnerableRange": null,
-          "fixedVersion": null
+          "packageName": "Agentgateway",
+          "vulnerableRange": "<v1.8.0",
+          "fixedVersion": "v1.8.0"
         }
       ],
       "references": [
@@ -5635,14 +5635,14 @@
       "publishedAt": "2026-12-01T00:03:58Z",
       "updatedAt": "2026-12-01T00:03:58Z",
       "withdrawnAt": null,
-      "whatToDo": "No patched version is listed yet.\n- agentgateway/agentgateway (GitHub).\nRead the advisory and apply the mitigation it describes.",
+      "whatToDo": "Upgrade to a patched release:\n- Agentgateway (GitHub) to v1.8.0 or later. Affected versions: <v1.8.0.",
       "affected": [
         {
           "projectId": "agentgateway",
           "ecosystem": "GitHub",
-          "packageName": "agentgateway/agentgateway",
-          "vulnerableRange": null,
-          "fixedVersion": null
+          "packageName": "Agentgateway",
+          "vulnerableRange": "<v1.8.0",
+          "fixedVersion": "v1.8.0"
         }
       ],
       "references": [
@@ -5670,14 +5670,14 @@
       "publishedAt": "2026-12-01T00:03:45Z",
       "updatedAt": "2026-12-01T00:03:45Z",
       "withdrawnAt": null,
-      "whatToDo": "No patched version is listed yet.\n- agentgateway/agentgateway (GitHub).\nRead the advisory and apply the mitigation it describes.",
+      "whatToDo": "Upgrade to a patched release:\n- Agentgateway (GitHub) to v1.8.0 or later. Affected versions: <v1.8.0.",
       "affected": [
         {
           "projectId": "agentgateway",
           "ecosystem": "GitHub",
-          "packageName": "agentgateway/agentgateway",
-          "vulnerableRange": null,
-          "fixedVersion": null
+          "packageName": "Agentgateway",
+          "vulnerableRange": "<v1.8.0",
+          "fixedVersion": "v1.8.0"
         }
       ],
       "references": [
@@ -5705,14 +5705,14 @@
       "publishedAt": "2026-12-01T00:03:35Z",
       "updatedAt": "2026-12-01T00:03:35Z",
       "withdrawnAt": null,
-      "whatToDo": "No patched version is listed yet.\n- agentgateway/agentgateway (GitHub).\nRead the advisory and apply the mitigation it describes.",
+      "whatToDo": "Upgrade to a patched release:\n- Agentgateway (GitHub) to v1.8.0 or later. Affected versions: <v1.8.0.",
       "affected": [
         {
           "projectId": "agentgateway",
           "ecosystem": "GitHub",
-          "packageName": "agentgateway/agentgateway",
-          "vulnerableRange": null,
-          "fixedVersion": null
+          "packageName": "Agentgateway",
+          "vulnerableRange": "<v1.8.0",
+          "fixedVersion": "v1.8.0"
         }
       ],
       "references": [
@@ -5740,14 +5740,14 @@
       "publishedAt": "2026-12-01T00:03:18Z",
       "updatedAt": "2026-12-01T00:03:18Z",
       "withdrawnAt": null,
-      "whatToDo": "No patched version is listed yet.\n- agentgateway/agentgateway (GitHub).\nRead the advisory and apply the mitigation it describes.",
+      "whatToDo": "Upgrade to a patched release:\n- Agentgateway (GitHub) to v1.8.0 or later. Affected versions: <v1.8.0.",
       "affected": [
         {
           "projectId": "agentgateway",
           "ecosystem": "GitHub",
-          "packageName": "agentgateway/agentgateway",
-          "vulnerableRange": null,
-          "fixedVersion": null
+          "packageName": "Agentgateway",
+          "vulnerableRange": "<v1.8.0",
+          "fixedVersion": "v1.8.0"
         }
       ],
       "references": [
@@ -8777,14 +8777,14 @@
       "publishedAt": "2026-10-27T18:07:36Z",
       "updatedAt": "2026-10-27T18:07:36Z",
       "withdrawnAt": null,
-      "whatToDo": "No patched version is listed yet.\n- agentgateway/agentgateway (GitHub).\nRead the advisory and apply the mitigation it describes.",
+      "whatToDo": "Upgrade to a patched release:\n- Agentgateway (GitHub) to v1.7.0 or later. Affected versions: <v1.7.0.",
       "affected": [
         {
           "projectId": "agentgateway",
           "ecosystem": "GitHub",
-          "packageName": "agentgateway/agentgateway",
-          "vulnerableRange": null,
-          "fixedVersion": null
+          "packageName": "Agentgateway",
+          "vulnerableRange": "<v1.7.0",
+          "fixedVersion": "v1.7.0"
         }
       ],
       "references": [
@@ -8812,14 +8812,14 @@
       "publishedAt": "2026-10-27T18:07:35Z",
       "updatedAt": "2026-10-27T18:07:35Z",
       "withdrawnAt": null,
-      "whatToDo": "No patched version is listed yet.\n- agentgateway/agentgateway (GitHub).\nRead the advisory and apply the mitigation it describes.",
+      "whatToDo": "Upgrade to a patched release:\n- Agentgateway (GitHub) to v1.7.0 or later. Affected versions: <v1.7.0.",
       "affected": [
         {
           "projectId": "agentgateway",
           "ecosystem": "GitHub",
-          "packageName": "agentgateway/agentgateway",
-          "vulnerableRange": null,
-          "fixedVersion": null
+          "packageName": "Agentgateway",
+          "vulnerableRange": "<v1.7.0",
+          "fixedVersion": "v1.7.0"
         }
       ],
       "references": [
@@ -12645,14 +12645,14 @@
       "publishedAt": "2026-10-02T18:20:00Z",
       "updatedAt": "2026-10-02T18:20:00Z",
       "withdrawnAt": null,
-      "whatToDo": "No patched version is listed yet.\n- agentgateway/agentgateway (GitHub).\nRead the advisory and apply the mitigation it describes.",
+      "whatToDo": "Upgrade to a patched release:\n- Agentgateway (GitHub) to v1.6.0 or later. Affected versions: <v1.6.0.",
       "affected": [
         {
           "projectId": "agentgateway",
           "ecosystem": "GitHub",
-          "packageName": "agentgateway/agentgateway",
-          "vulnerableRange": null,
-          "fixedVersion": null
+          "packageName": "Agentgateway",
+          "vulnerableRange": "<v1.6.0",
+          "fixedVersion": "v1.6.0"
         }
       ],
       "references": [

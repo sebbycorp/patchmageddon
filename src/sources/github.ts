@@ -9,6 +9,7 @@ type GithubVulnerability = {
   package?: { ecosystem?: string; name?: string } | null;
   vulnerable_version_range?: string | null;
   first_patched_version?: string | null;
+  patched_versions?: string | null;
 };
 
 type GithubAdvisoryJson = {
@@ -157,18 +158,35 @@ async function fetchRepoPages(
 }
 
 function parseVulnerability(vuln: GithubVulnerability): RawPackage[] {
-  const name = vuln.package?.name?.trim();
-  const ecosystem = vuln.package?.ecosystem?.trim();
-  if (!name || !ecosystem) return [];
+  const name = vuln.package?.name?.trim() ?? "";
+  if (!name) return [];
+  // Repository advisories often leave ecosystem blank. The global advisory API
+  // fills it in and uses first_patched_version; the repo API uses patched_versions.
+  const ecosystem = vuln.package?.ecosystem?.trim() || "GitHub";
   return [
     {
       ecosystem,
       packageName: name,
       vulnerableRange: vuln.vulnerable_version_range?.trim() || null,
-      fixedVersion: vuln.first_patched_version?.trim() || null,
+      fixedVersion: fixedVersionFromGithub(vuln),
       source: "github",
     },
   ];
+}
+
+function fixedVersionFromGithub(vuln: GithubVulnerability): string | null {
+  const first = vuln.first_patched_version?.trim();
+  if (first) return first;
+  return barePatchedVersion(vuln.patched_versions);
+}
+
+// A comparator such as ">= 1.2.3" is not a single release. Leaving it unset lets
+// an exclusive range ("< 1.2.3") supply the same version without changing rows
+// that already came from the global advisory database or OSV.
+function barePatchedVersion(value: string | null | undefined): string | null {
+  const trimmed = value?.trim() ?? "";
+  if (!/^v?\d[\w.+-]*$/i.test(trimmed)) return null;
+  return trimmed;
 }
 
 function referencesFrom(item: GithubAdvisoryJson): string[] {
