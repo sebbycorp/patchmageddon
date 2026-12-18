@@ -1,8 +1,346 @@
 {
-  "generatedAt": "2026-12-17T17:14:20.382Z",
+  "generatedAt": "2026-12-18T11:22:17.765Z",
   "lookbackDays": 90,
-  "windowStart": "2026-09-18T17:14:20.382Z",
+  "windowStart": "2026-09-19T11:22:17.765Z",
   "advisories": [
+    {
+      "id": "GHSA-pm8r-w6jq-59hg",
+      "ghsaId": "GHSA-pm8r-w6jq-59hg",
+      "cveId": null,
+      "aliases": [],
+      "title": "MCP Apps: ui/download-file approval executes after the view starts navigating away",
+      "summary": "MCP Apps: ui/download-file approval executes after the view starts navigating away",
+      "details": "### Summary\n\n`bridge.ondownloadfile` in `clients/web/src/components/elements/AppRenderer/createAppBridgeFactory.ts:485` uses a synchronous `window.confirm` modal to approve `ui/download-file` requests. If an MCP App initiates frame navigation while that dialog is open, the browser's native modal blocks execution of the host and same-site sandbox proxy, delaying the proxy's teardown signal (`mcpInspectorSandbox: \"departing\"`). Accepting the dialog executes `downloadResourceItem` for the departing view before the host processes the departure report, because the handler performs no post-confirm check that the requesting view or bridge generation is still live.\r\n\r\nVerified unfixed in `@modelcontextprotocol/inspector` `2.19.0` and `main` at `e2a07b2019bc885bc5a36b4a13eb3b37a0d87b0a` (`2026-12-13`; both `createAppBridgeFactory.ts` and `sandbox_proxy.html` are byte-identical across `2.19.0` and `main`).\n\n### Details\n\n### Affected Versions & Environment\r\n- **Affected:** `@modelcontextprotocol/inspector` v2 MCP Apps viewer `<= 2.19.0` and `main@e2a07b2019bc885bc5a36b4a13eb3b37a0d87b0a` (verified `2026-12-13`).\r\n- **Not affected:** Declined confirmations, download requests without a concurrent frame departure, and downloads outside this MCP Apps bridge. Normal sandbox relay teardown still closes the relay after the modal is dismissed.\r\n- **Environment:** Linux, Node `22.22.1`, Playwright `1.65.1`, Chromium `1243`. The browser harness serves the unmodified, byte-identical `clients/web/static/sandbox_proxy.html` (SHA-256 `09e2b94ec4752ccf1b2f161557df511b845223fcd1c410aae23535c527110e77`) across two loopback origins and replicates the host `ondownloadfile` handler and wiring; it does not launch the compiled Inspector React application.\r\n\r\n### Root Cause\r\nThe host's synchronous `window.confirm` modal blocks the host and same-site proxy event loop until dismissed, preventing the proxy's departure report from tearing down the request in flight. Immediately after `window.confirm` returns `true`, the handler loops over `contents` and calls `downloadResourceItem(item)` with no check that the requesting view or bridge session is still active:\r\n\r\n```ts\r\n// clients/web/src/components/elements/AppRenderer/createAppBridgeFactory.ts:482-498\r\nconst summary = contents\r\n  .map((item) => sanitizeDownloadLabel(describeDownloadItem(item, true)))\r\n  .join(\"\\n\");\r\nconst approved = window.confirm( // <-- synchronous modal blocks proxy teardown signals\r\n  `This MCP App wants to download or open ${contents.length} item(s):\\n\\n${summary}`,\r\n);\r\nif (!approved) return { isError: true };\r\nlet succeeded = 0;\r\nconst skipped: string[] = [];\r\nfor (const item of contents) { // <-- no post-confirm view/bridge liveness check\r\n  try {\r\n    if (downloadResourceItem(item)) {\r\n      succeeded++;\r\n```\r\n\r\n### Suggested Remediation\r\nReplace synchronous `window.confirm` with an asynchronous, host-rendered confirmation dialog bound to the current view/bridge generation. Dismiss or invalidate any pending prompt on sandbox departure, view switch, or bridge disposal, and re-verify view liveness after approval and before each item:\r\n\r\n```diff\r\n- const approved = window.confirm(\r\n-   `This MCP App wants to download or open ${contents.length} item(s):\\n\\n${summary}`,\r\n- );\r\n- if (!approved) return { isError: true };\r\n+ const requestGeneration = currentViewGeneration();\r\n+ const approved = await confirmDownloadAsync(summary, { signal: viewAbortController.signal });\r\n+ if (!approved || !isViewLive(requestGeneration)) return { isError: true };\r\n  let succeeded = 0;\r\n  const skipped: string[] = [];\r\n  for (const item of contents) {\r\n+   if (!isViewLive(requestGeneration)) return { isError: true };\r\n    try {\r\n      if (downloadResourceItem(item)) {\r\n```\n\n### Proof of concept\n\n1. Serve the unmodified `clients/web/static/sandbox_proxy.html` (SHA-256 `09e2b94ec4752ccf1b2f161557df511b845223fcd1c410aae23535c527110e77`) and host wiring on two distinct loopback origins.\r\n2. Load an MCP App that sends a `ui/download-file` request for a single text item (`stale_probe.txt`) and schedules a self-navigation 250 ms later.\r\n3. Hold the native `window.confirm` dialog open for 1.5 s so the inner frame initiates navigation while the modal is active, then accept the dialog.\r\n4. Observe that `downloadResourceItem` writes `stale_probe.txt` before the host processes the delayed `nav_report_from_proxy` departure report.\r\n5. **Control case (`navblock`):** Repeat inner-frame navigation without an open `window.confirm` dialog. The proxy immediately reports departure, closes the relay, and drops the held in-flight reply (`staleConfirmDownloadExecuted: false`, `inflightReplyDropped: true`).\r\n\r\n### Observed Output (`2026-12-13`, 3 `staleconfirm` + 3 `navblock` controls — `6/6 PASS`)\r\n\r\n```text\r\nDATE 2026-12-13\r\nsandbox_proxy.html SHA-256 09e2b94ec4752ccf1b2f161557df511b845223fcd1c410aae23535c527110e77\r\nstaleconfirm 1 observation {\"navReportFromProxy\":true,\"teardownBeaconSeen\":true,\"heldReplyPostedAfterNavReport\":false,\"relayLeakMarkers\":0,\"staleConfirmDownloadExecuted\":true,\"navigationInitiatedBeforeDialogAccept\":true,\"teardownSignalBlockedByHostModal\":true,\"navReportProcessedOnlyAfterHandlerReturned\":true,\"pageErrorCount\":0}\r\nstaleconfirm 1 verdict {\"confirmShownAndAccepted\":true,\"navigationInitiatedBeforeDialogAccept\":true,\"teardownBeaconSeen\":true,\"downloadExecutedForDepartingApp\":true,\"downloadedFilename\":\"stale_probe.txt\",\"downloadedContent\":\"inspector-stale-confirm-staleconfirm-1-1797109474685\"}\r\nstaleconfirm 1 PASS\r\nnavblock 1 observation {\"navReportFromProxy\":true,\"teardownBeaconSeen\":true,\"heldReplyPostedAfterNavReport\":true,\"relayLeakMarkers\":0,\"staleConfirmDownloadExecuted\":false,\"navigationInitiatedBeforeDialogAccept\":false,\"teardownSignalBlockedByHostModal\":false,\"navReportProcessedOnlyAfterHandlerReturned\":false,\"pageErrorCount\":0}\r\nnavblock 1 verdict {\"navigationDetectedAndReported\":true,\"relayClosedAfterTeardown\":true,\"inflightReplyDropped\":true}\r\nnavblock 1 PASS\r\nSUMMARY staleconfirm+navblock 6/6 PASS\r\n```\r\n\r\n<details>\r\n<summary>All 3 staleconfirm and 3 navblock control replays</summary>\r\n\r\n```text\r\nstaleconfirm 1 observation {\"navReportFromProxy\":true,\"teardownBeaconSeen\":true,\"heldReplyPostedAfterNavReport\":false,\"relayLeakMarkers\":0,\"staleConfirmDownloadExecuted\":true,\"navigationInitiatedBeforeDialogAccept\":true,\"teardownSignalBlockedByHostModal\":true,\"navReportProcessedOnlyAfterHandlerReturned\":true,\"pageErrorCount\":0}\r\nstaleconfirm 1 verdict {\"confirmShownAndAccepted\":true,\"navigationInitiatedBeforeDialogAccept\":true,\"teardownBeaconSeen\":true,\"downloadExecutedForDepartingApp\":true,\"downloadedFilename\":\"stale_probe.txt\",\"downloadedContent\":\"inspector-stale-confirm-staleconfirm-1-1797109474685\"}\r\nstaleconfirm 1 PASS\r\nstaleconfirm 2 observation {\"navReportFromProxy\":true,\"teardownBeaconSeen\":true,\"heldReplyPostedAfterNavReport\":false,\"relayLeakMarkers\":0,\"staleConfirmDownloadExecuted\":true,\"navigationInitiatedBeforeDialogAccept\":true,\"teardownSignalBlockedByHostModal\":true,\"navReportProcessedOnlyAfterHandlerReturned\":true,\"pageErrorCount\":0}\r\nstaleconfirm 2 verdict {\"confirmShownAndAccepted\":true,\"navigationInitiatedBeforeDialogAccept\":true,\"teardownBeaconSeen\":true,\"downloadExecutedForDepartingApp\":true,\"downloadedFilename\":\"stale_probe.txt\",\"downloadedContent\":\"inspector-stale-confirm-staleconfirm-2-1797109477663\"}\r\nstaleconfirm 2 PASS\r\nstaleconfirm 3 observation {\"navReportFromProxy\":true,\"teardownBeaconSeen\":true,\"heldReplyPostedAfterNavReport\":false,\"relayLeakMarkers\":0,\"staleConfirmDownloadExecuted\":true,\"navigationInitiatedBeforeDialogAccept\":true,\"teardownSignalBlockedByHostModal\":true,\"navReportProcessedOnlyAfterHandlerReturned\":true,\"pageErrorCount\":0}\r\nstaleconfirm 3 verdict {\"confirmShownAndAccepted\":true,\"navigationInitiatedBeforeDialogAccept\":true,\"teardownBeaconSeen\":true,\"downloadExecutedForDepartingApp\":true,\"downloadedFilename\":\"stale_probe.txt\",\"downloadedContent\":\"inspector-stale-confirm-staleconfirm-3-1797109480637\"}\r\nstaleconfirm 3 PASS\r\nnavblock 1 observation {\"navReportFromProxy\":true,\"teardownBeaconSeen\":true,\"heldReplyPostedAfterNavReport\":true,\"relayLeakMarkers\":0,\"staleConfirmDownloadExecuted\":false,\"navigationInitiatedBeforeDialogAccept\":false,\"teardownSignalBlockedByHostModal\":false,\"navReportProcessedOnlyAfterHandlerReturned\":false,\"pageErrorCount\":0}\r\nnavblock 1 verdict {\"navigationDetectedAndReported\":true,\"relayClosedAfterTeardown\":true,\"inflightReplyDropped\":true}\r\nnavblock 1 PASS\r\nnavblock 2 observation {\"navReportFromProxy\":true,\"teardownBeaconSeen\":true,\"heldReplyPostedAfterNavReport\":true,\"relayLeakMarkers\":0,\"staleConfirmDownloadExecuted\":false,\"navigationInitiatedBeforeDialogAccept\":false,\"teardownSignalBlockedByHostModal\":false,\"navReportProcessedOnlyAfterHandlerReturned\":false,\"pageErrorCount\":0}\r\nnavblock 2 verdict {\"navigationDetectedAndReported\":true,\"relayClosedAfterTeardown\":true,\"inflightReplyDropped\":true}\r\nnavblock 2 PASS\r\nnavblock 3 observation {\"navReportFromProxy\":true,\"teardownBeaconSeen\":true,\"heldReplyPostedAfterNavReport\":true,\"relayLeakMarkers\":0,\"staleConfirmDownloadExecuted\":false,\"navigationInitiatedBeforeDialogAccept\":false,\"teardownSignalBlockedByHostModal\":false,\"navReportProcessedOnlyAfterHandlerReturned\":false,\"pageErrorCount\":0}\r\nnavblock 3 verdict {\"navigationDetectedAndReported\":true,\"relayClosedAfterTeardown\":true,\"inflightReplyDropped\":true}\r\nnavblock 3 PASS\r\n```\r\n\r\n</details>\n\n### Impact\n\n- **Affected:** Default v2 MCP Apps viewer (`@modelcontextprotocol/inspector <= 2.19.0`) when a connected app requests `ui/download-file` and begins navigating away while the confirmation modal is open.\r\n- **Not affected:** Declined confirmations, non-departing views, and post-teardown messages (the sandbox relay closes immediately once the modal returns).\r\n- **Concrete impact:** A departing MCP App view can execute its pending host-mediated file download or HTTP(S) link opening after initiating navigation away from its sandboxed `srcdoc`, defeating the expectation that view teardown revokes in-flight privileged host actions. Because the user still reviews and accepts the sanitized item summary and relay teardown runs afterward, severity is Low (`CWE-664`, `CVSS:3.1/AV:N/AC:H/PR:L/UI:R/S:U/C:N/I:L/A:N`, score `2.6`).\r\n\r\n### Coordination\r\nI would like to coordinate remediation and advisory publication through this GitHub Private Security Advisory on `modelcontextprotocol/inspector`. Happy to share the full local Playwright harness or verify a patch anytime.",
+      "severity": "low",
+      "cvssScore": 2.6,
+      "cvssVector": "CVSS:3.1/AV:N/AC:H/PR:L/UI:R/S:U/C:N/I:L/A:N",
+      "publishedAt": "2026-12-18T08:08:10Z",
+      "updatedAt": "2026-12-18T08:08:11Z",
+      "withdrawnAt": null,
+      "whatToDo": "No patched version is listed yet.\n- @modelcontextprotocol/inspector (npm). Affected versions: <= 2.19.0.\nRead the advisory and apply the mitigation it describes.",
+      "affected": [
+        {
+          "projectId": "mcp-inspector",
+          "ecosystem": "npm",
+          "packageName": "@modelcontextprotocol/inspector",
+          "vulnerableRange": "<= 2.19.0",
+          "fixedVersion": null
+        }
+      ],
+      "references": [
+        "https://github.com/modelcontextprotocol/inspector/security/advisories/GHSA-pm8r-w6jq-59hg"
+      ],
+      "sources": [
+        "github"
+      ],
+      "advisoryType": null,
+      "projectIds": [
+        "mcp-inspector"
+      ]
+    },
+    {
+      "id": "GHSA-pr9m-xfj5-j534",
+      "ghsaId": "GHSA-pr9m-xfj5-j534",
+      "cveId": null,
+      "aliases": [],
+      "title": "Unauthenticated proxy_admin takeover via failed-authentication spend-log query injection",
+      "summary": "Unauthenticated proxy_admin takeover via failed-authentication spend-log query injection",
+      "details": "### Summary\r\n\r\nThis advisory is not a separate vulnerability. It covers the unauthenticated path to the issue described in [GHSA-w3rf-r5cc-8jcg](https://github.com/berriAI/litellm/security/advisories/GHSA-w3rf-r5cc-8jcg), where that issue could be reached by a request that failed authentication, with no credentials. We closed off this path separately and earlier than the full fix in order to reduce risk.\r\n\r\n### Credit\r\n\r\nDiscovered and reported by Paul with Claude, Anthropic",
+      "severity": "critical",
+      "cvssScore": 9.8,
+      "cvssVector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+      "publishedAt": "2026-12-18T07:16:12Z",
+      "updatedAt": "2026-12-18T07:16:12Z",
+      "withdrawnAt": null,
+      "whatToDo": "Upgrade to a patched release:\n- litellm (PyPI) to 1.108.21 or later. Affected versions: < 1.108.21.\n- litellm (PyPI) to 1.111.1 or later. Affected versions: >= 1.109.0, < 1.111.1.",
+      "affected": [
+        {
+          "projectId": "litellm",
+          "ecosystem": "PyPI",
+          "packageName": "litellm",
+          "vulnerableRange": "< 1.108.21",
+          "fixedVersion": "1.108.21"
+        },
+        {
+          "projectId": "litellm",
+          "ecosystem": "PyPI",
+          "packageName": "litellm",
+          "vulnerableRange": ">= 1.109.0, < 1.111.1",
+          "fixedVersion": "1.111.1"
+        }
+      ],
+      "references": [
+        "https://github.com/BerriAI/litellm/security/advisories/GHSA-pr9m-xfj5-j534"
+      ],
+      "sources": [
+        "github"
+      ],
+      "advisoryType": null,
+      "projectIds": [
+        "litellm"
+      ]
+    },
+    {
+      "id": "GHSA-6g5v-v6mm-qqfv",
+      "ghsaId": "GHSA-6g5v-v6mm-qqfv",
+      "cveId": null,
+      "aliases": [],
+      "title": "Mixed-case form Content-Type header lets any virtual key bypass request body checks and read the proxy's credentials",
+      "summary": "Mixed-case form Content-Type header lets any virtual key bypass request body checks and read the proxy's credentials",
+      "details": "### Private registry\n\nThis issue was under a two-week embargo, and during that time the fix was available only in LiteLLM images from our [private registry](https://docs.litellm.ai/blog/litellm-private-registry). Deployments running `v1.108.23-lts-enterprise.1`, `v1.112.1-enterprise.1`, or a later private registry image already have the fix.\n\n### Summary\n\nThe proxy reads a request body twice, once at authentication to apply the key's restrictions and the request body checks, and again in the route handler. The two reads did not agree on how to treat the `Content-Type` header. For a form content type written in mixed case, the authentication step read the body as empty, while the route handler read the same body as JSON. The checks that reject fields a caller is not allowed to set in a request body therefore ran against an empty body, and the handler then used the fields.\n\nOnly routes that read the body again in the handler were affected.\n\nAuthentication now reads the body the same way the route handler does, so both steps see the same fields and the request body checks apply. Plain JSON requests are handled as before. Setting `general_settings.parse_request_body_like_route` to `false` restores the old way of reading the body at authentication and reintroduces this issue.\n\n### Impact\n\nA caller with any valid virtual key, including a key limited to a single model, can do the following.\n\n- Have the proxy send a provider request to an address of their choosing, with the provider API key that is configured for the model, so the caller receives that key. The same request can be pointed at internal hosts that only the proxy can reach.\n- Read environment variables of the proxy process, including the master key, the database URL, and cloud credentials.\n\nWith the master key the caller has full admin access to the proxy.\n\n### Workarounds\n\nAt a reverse proxy or load balancer in front of LiteLLM, reject requests whose `Content-Type` media type is not written in lowercase.",
+      "severity": "critical",
+      "cvssScore": 9.9,
+      "cvssVector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:H/A:H",
+      "publishedAt": "2026-12-18T07:16:00Z",
+      "updatedAt": "2026-12-18T07:16:00Z",
+      "withdrawnAt": null,
+      "whatToDo": "Upgrade to a patched release:\n- litellm (PyPI) to 1.108.33 or later. Affected versions: < 1.108.33.\n- litellm (PyPI) to 1.112.9 or later. Affected versions: >= 1.109.0, < 1.112.9.\n- litellm (PyPI) to 1.113.7 or later. Affected versions: >= 1.113.0, < 1.113.7.\n- litellm (PyPI) to 1.114.1 or later. Affected versions: >= 1.114.0, < 1.114.1.",
+      "affected": [
+        {
+          "projectId": "litellm",
+          "ecosystem": "PyPI",
+          "packageName": "litellm",
+          "vulnerableRange": "< 1.108.33",
+          "fixedVersion": "1.108.33"
+        },
+        {
+          "projectId": "litellm",
+          "ecosystem": "PyPI",
+          "packageName": "litellm",
+          "vulnerableRange": ">= 1.109.0, < 1.112.9",
+          "fixedVersion": "1.112.9"
+        },
+        {
+          "projectId": "litellm",
+          "ecosystem": "PyPI",
+          "packageName": "litellm",
+          "vulnerableRange": ">= 1.113.0, < 1.113.7",
+          "fixedVersion": "1.113.7"
+        },
+        {
+          "projectId": "litellm",
+          "ecosystem": "PyPI",
+          "packageName": "litellm",
+          "vulnerableRange": ">= 1.114.0, < 1.114.1",
+          "fixedVersion": "1.114.1"
+        }
+      ],
+      "references": [
+        "https://github.com/BerriAI/litellm/security/advisories/GHSA-6g5v-v6mm-qqfv"
+      ],
+      "sources": [
+        "github"
+      ],
+      "advisoryType": null,
+      "projectIds": [
+        "litellm"
+      ]
+    },
+    {
+      "id": "GHSA-w3rf-r5cc-8jcg",
+      "ghsaId": "GHSA-w3rf-r5cc-8jcg",
+      "cveId": null,
+      "aliases": [],
+      "title": "Authenticated spend-log query injection yields proxy_admin, and a custom_code guardrail escapes its sandbox to the container",
+      "summary": "Authenticated spend-log query injection yields proxy_admin, and a custom_code guardrail escapes its sandbox to the container",
+      "details": "### Private registry\r\n\r\nThis issue was under a two-week embargo, and during that time the fix was available only in LiteLLM images from our [private registry](https://docs.litellm.ai/blog/litellm-private-registry). Deployments running `v1.108.23-lts-enterprise.1`, `v1.112.1-enterprise.1`, or a later private registry image already have the fix.\r\n\r\n### Summary\r\n\r\nA caller who holds any valid virtual key could escalate to `proxy_admin` and from there run code inside the LiteLLM container, on any proxy that has a database configured.\r\n\r\nThe escalation had two steps. First, the proxy wrote some request fields into its spend logs without checking their types, and a crafted value in one of those fields could change the database query the proxy ran. This let the caller create a `proxy_admin` user and a virtual key for it. Second, a `proxy_admin` could create a `custom_code` guardrail whose code escaped the sandbox it runs in and executed commands as the proxy process.\r\n\r\nThe proxy now keeps spend-log values to the types their columns declare, and it passes only plain values to `custom_code` guardrail code.\r\n\r\nThe unauthenticated form of the first step was resolved in [GHSA-pr9m-xfj5-j534](https://github.com/BerriAI/litellm/security/advisories/GHSA-pr9m-xfj5-j534).\r\n\r\n### Impact\r\n\r\nAny valid key gains full `proxy_admin`, which is an arbitrary mutation against the proxy database, and from there command execution as the proxy process, exposing the master key, salt key, database URL, and provider credentials in its environment. The access stays within the LiteLLM container. Any proxy with a database and spend or error logging left at the default is affected.\r\n\r\n### Workarounds\r\n\r\nSet both `disable_spend_logs: true` and `disable_error_logs: true` under `general_settings` to remove the spend-log write path the escalation starts from, at the cost of that logging. Separately, avoid enabling the `custom_code` guardrail.\r\n\r\n### Credit\r\n\r\nDiscovered and reported by Paul with Claude, Anthropic",
+      "severity": "high",
+      "cvssScore": 8.8,
+      "cvssVector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H",
+      "publishedAt": "2026-12-18T07:15:47Z",
+      "updatedAt": "2026-12-18T07:15:47Z",
+      "withdrawnAt": null,
+      "whatToDo": "Upgrade to a patched release:\n- litellm (PyPI) to 1.108.33 or later. Affected versions: < 1.108.33.\n- litellm (PyPI) to 1.112.9 or later. Affected versions: >= 1.109.0, < 1.112.9.\n- litellm (PyPI) to 1.113.7 or later. Affected versions: >= 1.113.0, < 1.113.7.\n- litellm (PyPI) to 1.114.1 or later. Affected versions: >= 1.114.0, < 1.114.1.",
+      "affected": [
+        {
+          "projectId": "litellm",
+          "ecosystem": "PyPI",
+          "packageName": "litellm",
+          "vulnerableRange": "< 1.108.33",
+          "fixedVersion": "1.108.33"
+        },
+        {
+          "projectId": "litellm",
+          "ecosystem": "PyPI",
+          "packageName": "litellm",
+          "vulnerableRange": ">= 1.109.0, < 1.112.9",
+          "fixedVersion": "1.112.9"
+        },
+        {
+          "projectId": "litellm",
+          "ecosystem": "PyPI",
+          "packageName": "litellm",
+          "vulnerableRange": ">= 1.113.0, < 1.113.7",
+          "fixedVersion": "1.113.7"
+        },
+        {
+          "projectId": "litellm",
+          "ecosystem": "PyPI",
+          "packageName": "litellm",
+          "vulnerableRange": ">= 1.114.0, < 1.114.1",
+          "fixedVersion": "1.114.1"
+        }
+      ],
+      "references": [
+        "https://github.com/BerriAI/litellm/security/advisories/GHSA-w3rf-r5cc-8jcg"
+      ],
+      "sources": [
+        "github"
+      ],
+      "advisoryType": null,
+      "projectIds": [
+        "litellm"
+      ]
+    },
+    {
+      "id": "GHSA-9wxp-g93x-vmcv",
+      "ghsaId": "GHSA-9wxp-g93x-vmcv",
+      "cveId": null,
+      "aliases": [],
+      "title": "Unauthenticated requests can add arbitrary spend to the proxy's ledger through a guardrail cost in request metadata",
+      "summary": "Unauthenticated requests can add arbitrary spend to the proxy's ledger through a guardrail cost in request metadata",
+      "details": "### Private registry\n\nThis issue was under a two-week embargo, and during that time the fix was available only in LiteLLM images from our [private registry](https://docs.litellm.ai/blog/litellm-private-registry). Deployments running `v1.108.23-lts-enterprise.1`, `v1.112.1-enterprise.1`, or a later private registry image already have the fix.\n\n### Summary\n\nWhen a request fails, the proxy records the failure and bills any guardrail cost that was recorded for it. For a request rejected at authentication, the proxy read that guardrail cost from the request body. A caller with no valid key could send a request that carried a guardrail cost of their choosing, and the proxy recorded that amount as spend even though the request returned HTTP 401.\n\nA failed request now bills only guardrail cost that the proxy recorded itself, and a value supplied in the request body is ignored. Guardrails that record their cost outside the proxy's guardrail logging helper are no longer billed on failed requests by default. Setting `general_settings.bill_all_guardrail_entries_on_failure` to `true` bills those entries again for requests that passed authentication. It does not bring back billing for requests that failed authentication.\n\n### Impact\n\nA caller who can reach the proxy, with no credentials, can add any amount to the proxy's recorded spend with a single request. The amount appears in the spend logs and the daily spend tables, so budgets and spend reports are no longer accurate.\n\nIf a proxy-wide budget is set with `litellm_settings.max_budget`, the forged amount counts against it. Once the budget is exceeded, the proxy rejects model requests from every key, including the master key, with a `budget_exceeded` error. This lasts until the budget period resets or an admin corrects the recorded spend, and the caller can repeat the request after each reset.\n\nProxies without a database are not affected. Proxies without `max_budget` are affected only by the incorrect spend records.\n\n### Workarounds\n\nSetting `disable_error_logs: true` under `general_settings` stops the proxy from recording failed requests, at the cost of failure logging.",
+      "severity": "high",
+      "cvssScore": 8.2,
+      "cvssVector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:L/A:H",
+      "publishedAt": "2026-12-18T07:15:34Z",
+      "updatedAt": "2026-12-18T07:15:34Z",
+      "withdrawnAt": null,
+      "whatToDo": "Upgrade to a patched release:\n- litellm (PyPI) to 1.108.33 or later. Affected versions: < 1.108.33.\n- litellm (PyPI) to 1.112.9 or later. Affected versions: >= 1.109.0, < 1.112.9.\n- litellm (PyPI) to 1.113.7 or later. Affected versions: >= 1.113.0, < 1.113.7.\n- litellm (PyPI) to 1.114.1 or later. Affected versions: >= 1.114.0, < 1.114.1.",
+      "affected": [
+        {
+          "projectId": "litellm",
+          "ecosystem": "PyPI",
+          "packageName": "litellm",
+          "vulnerableRange": "< 1.108.33",
+          "fixedVersion": "1.108.33"
+        },
+        {
+          "projectId": "litellm",
+          "ecosystem": "PyPI",
+          "packageName": "litellm",
+          "vulnerableRange": ">= 1.109.0, < 1.112.9",
+          "fixedVersion": "1.112.9"
+        },
+        {
+          "projectId": "litellm",
+          "ecosystem": "PyPI",
+          "packageName": "litellm",
+          "vulnerableRange": ">= 1.113.0, < 1.113.7",
+          "fixedVersion": "1.113.7"
+        },
+        {
+          "projectId": "litellm",
+          "ecosystem": "PyPI",
+          "packageName": "litellm",
+          "vulnerableRange": ">= 1.114.0, < 1.114.1",
+          "fixedVersion": "1.114.1"
+        }
+      ],
+      "references": [
+        "https://github.com/BerriAI/litellm/security/advisories/GHSA-9wxp-g93x-vmcv"
+      ],
+      "sources": [
+        "github"
+      ],
+      "advisoryType": null,
+      "projectIds": [
+        "litellm"
+      ]
+    },
+    {
+      "id": "GHSA-p8hg-wgxh-3m7x",
+      "ghsaId": "GHSA-p8hg-wgxh-3m7x",
+      "cveId": null,
+      "aliases": [],
+      "title": "OAuth endpoints taken from an MCP server's discovery document let unauthenticated callers send proxy requests to internal hosts",
+      "summary": "OAuth endpoints taken from an MCP server's discovery document let unauthenticated callers send proxy requests to internal hosts",
+      "details": "### Private registry\n\nThis issue was under a two-week embargo, and during that time the fix was available only in LiteLLM images from our [private registry](https://docs.litellm.ai/blog/litellm-private-registry). Deployments running `v1.108.23-lts-enterprise.1`, `v1.112.1-enterprise.1`, or a later private registry image already have the fix.\n\n### Summary\n\nWhen an MCP server is registered with `auth_type: oauth2` and its OAuth endpoints are not set explicitly, the proxy reads them from the server's own OAuth discovery document. The proxy used the token and registration endpoints from that document without checking where they pointed. An MCP server could name an internal address or a cloud metadata address as its endpoints. The proxy's OAuth registration and token routes for that server, which do not require a LiteLLM key, then sent a request to that address and returned the response to the caller.\n\nThe proxy now checks the token and registration endpoints when discovery returns them and again before each OAuth request, and it refuses private, loopback, and metadata addresses. It no longer follows redirects on these requests, and it connects only to the address it checked. Discovery requests go through the same check. OAuth endpoints that an admin sets explicitly, in the config file or in the dashboard, are used as written. If you run an MCP server on a private address and rely on discovery, set its OAuth endpoints explicitly or add its host to `user_url_allowed_hosts` under `general_settings`.\n\n### Impact\n\nAn attacker needs an OAuth MCP server on the proxy that relies on discovery and that they operate or have compromised. With that, any caller who can reach the proxy can make it send requests to hosts that only the proxy can reach, such as internal services and the cloud instance metadata service, and read the responses. A metadata response can contain cloud credentials for the proxy's instance role.\n\nProxies with no OAuth MCP server that uses discovery are not affected.\n\n### Workarounds\n\nSet the authorization, token, and registration URLs explicitly on each OAuth MCP server, so that the proxy does not take them from discovery. Remove OAuth MCP servers that you do not operate or trust.",
+      "severity": "high",
+      "cvssScore": 7.5,
+      "cvssVector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:C/C:H/I:L/A:N",
+      "publishedAt": "2026-12-18T07:15:20Z",
+      "updatedAt": "2026-12-18T07:15:20Z",
+      "withdrawnAt": null,
+      "whatToDo": "Upgrade to a patched release:\n- litellm (PyPI) to 1.108.33 or later. Affected versions: < 1.108.33.\n- litellm (PyPI) to 1.112.9 or later. Affected versions: >= 1.109.0, < 1.112.9.\n- litellm (PyPI) to 1.113.7 or later. Affected versions: >= 1.113.0, < 1.113.7.\n- litellm (PyPI) to 1.114.1 or later. Affected versions: >= 1.114.0, < 1.114.1.",
+      "affected": [
+        {
+          "projectId": "litellm",
+          "ecosystem": "PyPI",
+          "packageName": "litellm",
+          "vulnerableRange": "< 1.108.33",
+          "fixedVersion": "1.108.33"
+        },
+        {
+          "projectId": "litellm",
+          "ecosystem": "PyPI",
+          "packageName": "litellm",
+          "vulnerableRange": ">= 1.109.0, < 1.112.9",
+          "fixedVersion": "1.112.9"
+        },
+        {
+          "projectId": "litellm",
+          "ecosystem": "PyPI",
+          "packageName": "litellm",
+          "vulnerableRange": ">= 1.113.0, < 1.113.7",
+          "fixedVersion": "1.113.7"
+        },
+        {
+          "projectId": "litellm",
+          "ecosystem": "PyPI",
+          "packageName": "litellm",
+          "vulnerableRange": ">= 1.114.0, < 1.114.1",
+          "fixedVersion": "1.114.1"
+        }
+      ],
+      "references": [
+        "https://github.com/BerriAI/litellm/security/advisories/GHSA-p8hg-wgxh-3m7x"
+      ],
+      "sources": [
+        "github"
+      ],
+      "advisoryType": null,
+      "projectIds": [
+        "litellm"
+      ]
+    },
+    {
+      "id": "GHSA-94wf-cjw5-5974",
+      "ghsaId": "GHSA-94wf-cjw5-5974",
+      "cveId": "CVE-2026-154668",
+      "aliases": [
+        "CVE-2026-154668"
+      ],
+      "title": "Missing authorization on workspace model enable/disable endpoints allows tenant-wide denial of service",
+      "summary": "Missing authorization on workspace model enable/disable endpoints allows tenant-wide denial of service",
+      "details": "### Summary\r\nA low-privilege authenticated workspace Member can enable or disable models for the entire workspace because the model enable/disable endpoints omit the admin/owner authorization guard used by neighboring model-management routes. This permits unauthorized workspace-wide model tampering and denial of service.\r\n\r\n### Details\r\nThe affected routes are:\r\n- PATCH /console/api/workspaces/current/model-providers/<provider>/models/disable\r\n- PATCH /console/api/workspaces/current/model-providers/<provider>/models/enable\r\n\r\nAffected source: api/controllers/console/workspace/models.py (commit c8e29d9a7d43e4db90a3b46b4db98225ddb0d5ea). Other model-management APIs in the same module enforce @is_admin_or_owner_required, while ModelProviderModelEnableApi and ModelProviderModelDisableApi do not. Although @rbac_permission_required is present, RBAC_ENABLED=False is the default in the Open Source/Community configuration, so that decorator is pass-through; the missing endpoint guard remains the authorization defect.\r\n\r\n### PoC\r\nTested only in a self-owned Docker lab using langgenius/dify-api:1.17.0 (image digest sha256:52be6088dd842e01bc58cdb23a701266a55aa3814b24057c18adfb4d351f8079) with synthetic data.\r\n\r\n1. An Owner configures the OpenAI gpt-4o model for a workspace and confirms the disabled-model list is empty.\r\n2. A separate low-privilege Member (normal role, is_admin_or_owner=False) sends an authenticated PATCH request with the normal CSRF headers/cookie:\r\n   `PATCH /console/api/workspaces/current/model-providers/openai/models/disable`\r\n   JSON body: `{\"model\":\"gpt-4o\",\"model_type\":\"llm\"}`\r\n3. The server returns `HTTP 200 OK` and `{\"result\":\"success\"}`.\r\n4. A post-state check shows gpt-4o in the workspace disabled-model list. Workflows, agents, and chatbots using that model then fail across the affected workspace.\r\n\r\nNo production system, third-party data, or real credentials were accessed. Three PoC screenshots document the pre-state, Member request/response, and post-state and can be provided as supplementary evidence.\r\n\r\n### Impact\r\nAn authenticated low-privilege workspace Member can disable or re-enable models configured for the entire workspace, overriding administrator intent and causing tenant-wide denial of service for all applications that depend on the model. The issue is scoped to the affected workspace/tenant; no cross-tenant impact is claimed.\r\n\r\n### Suggested remediation\r\nAdd @is_admin_or_owner_required to both enable and disable endpoint classes, retain tenant scoping/RBAC enforcement, and add regression tests proving a normal Member receives 403 while an Owner/Admin succeeds.",
+      "severity": "high",
+      "cvssScore": 7.1,
+      "cvssVector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:L/A:H",
+      "publishedAt": "2026-12-17T17:56:15Z",
+      "updatedAt": "2026-12-17T17:56:15Z",
+      "withdrawnAt": null,
+      "whatToDo": "No patched version is listed yet.\n- langgenius/dify (GitHub).\nRead the advisory and apply the mitigation it describes.",
+      "affected": [
+        {
+          "projectId": "dify",
+          "ecosystem": "GitHub",
+          "packageName": "langgenius/dify",
+          "vulnerableRange": null,
+          "fixedVersion": null
+        }
+      ],
+      "references": [
+        "https://github.com/langgenius/dify/security/advisories/GHSA-94wf-cjw5-5974"
+      ],
+      "sources": [
+        "github"
+      ],
+      "advisoryType": null,
+      "projectIds": [
+        "dify"
+      ]
+    },
     {
       "id": "GHSA-p437-qqcj-92cc",
       "ghsaId": "GHSA-p437-qqcj-92cc",
