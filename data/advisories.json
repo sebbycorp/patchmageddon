@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-18T11:22:17.765Z",
+  "generatedAt": "2026-12-19T11:21:38.576Z",
   "lookbackDays": 90,
-  "windowStart": "2026-09-19T11:22:17.765Z",
+  "windowStart": "2026-09-20T11:21:38.576Z",
   "advisories": [
     {
       "id": "GHSA-pm8r-w6jq-59hg",
@@ -17,14 +17,14 @@
       "publishedAt": "2026-12-18T08:08:10Z",
       "updatedAt": "2026-12-18T08:08:11Z",
       "withdrawnAt": null,
-      "whatToDo": "No patched version is listed yet.\n- @modelcontextprotocol/inspector (npm). Affected versions: <= 2.19.0.\nRead the advisory and apply the mitigation it describes.",
+      "whatToDo": "Upgrade to a patched release:\n- @modelcontextprotocol/inspector (npm) to 2.20.0 or later. Affected versions: <= 2.19.0.",
       "affected": [
         {
           "projectId": "mcp-inspector",
           "ecosystem": "npm",
           "packageName": "@modelcontextprotocol/inspector",
           "vulnerableRange": "<= 2.19.0",
-          "fixedVersion": null
+          "fixedVersion": "2.20.0"
         }
       ],
       "references": [
@@ -320,13 +320,13 @@
       "publishedAt": "2026-12-17T17:56:15Z",
       "updatedAt": "2026-12-17T17:56:15Z",
       "withdrawnAt": null,
-      "whatToDo": "No patched version is listed yet.\n- langgenius/dify (GitHub).\nRead the advisory and apply the mitigation it describes.",
+      "whatToDo": "No patched version is listed yet.\n- langgenius/dify (GitHub). Affected versions: 1.17.0.\nRead the advisory and apply the mitigation it describes.",
       "affected": [
         {
           "projectId": "dify",
           "ecosystem": "GitHub",
           "packageName": "langgenius/dify",
-          "vulnerableRange": null,
+          "vulnerableRange": "1.17.0",
           "fixedVersion": null
         }
       ],
@@ -355,14 +355,14 @@
       "publishedAt": "2026-12-17T14:24:15Z",
       "updatedAt": "2026-12-17T14:24:16Z",
       "withdrawnAt": null,
-      "whatToDo": "No patched version is listed yet.\n- langgraph-checkpoint (PyPI). Affected versions: >= 4.0.1, <= 4.4.0.\nRead the advisory and apply the mitigation it describes.",
+      "whatToDo": "Upgrade to a patched release:\n- langgraph-checkpoint (PyPI) to 4.4.1 or later. Affected versions: >= 4.0.1, <= 4.4.0.",
       "affected": [
         {
           "projectId": "langgraph",
           "ecosystem": "PyPI",
           "packageName": "langgraph-checkpoint",
           "vulnerableRange": ">= 4.0.1, <= 4.4.0",
-          "fixedVersion": null
+          "fixedVersion": "4.4.1"
         }
       ],
       "references": [
@@ -578,7 +578,7 @@
       "publishedAt": "2026-12-16T22:23:45Z",
       "updatedAt": "2026-12-16T22:23:45Z",
       "withdrawnAt": null,
-      "whatToDo": "Upgrade to a patched release:\n- litellm (PyPI) to 1.108.32 or later. Affected versions: < 1.108.32.\n- litellm (PyPI) to 1.114.0 or later. Affected versions: >= 1.109.0, < 1.114.0.",
+      "whatToDo": "Upgrade to a patched release:\n- litellm (PyPI) to 1.108.32 or later. Affected versions: < 1.108.32.\n- litellm (PyPI) to 1.112.8 or later. Affected versions: >= 1.109.0, < 1.112.8.\n- litellm (PyPI) to 1.113.6 or later. Affected versions: >= 1.113.0rc1, < 1.113.6.\n- litellm (PyPI) to 1.114.0 or later. Affected versions: >= 1.114.0.dev1, < 1.114.0.",
       "affected": [
         {
           "projectId": "litellm",
@@ -591,7 +591,21 @@
           "projectId": "litellm",
           "ecosystem": "PyPI",
           "packageName": "litellm",
-          "vulnerableRange": ">= 1.109.0, < 1.114.0",
+          "vulnerableRange": ">= 1.109.0, < 1.112.8",
+          "fixedVersion": "1.112.8"
+        },
+        {
+          "projectId": "litellm",
+          "ecosystem": "PyPI",
+          "packageName": "litellm",
+          "vulnerableRange": ">= 1.113.0rc1, < 1.113.6",
+          "fixedVersion": "1.113.6"
+        },
+        {
+          "projectId": "litellm",
+          "ecosystem": "PyPI",
+          "packageName": "litellm",
+          "vulnerableRange": ">= 1.114.0.dev1, < 1.114.0",
           "fixedVersion": "1.114.0"
         }
       ],
@@ -620,7 +634,7 @@
       "publishedAt": "2026-12-16T22:23:37Z",
       "updatedAt": "2026-12-16T22:23:37Z",
       "withdrawnAt": null,
-      "whatToDo": "Upgrade to a patched release:\n- litellm (PyPI) to 1.108.32 or later. Affected versions: < 1.108.32.\n- litellm (PyPI) to 1.114.0 or later. Affected versions: >= 1.109.0, < 1.114.0.",
+      "whatToDo": "Upgrade to a patched release:\n- litellm (PyPI) to 1.108.32 or later. Affected versions: < 1.108.32.\n- litellm (PyPI) to 1.112.8 or later. Affected versions: >= 1.109.0, < 1.112.8.\n- litellm (PyPI) to 1.113.6 or later. Affected versions: >= 1.113.0rc1, < 1.113.6.\n- litellm (PyPI) to 1.114.0 or later. Affected versions: >= 1.114.0.dev1, < 1.114.0.",
       "affected": [
         {
           "projectId": "litellm",
@@ -633,7 +647,21 @@
           "projectId": "litellm",
           "ecosystem": "PyPI",
           "packageName": "litellm",
-          "vulnerableRange": ">= 1.109.0, < 1.114.0",
+          "vulnerableRange": ">= 1.109.0, < 1.112.8",
+          "fixedVersion": "1.112.8"
+        },
+        {
+          "projectId": "litellm",
+          "ecosystem": "PyPI",
+          "packageName": "litellm",
+          "vulnerableRange": ">= 1.113.0rc1, < 1.113.6",
+          "fixedVersion": "1.113.6"
+        },
+        {
+          "projectId": "litellm",
+          "ecosystem": "PyPI",
+          "packageName": "litellm",
+          "vulnerableRange": ">= 1.114.0.dev1, < 1.114.0",
           "fixedVersion": "1.114.0"
         }
       ],
@@ -662,7 +690,7 @@
       "publishedAt": "2026-12-16T22:23:28Z",
       "updatedAt": "2026-12-16T22:23:28Z",
       "withdrawnAt": null,
-      "whatToDo": "Upgrade to a patched release:\n- litellm (PyPI) to 1.108.32 or later. Affected versions: < 1.108.32.\n- litellm (PyPI) to 1.114.0 or later. Affected versions: >= 1.109.0, < 1.114.0.",
+      "whatToDo": "Upgrade to a patched release:\n- litellm (PyPI) to 1.108.32 or later. Affected versions: < 1.108.32.\n- litellm (PyPI) to 1.112.8 or later. Affected versions: >= 1.109.0, < 1.112.8.\n- litellm (PyPI) to 1.113.6 or later. Affected versions: >= 1.113.0rc1, < 1.113.6.\n- litellm (PyPI) to 1.114.0 or later. Affected versions: >= 1.114.0.dev1, < 1.114.0.",
       "affected": [
         {
           "projectId": "litellm",
@@ -675,7 +703,21 @@
           "projectId": "litellm",
           "ecosystem": "PyPI",
           "packageName": "litellm",
-          "vulnerableRange": ">= 1.109.0, < 1.114.0",
+          "vulnerableRange": ">= 1.109.0, < 1.112.8",
+          "fixedVersion": "1.112.8"
+        },
+        {
+          "projectId": "litellm",
+          "ecosystem": "PyPI",
+          "packageName": "litellm",
+          "vulnerableRange": ">= 1.113.0rc1, < 1.113.6",
+          "fixedVersion": "1.113.6"
+        },
+        {
+          "projectId": "litellm",
+          "ecosystem": "PyPI",
+          "packageName": "litellm",
+          "vulnerableRange": ">= 1.114.0.dev1, < 1.114.0",
           "fixedVersion": "1.114.0"
         }
       ],
@@ -704,7 +746,7 @@
       "publishedAt": "2026-12-16T22:23:19Z",
       "updatedAt": "2026-12-16T22:23:19Z",
       "withdrawnAt": null,
-      "whatToDo": "Upgrade to a patched release:\n- litellm (PyPI) to 1.108.32 or later. Affected versions: < 1.108.32.\n- litellm (PyPI) to 1.114.0 or later. Affected versions: >= 1.109.0, < 1.114.0.",
+      "whatToDo": "Upgrade to a patched release:\n- litellm (PyPI) to 1.108.32 or later. Affected versions: < 1.108.32.\n- litellm (PyPI) to 1.112.8 or later. Affected versions: >= 1.109.0, < 1.112.8.\n- litellm (PyPI) to 1.113.6 or later. Affected versions: >= 1.113.0rc1, < 1.113.6.\n- litellm (PyPI) to 1.114.0 or later. Affected versions: >= 1.114.0.dev1, < 1.114.0.",
       "affected": [
         {
           "projectId": "litellm",
@@ -717,7 +759,21 @@
           "projectId": "litellm",
           "ecosystem": "PyPI",
           "packageName": "litellm",
-          "vulnerableRange": ">= 1.109.0, < 1.114.0",
+          "vulnerableRange": ">= 1.109.0, < 1.112.8",
+          "fixedVersion": "1.112.8"
+        },
+        {
+          "projectId": "litellm",
+          "ecosystem": "PyPI",
+          "packageName": "litellm",
+          "vulnerableRange": ">= 1.113.0rc1, < 1.113.6",
+          "fixedVersion": "1.113.6"
+        },
+        {
+          "projectId": "litellm",
+          "ecosystem": "PyPI",
+          "packageName": "litellm",
+          "vulnerableRange": ">= 1.114.0.dev1, < 1.114.0",
           "fixedVersion": "1.114.0"
         }
       ],
@@ -746,7 +802,7 @@
       "publishedAt": "2026-12-16T22:23:11Z",
       "updatedAt": "2026-12-16T22:23:11Z",
       "withdrawnAt": null,
-      "whatToDo": "Upgrade to a patched release:\n- litellm (PyPI) to 1.108.32 or later. Affected versions: < 1.108.32.\n- litellm (PyPI) to 1.114.0 or later. Affected versions: >= 1.109.0, < 1.114.0.",
+      "whatToDo": "Upgrade to a patched release:\n- litellm (PyPI) to 1.108.32 or later. Affected versions: < 1.108.32.\n- litellm (PyPI) to 1.112.8 or later. Affected versions: >= 1.109.0, < 1.112.8.\n- litellm (PyPI) to 1.113.6 or later. Affected versions: >= 1.113.0rc1, < 1.113.6.\n- litellm (PyPI) to 1.114.0 or later. Affected versions: >= 1.114.0.dev1, < 1.114.0.",
       "affected": [
         {
           "projectId": "litellm",
@@ -759,7 +815,21 @@
           "projectId": "litellm",
           "ecosystem": "PyPI",
           "packageName": "litellm",
-          "vulnerableRange": ">= 1.109.0, < 1.114.0",
+          "vulnerableRange": ">= 1.109.0, < 1.112.8",
+          "fixedVersion": "1.112.8"
+        },
+        {
+          "projectId": "litellm",
+          "ecosystem": "PyPI",
+          "packageName": "litellm",
+          "vulnerableRange": ">= 1.113.0rc1, < 1.113.6",
+          "fixedVersion": "1.113.6"
+        },
+        {
+          "projectId": "litellm",
+          "ecosystem": "PyPI",
+          "packageName": "litellm",
+          "vulnerableRange": ">= 1.114.0.dev1, < 1.114.0",
           "fixedVersion": "1.114.0"
         }
       ],
@@ -788,7 +858,7 @@
       "publishedAt": "2026-12-16T22:23:02Z",
       "updatedAt": "2026-12-16T22:23:02Z",
       "withdrawnAt": null,
-      "whatToDo": "Upgrade to a patched release:\n- litellm (PyPI) to 1.108.32 or later. Affected versions: < 1.108.32.\n- litellm (PyPI) to 1.114.0 or later. Affected versions: >= 1.109.0, < 1.114.0.",
+      "whatToDo": "Upgrade to a patched release:\n- litellm (PyPI) to 1.108.32 or later. Affected versions: < 1.108.32.\n- litellm (PyPI) to 1.112.8 or later. Affected versions: >= 1.109.0, < 1.112.8.\n- litellm (PyPI) to 1.113.6 or later. Affected versions: >= 1.113.0rc1, < 1.113.6.\n- litellm (PyPI) to 1.114.0 or later. Affected versions: >= 1.114.0.dev1, < 1.114.0.",
       "affected": [
         {
           "projectId": "litellm",
@@ -801,7 +871,21 @@
           "projectId": "litellm",
           "ecosystem": "PyPI",
           "packageName": "litellm",
-          "vulnerableRange": ">= 1.109.0, < 1.114.0",
+          "vulnerableRange": ">= 1.109.0, < 1.112.8",
+          "fixedVersion": "1.112.8"
+        },
+        {
+          "projectId": "litellm",
+          "ecosystem": "PyPI",
+          "packageName": "litellm",
+          "vulnerableRange": ">= 1.113.0rc1, < 1.113.6",
+          "fixedVersion": "1.113.6"
+        },
+        {
+          "projectId": "litellm",
+          "ecosystem": "PyPI",
+          "packageName": "litellm",
+          "vulnerableRange": ">= 1.114.0.dev1, < 1.114.0",
           "fixedVersion": "1.114.0"
         }
       ],
@@ -830,7 +914,7 @@
       "publishedAt": "2026-12-16T22:22:48Z",
       "updatedAt": "2026-12-16T22:22:48Z",
       "withdrawnAt": null,
-      "whatToDo": "Upgrade to a patched release:\n- litellm (PyPI) to 1.108.32 or later. Affected versions: < 1.108.32.\n- litellm (PyPI) to 1.114.0 or later. Affected versions: >= 1.109.0, < 1.114.0.",
+      "whatToDo": "Upgrade to a patched release:\n- litellm (PyPI) to 1.108.32 or later. Affected versions: < 1.108.32.\n- litellm (PyPI) to 1.112.8 or later. Affected versions: >= 1.109.0, < 1.112.8.\n- litellm (PyPI) to 1.113.6 or later. Affected versions: >= 1.113.0rc1, < 1.113.6.\n- litellm (PyPI) to 1.114.0 or later. Affected versions: >= 1.114.0.dev1, < 1.114.0.",
       "affected": [
         {
           "projectId": "litellm",
@@ -843,7 +927,21 @@
           "projectId": "litellm",
           "ecosystem": "PyPI",
           "packageName": "litellm",
-          "vulnerableRange": ">= 1.109.0, < 1.114.0",
+          "vulnerableRange": ">= 1.109.0, < 1.112.8",
+          "fixedVersion": "1.112.8"
+        },
+        {
+          "projectId": "litellm",
+          "ecosystem": "PyPI",
+          "packageName": "litellm",
+          "vulnerableRange": ">= 1.113.0rc1, < 1.113.6",
+          "fixedVersion": "1.113.6"
+        },
+        {
+          "projectId": "litellm",
+          "ecosystem": "PyPI",
+          "packageName": "litellm",
+          "vulnerableRange": ">= 1.114.0.dev1, < 1.114.0",
           "fixedVersion": "1.114.0"
         }
       ],
@@ -872,7 +970,7 @@
       "publishedAt": "2026-12-16T22:22:33Z",
       "updatedAt": "2026-12-16T22:22:33Z",
       "withdrawnAt": null,
-      "whatToDo": "Upgrade to a patched release:\n- litellm (PyPI) to 1.108.32 or later. Affected versions: < 1.108.32.\n- litellm (PyPI) to 1.114.0 or later. Affected versions: >= 1.109.0, < 1.114.0.",
+      "whatToDo": "Upgrade to a patched release:\n- litellm (PyPI) to 1.108.32 or later. Affected versions: < 1.108.32.\n- litellm (PyPI) to 1.112.8 or later. Affected versions: >= 1.109.0, < 1.112.8.\n- litellm (PyPI) to 1.113.6 or later. Affected versions: >= 1.113.0rc1, < 1.113.6.\n- litellm (PyPI) to 1.114.0 or later. Affected versions: >= 1.114.0.dev1, < 1.114.0.",
       "affected": [
         {
           "projectId": "litellm",
@@ -885,7 +983,21 @@
           "projectId": "litellm",
           "ecosystem": "PyPI",
           "packageName": "litellm",
-          "vulnerableRange": ">= 1.109.0, < 1.114.0",
+          "vulnerableRange": ">= 1.109.0, < 1.112.8",
+          "fixedVersion": "1.112.8"
+        },
+        {
+          "projectId": "litellm",
+          "ecosystem": "PyPI",
+          "packageName": "litellm",
+          "vulnerableRange": ">= 1.113.0rc1, < 1.113.6",
+          "fixedVersion": "1.113.6"
+        },
+        {
+          "projectId": "litellm",
+          "ecosystem": "PyPI",
+          "packageName": "litellm",
+          "vulnerableRange": ">= 1.114.0.dev1, < 1.114.0",
           "fixedVersion": "1.114.0"
         }
       ],
@@ -914,7 +1026,7 @@
       "publishedAt": "2026-12-16T22:22:24Z",
       "updatedAt": "2026-12-16T22:22:24Z",
       "withdrawnAt": null,
-      "whatToDo": "Upgrade to a patched release:\n- litellm (PyPI) to 1.108.32 or later. Affected versions: < 1.108.32.\n- litellm (PyPI) to 1.114.0 or later. Affected versions: >= 1.109.0, < 1.114.0.",
+      "whatToDo": "Upgrade to a patched release:\n- litellm (PyPI) to 1.108.32 or later. Affected versions: < 1.108.32.\n- litellm (PyPI) to 1.112.8 or later. Affected versions: >= 1.109.0, < 1.112.8.\n- litellm (PyPI) to 1.113.6 or later. Affected versions: >= 1.113.0rc1, < 1.113.6.\n- litellm (PyPI) to 1.114.0 or later. Affected versions: >= 1.114.0.dev1, < 1.114.0.",
       "affected": [
         {
           "projectId": "litellm",
@@ -927,7 +1039,21 @@
           "projectId": "litellm",
           "ecosystem": "PyPI",
           "packageName": "litellm",
-          "vulnerableRange": ">= 1.109.0, < 1.114.0",
+          "vulnerableRange": ">= 1.109.0, < 1.112.8",
+          "fixedVersion": "1.112.8"
+        },
+        {
+          "projectId": "litellm",
+          "ecosystem": "PyPI",
+          "packageName": "litellm",
+          "vulnerableRange": ">= 1.113.0rc1, < 1.113.6",
+          "fixedVersion": "1.113.6"
+        },
+        {
+          "projectId": "litellm",
+          "ecosystem": "PyPI",
+          "packageName": "litellm",
+          "vulnerableRange": ">= 1.114.0.dev1, < 1.114.0",
           "fixedVersion": "1.114.0"
         }
       ],
@@ -956,7 +1082,7 @@
       "publishedAt": "2026-12-16T22:22:16Z",
       "updatedAt": "2026-12-16T22:22:16Z",
       "withdrawnAt": null,
-      "whatToDo": "Upgrade to a patched release:\n- litellm (PyPI) to 1.108.32 or later. Affected versions: < 1.108.32.\n- litellm (PyPI) to 1.114.0 or later. Affected versions: >= 1.109.0, < 1.114.0.",
+      "whatToDo": "Upgrade to a patched release:\n- litellm (PyPI) to 1.108.32 or later. Affected versions: < 1.108.32.\n- litellm (PyPI) to 1.112.8 or later. Affected versions: >= 1.109.0, < 1.112.8.\n- litellm (PyPI) to 1.113.6 or later. Affected versions: >= 1.113.0rc1, < 1.113.6.\n- litellm (PyPI) to 1.114.0 or later. Affected versions: >= 1.114.0.dev1, < 1.114.0.",
       "affected": [
         {
           "projectId": "litellm",
@@ -969,7 +1095,21 @@
           "projectId": "litellm",
           "ecosystem": "PyPI",
           "packageName": "litellm",
-          "vulnerableRange": ">= 1.109.0, < 1.114.0",
+          "vulnerableRange": ">= 1.109.0, < 1.112.8",
+          "fixedVersion": "1.112.8"
+        },
+        {
+          "projectId": "litellm",
+          "ecosystem": "PyPI",
+          "packageName": "litellm",
+          "vulnerableRange": ">= 1.113.0rc1, < 1.113.6",
+          "fixedVersion": "1.113.6"
+        },
+        {
+          "projectId": "litellm",
+          "ecosystem": "PyPI",
+          "packageName": "litellm",
+          "vulnerableRange": ">= 1.114.0.dev1, < 1.114.0",
           "fixedVersion": "1.114.0"
         }
       ],
@@ -998,7 +1138,7 @@
       "publishedAt": "2026-12-16T22:22:02Z",
       "updatedAt": "2026-12-16T22:22:02Z",
       "withdrawnAt": null,
-      "whatToDo": "Upgrade to a patched release:\n- litellm (PyPI) to 1.108.32 or later. Affected versions: < 1.108.32.\n- litellm (PyPI) to 1.114.0 or later. Affected versions: >= 1.109.0, < 1.114.0.",
+      "whatToDo": "Upgrade to a patched release:\n- litellm (PyPI) to 1.108.32 or later. Affected versions: < 1.108.32.\n- litellm (PyPI) to 1.112.8 or later. Affected versions: >= 1.109.0, < 1.112.8.\n- litellm (PyPI) to 1.113.6 or later. Affected versions: >= 1.113.0rc1, < 1.113.6.\n- litellm (PyPI) to 1.114.0 or later. Affected versions: >= 1.114.0.dev1, < 1.114.0.",
       "affected": [
         {
           "projectId": "litellm",
@@ -1011,7 +1151,21 @@
           "projectId": "litellm",
           "ecosystem": "PyPI",
           "packageName": "litellm",
-          "vulnerableRange": ">= 1.109.0, < 1.114.0",
+          "vulnerableRange": ">= 1.109.0, < 1.112.8",
+          "fixedVersion": "1.112.8"
+        },
+        {
+          "projectId": "litellm",
+          "ecosystem": "PyPI",
+          "packageName": "litellm",
+          "vulnerableRange": ">= 1.113.0rc1, < 1.113.6",
+          "fixedVersion": "1.113.6"
+        },
+        {
+          "projectId": "litellm",
+          "ecosystem": "PyPI",
+          "packageName": "litellm",
+          "vulnerableRange": ">= 1.114.0.dev1, < 1.114.0",
           "fixedVersion": "1.114.0"
         }
       ],
@@ -1040,7 +1194,7 @@
       "publishedAt": "2026-12-16T22:21:53Z",
       "updatedAt": "2026-12-16T22:21:53Z",
       "withdrawnAt": null,
-      "whatToDo": "Upgrade to a patched release:\n- litellm (PyPI) to 1.108.32 or later. Affected versions: < 1.108.32.\n- litellm (PyPI) to 1.114.0 or later. Affected versions: >= 1.109.0, < 1.114.0.",
+      "whatToDo": "Upgrade to a patched release:\n- litellm (PyPI) to 1.108.32 or later. Affected versions: < 1.108.32.\n- litellm (PyPI) to 1.112.8 or later. Affected versions: >= 1.109.0, < 1.112.8.\n- litellm (PyPI) to 1.113.6 or later. Affected versions: >= 1.113.0rc1, < 1.113.6.\n- litellm (PyPI) to 1.114.0 or later. Affected versions: >= 1.114.0.dev1, < 1.114.0.",
       "affected": [
         {
           "projectId": "litellm",
@@ -1053,7 +1207,21 @@
           "projectId": "litellm",
           "ecosystem": "PyPI",
           "packageName": "litellm",
-          "vulnerableRange": ">= 1.109.0, < 1.114.0",
+          "vulnerableRange": ">= 1.109.0, < 1.112.8",
+          "fixedVersion": "1.112.8"
+        },
+        {
+          "projectId": "litellm",
+          "ecosystem": "PyPI",
+          "packageName": "litellm",
+          "vulnerableRange": ">= 1.113.0rc1, < 1.113.6",
+          "fixedVersion": "1.113.6"
+        },
+        {
+          "projectId": "litellm",
+          "ecosystem": "PyPI",
+          "packageName": "litellm",
+          "vulnerableRange": ">= 1.114.0.dev1, < 1.114.0",
           "fixedVersion": "1.114.0"
         }
       ],
@@ -1082,7 +1250,7 @@
       "publishedAt": "2026-12-16T22:21:37Z",
       "updatedAt": "2026-12-16T22:21:37Z",
       "withdrawnAt": null,
-      "whatToDo": "Upgrade to a patched release:\n- litellm (PyPI) to 1.108.32 or later. Affected versions: < 1.108.32.\n- litellm (PyPI) to 1.114.0 or later. Affected versions: >= 1.109.0, < 1.114.0.",
+      "whatToDo": "Upgrade to a patched release:\n- litellm (PyPI) to 1.108.32 or later. Affected versions: < 1.108.32.\n- litellm (PyPI) to 1.112.8 or later. Affected versions: >= 1.109.0, < 1.112.8.\n- litellm (PyPI) to 1.113.6 or later. Affected versions: >= 1.113.0rc1, < 1.113.6.\n- litellm (PyPI) to 1.114.0 or later. Affected versions: >= 1.114.0.dev1, < 1.114.0.",
       "affected": [
         {
           "projectId": "litellm",
@@ -1095,7 +1263,21 @@
           "projectId": "litellm",
           "ecosystem": "PyPI",
           "packageName": "litellm",
-          "vulnerableRange": ">= 1.109.0, < 1.114.0",
+          "vulnerableRange": ">= 1.109.0, < 1.112.8",
+          "fixedVersion": "1.112.8"
+        },
+        {
+          "projectId": "litellm",
+          "ecosystem": "PyPI",
+          "packageName": "litellm",
+          "vulnerableRange": ">= 1.113.0rc1, < 1.113.6",
+          "fixedVersion": "1.113.6"
+        },
+        {
+          "projectId": "litellm",
+          "ecosystem": "PyPI",
+          "packageName": "litellm",
+          "vulnerableRange": ">= 1.114.0.dev1, < 1.114.0",
           "fixedVersion": "1.114.0"
         }
       ],
@@ -1124,7 +1306,7 @@
       "publishedAt": "2026-12-16T22:21:28Z",
       "updatedAt": "2026-12-16T22:21:28Z",
       "withdrawnAt": null,
-      "whatToDo": "Upgrade to a patched release:\n- litellm (PyPI) to 1.108.32 or later. Affected versions: < 1.108.32.\n- litellm (PyPI) to 1.114.0 or later. Affected versions: >= 1.109.0, < 1.114.0.",
+      "whatToDo": "Upgrade to a patched release:\n- litellm (PyPI) to 1.108.32 or later. Affected versions: < 1.108.32.\n- litellm (PyPI) to 1.112.8 or later. Affected versions: >= 1.109.0, < 1.112.8.\n- litellm (PyPI) to 1.113.6 or later. Affected versions: >= 1.113.0rc1, < 1.113.6.\n- litellm (PyPI) to 1.114.0 or later. Affected versions: >= 1.114.0.dev1, < 1.114.0.",
       "affected": [
         {
           "projectId": "litellm",
@@ -1137,7 +1319,21 @@
           "projectId": "litellm",
           "ecosystem": "PyPI",
           "packageName": "litellm",
-          "vulnerableRange": ">= 1.109.0, < 1.114.0",
+          "vulnerableRange": ">= 1.109.0, < 1.112.8",
+          "fixedVersion": "1.112.8"
+        },
+        {
+          "projectId": "litellm",
+          "ecosystem": "PyPI",
+          "packageName": "litellm",
+          "vulnerableRange": ">= 1.113.0rc1, < 1.113.6",
+          "fixedVersion": "1.113.6"
+        },
+        {
+          "projectId": "litellm",
+          "ecosystem": "PyPI",
+          "packageName": "litellm",
+          "vulnerableRange": ">= 1.114.0.dev1, < 1.114.0",
           "fixedVersion": "1.114.0"
         }
       ],
@@ -1166,7 +1362,7 @@
       "publishedAt": "2026-12-16T22:21:20Z",
       "updatedAt": "2026-12-16T22:21:20Z",
       "withdrawnAt": null,
-      "whatToDo": "Upgrade to a patched release:\n- litellm (PyPI) to 1.108.32 or later. Affected versions: < 1.108.32.\n- litellm (PyPI) to 1.114.0 or later. Affected versions: >= 1.109.0, < 1.114.0.",
+      "whatToDo": "Upgrade to a patched release:\n- litellm (PyPI) to 1.108.32 or later. Affected versions: < 1.108.32.\n- litellm (PyPI) to 1.112.8 or later. Affected versions: >= 1.109.0, < 1.112.8.\n- litellm (PyPI) to 1.113.6 or later. Affected versions: >= 1.113.0rc1, < 1.113.6.\n- litellm (PyPI) to 1.114.0 or later. Affected versions: >= 1.114.0.dev1, < 1.114.0.",
       "affected": [
         {
           "projectId": "litellm",
@@ -1179,7 +1375,21 @@
           "projectId": "litellm",
           "ecosystem": "PyPI",
           "packageName": "litellm",
-          "vulnerableRange": ">= 1.109.0, < 1.114.0",
+          "vulnerableRange": ">= 1.109.0, < 1.112.8",
+          "fixedVersion": "1.112.8"
+        },
+        {
+          "projectId": "litellm",
+          "ecosystem": "PyPI",
+          "packageName": "litellm",
+          "vulnerableRange": ">= 1.113.0rc1, < 1.113.6",
+          "fixedVersion": "1.113.6"
+        },
+        {
+          "projectId": "litellm",
+          "ecosystem": "PyPI",
+          "packageName": "litellm",
+          "vulnerableRange": ">= 1.114.0.dev1, < 1.114.0",
           "fixedVersion": "1.114.0"
         }
       ],
@@ -1208,7 +1418,7 @@
       "publishedAt": "2026-12-16T22:21:11Z",
       "updatedAt": "2026-12-16T22:21:11Z",
       "withdrawnAt": null,
-      "whatToDo": "Upgrade to a patched release:\n- litellm (PyPI) to 1.108.32 or later. Affected versions: < 1.108.32.\n- litellm (PyPI) to 1.114.0 or later. Affected versions: >= 1.109.0, < 1.114.0.",
+      "whatToDo": "Upgrade to a patched release:\n- litellm (PyPI) to 1.108.32 or later. Affected versions: < 1.108.32.\n- litellm (PyPI) to 1.112.8 or later. Affected versions: >= 1.109.0, < 1.112.8.\n- litellm (PyPI) to 1.113.6 or later. Affected versions: >= 1.113.0rc1, < 1.113.6.\n- litellm (PyPI) to 1.114.0 or later. Affected versions: >= 1.114.0.dev1, < 1.114.0.",
       "affected": [
         {
           "projectId": "litellm",
@@ -1221,7 +1431,21 @@
           "projectId": "litellm",
           "ecosystem": "PyPI",
           "packageName": "litellm",
-          "vulnerableRange": ">= 1.109.0, < 1.114.0",
+          "vulnerableRange": ">= 1.109.0, < 1.112.8",
+          "fixedVersion": "1.112.8"
+        },
+        {
+          "projectId": "litellm",
+          "ecosystem": "PyPI",
+          "packageName": "litellm",
+          "vulnerableRange": ">= 1.113.0rc1, < 1.113.6",
+          "fixedVersion": "1.113.6"
+        },
+        {
+          "projectId": "litellm",
+          "ecosystem": "PyPI",
+          "packageName": "litellm",
+          "vulnerableRange": ">= 1.114.0.dev1, < 1.114.0",
           "fixedVersion": "1.114.0"
         }
       ],
@@ -1250,7 +1474,7 @@
       "publishedAt": "2026-12-16T22:21:02Z",
       "updatedAt": "2026-12-16T22:21:02Z",
       "withdrawnAt": null,
-      "whatToDo": "Upgrade to a patched release:\n- litellm (PyPI) to 1.108.32 or later. Affected versions: < 1.108.32.\n- litellm (PyPI) to 1.114.0 or later. Affected versions: >= 1.109.0, < 1.114.0.",
+      "whatToDo": "Upgrade to a patched release:\n- litellm (PyPI) to 1.108.32 or later. Affected versions: < 1.108.32.\n- litellm (PyPI) to 1.112.8 or later. Affected versions: >= 1.109.0, < 1.112.8.\n- litellm (PyPI) to 1.113.6 or later. Affected versions: >= 1.113.0rc1, < 1.113.6.\n- litellm (PyPI) to 1.114.0 or later. Affected versions: >= 1.114.0.dev1, < 1.114.0.",
       "affected": [
         {
           "projectId": "litellm",
@@ -1263,7 +1487,21 @@
           "projectId": "litellm",
           "ecosystem": "PyPI",
           "packageName": "litellm",
-          "vulnerableRange": ">= 1.109.0, < 1.114.0",
+          "vulnerableRange": ">= 1.109.0, < 1.112.8",
+          "fixedVersion": "1.112.8"
+        },
+        {
+          "projectId": "litellm",
+          "ecosystem": "PyPI",
+          "packageName": "litellm",
+          "vulnerableRange": ">= 1.113.0rc1, < 1.113.6",
+          "fixedVersion": "1.113.6"
+        },
+        {
+          "projectId": "litellm",
+          "ecosystem": "PyPI",
+          "packageName": "litellm",
+          "vulnerableRange": ">= 1.114.0.dev1, < 1.114.0",
           "fixedVersion": "1.114.0"
         }
       ],
@@ -1292,7 +1530,7 @@
       "publishedAt": "2026-12-16T22:20:21Z",
       "updatedAt": "2026-12-16T22:20:21Z",
       "withdrawnAt": null,
-      "whatToDo": "Upgrade to a patched release:\n- litellm (PyPI) to 1.108.32 or later. Affected versions: < 1.108.32.\n- litellm (PyPI) to 1.114.0 or later. Affected versions: >= 1.109.0, < 1.114.0.",
+      "whatToDo": "Upgrade to a patched release:\n- litellm (PyPI) to 1.108.32 or later. Affected versions: < 1.108.32.\n- litellm (PyPI) to 1.112.8 or later. Affected versions: >= 1.109.0, < 1.112.8.\n- litellm (PyPI) to 1.113.6 or later. Affected versions: >= 1.113.0rc1, < 1.113.6.\n- litellm (PyPI) to 1.114.0 or later. Affected versions: >= 1.114.0.dev1, < 1.114.0.",
       "affected": [
         {
           "projectId": "litellm",
@@ -1305,7 +1543,21 @@
           "projectId": "litellm",
           "ecosystem": "PyPI",
           "packageName": "litellm",
-          "vulnerableRange": ">= 1.109.0, < 1.114.0",
+          "vulnerableRange": ">= 1.109.0, < 1.112.8",
+          "fixedVersion": "1.112.8"
+        },
+        {
+          "projectId": "litellm",
+          "ecosystem": "PyPI",
+          "packageName": "litellm",
+          "vulnerableRange": ">= 1.113.0rc1, < 1.113.6",
+          "fixedVersion": "1.113.6"
+        },
+        {
+          "projectId": "litellm",
+          "ecosystem": "PyPI",
+          "packageName": "litellm",
+          "vulnerableRange": ">= 1.114.0.dev1, < 1.114.0",
           "fixedVersion": "1.114.0"
         }
       ],
@@ -1334,7 +1586,7 @@
       "publishedAt": "2026-12-16T22:20:12Z",
       "updatedAt": "2026-12-16T22:20:12Z",
       "withdrawnAt": null,
-      "whatToDo": "Upgrade to a patched release:\n- litellm (PyPI) to 1.108.32 or later. Affected versions: < 1.108.32.\n- litellm (PyPI) to 1.114.0 or later. Affected versions: >= 1.109.0, < 1.114.0.",
+      "whatToDo": "Upgrade to a patched release:\n- litellm (PyPI) to 1.108.32 or later. Affected versions: < 1.108.32.\n- litellm (PyPI) to 1.112.8 or later. Affected versions: >= 1.109.0, < 1.112.8.\n- litellm (PyPI) to 1.113.6 or later. Affected versions: >= 1.113.0rc1, < 1.113.6.\n- litellm (PyPI) to 1.114.0 or later. Affected versions: >= 1.114.0.dev1, < 1.114.0.",
       "affected": [
         {
           "projectId": "litellm",
@@ -1347,7 +1599,21 @@
           "projectId": "litellm",
           "ecosystem": "PyPI",
           "packageName": "litellm",
-          "vulnerableRange": ">= 1.109.0, < 1.114.0",
+          "vulnerableRange": ">= 1.109.0, < 1.112.8",
+          "fixedVersion": "1.112.8"
+        },
+        {
+          "projectId": "litellm",
+          "ecosystem": "PyPI",
+          "packageName": "litellm",
+          "vulnerableRange": ">= 1.113.0rc1, < 1.113.6",
+          "fixedVersion": "1.113.6"
+        },
+        {
+          "projectId": "litellm",
+          "ecosystem": "PyPI",
+          "packageName": "litellm",
+          "vulnerableRange": ">= 1.114.0.dev1, < 1.114.0",
           "fixedVersion": "1.114.0"
         }
       ],
@@ -1376,7 +1642,7 @@
       "publishedAt": "2026-12-16T22:20:02Z",
       "updatedAt": "2026-12-16T22:20:02Z",
       "withdrawnAt": null,
-      "whatToDo": "Upgrade to a patched release:\n- litellm (PyPI) to 1.108.32 or later. Affected versions: < 1.108.32.\n- litellm (PyPI) to 1.114.0 or later. Affected versions: >= 1.109.0, < 1.114.0.",
+      "whatToDo": "Upgrade to a patched release:\n- litellm (PyPI) to 1.108.32 or later. Affected versions: < 1.108.32.\n- litellm (PyPI) to 1.112.8 or later. Affected versions: >= 1.109.0, < 1.112.8.\n- litellm (PyPI) to 1.113.6 or later. Affected versions: >= 1.113.0rc1, < 1.113.6.\n- litellm (PyPI) to 1.114.0 or later. Affected versions: >= 1.114.0.dev1, < 1.114.0.",
       "affected": [
         {
           "projectId": "litellm",
@@ -1389,7 +1655,21 @@
           "projectId": "litellm",
           "ecosystem": "PyPI",
           "packageName": "litellm",
-          "vulnerableRange": ">= 1.109.0, < 1.114.0",
+          "vulnerableRange": ">= 1.109.0, < 1.112.8",
+          "fixedVersion": "1.112.8"
+        },
+        {
+          "projectId": "litellm",
+          "ecosystem": "PyPI",
+          "packageName": "litellm",
+          "vulnerableRange": ">= 1.113.0rc1, < 1.113.6",
+          "fixedVersion": "1.113.6"
+        },
+        {
+          "projectId": "litellm",
+          "ecosystem": "PyPI",
+          "packageName": "litellm",
+          "vulnerableRange": ">= 1.114.0.dev1, < 1.114.0",
           "fixedVersion": "1.114.0"
         }
       ],
@@ -1418,7 +1698,7 @@
       "publishedAt": "2026-12-16T22:19:52Z",
       "updatedAt": "2026-12-16T22:19:52Z",
       "withdrawnAt": null,
-      "whatToDo": "Upgrade to a patched release:\n- litellm (PyPI) to 1.108.32 or later. Affected versions: < 1.108.32.\n- litellm (PyPI) to 1.114.0 or later. Affected versions: >= 1.109.0, < 1.114.0.",
+      "whatToDo": "Upgrade to a patched release:\n- litellm (PyPI) to 1.108.32 or later. Affected versions: < 1.108.32.\n- litellm (PyPI) to 1.112.8 or later. Affected versions: >= 1.109.0, < 1.112.8.\n- litellm (PyPI) to 1.113.6 or later. Affected versions: >= 1.113.0rc1, < 1.113.6.\n- litellm (PyPI) to 1.114.0 or later. Affected versions: >= 1.114.0.dev1, < 1.114.0.",
       "affected": [
         {
           "projectId": "litellm",
@@ -1431,7 +1711,21 @@
           "projectId": "litellm",
           "ecosystem": "PyPI",
           "packageName": "litellm",
-          "vulnerableRange": ">= 1.109.0, < 1.114.0",
+          "vulnerableRange": ">= 1.109.0, < 1.112.8",
+          "fixedVersion": "1.112.8"
+        },
+        {
+          "projectId": "litellm",
+          "ecosystem": "PyPI",
+          "packageName": "litellm",
+          "vulnerableRange": ">= 1.113.0rc1, < 1.113.6",
+          "fixedVersion": "1.113.6"
+        },
+        {
+          "projectId": "litellm",
+          "ecosystem": "PyPI",
+          "packageName": "litellm",
+          "vulnerableRange": ">= 1.114.0.dev1, < 1.114.0",
           "fixedVersion": "1.114.0"
         }
       ],
@@ -1460,7 +1754,7 @@
       "publishedAt": "2026-12-16T22:19:40Z",
       "updatedAt": "2026-12-16T22:19:40Z",
       "withdrawnAt": null,
-      "whatToDo": "Upgrade to a patched release:\n- litellm (PyPI) to 1.108.32 or later. Affected versions: < 1.108.32.\n- litellm (PyPI) to 1.114.0 or later. Affected versions: >= 1.109.0, < 1.114.0.",
+      "whatToDo": "Upgrade to a patched release:\n- litellm (PyPI) to 1.108.32 or later. Affected versions: < 1.108.32.\n- litellm (PyPI) to 1.112.8 or later. Affected versions: >= 1.109.0, < 1.112.8.\n- litellm (PyPI) to 1.113.6 or later. Affected versions: >= 1.113.0rc1, < 1.113.6.\n- litellm (PyPI) to 1.114.0 or later. Affected versions: >= 1.114.0.dev1, < 1.114.0.",
       "affected": [
         {
           "projectId": "litellm",
@@ -1473,7 +1767,21 @@
           "projectId": "litellm",
           "ecosystem": "PyPI",
           "packageName": "litellm",
-          "vulnerableRange": ">= 1.109.0, < 1.114.0",
+          "vulnerableRange": ">= 1.109.0, < 1.112.8",
+          "fixedVersion": "1.112.8"
+        },
+        {
+          "projectId": "litellm",
+          "ecosystem": "PyPI",
+          "packageName": "litellm",
+          "vulnerableRange": ">= 1.113.0rc1, < 1.113.6",
+          "fixedVersion": "1.113.6"
+        },
+        {
+          "projectId": "litellm",
+          "ecosystem": "PyPI",
+          "packageName": "litellm",
+          "vulnerableRange": ">= 1.114.0.dev1, < 1.114.0",
           "fixedVersion": "1.114.0"
         }
       ],
@@ -1502,14 +1810,14 @@
       "publishedAt": "2026-12-16T16:45:38Z",
       "updatedAt": "2026-12-16T16:45:38Z",
       "withdrawnAt": null,
-      "whatToDo": "No patched version is listed yet.\n- openshell (other). Affected versions: >= 0.0.37, <= 0.1.12.\nRead the advisory and apply the mitigation it describes.",
+      "whatToDo": "Upgrade to a patched release:\n- openshell (other) to 0.1.13 or later. Affected versions: >= 0.0.37, <= 0.1.12.",
       "affected": [
         {
           "projectId": "openshell",
           "ecosystem": "other",
           "packageName": "openshell",
           "vulnerableRange": ">= 0.0.37, <= 0.1.12",
-          "fixedVersion": null
+          "fixedVersion": "0.1.13"
         }
       ],
       "references": [
@@ -1537,14 +1845,14 @@
       "publishedAt": "2026-12-16T16:45:34Z",
       "updatedAt": "2026-12-16T16:45:35Z",
       "withdrawnAt": null,
-      "whatToDo": "No patched version is listed yet.\n- OpenShell (other). Affected versions: >= 0.0.37, <= 0.1.12.\nRead the advisory and apply the mitigation it describes.",
+      "whatToDo": "Upgrade to a patched release:\n- OpenShell (other) to 0.1.13 or later. Affected versions: >= 0.0.37, <= 0.1.12.",
       "affected": [
         {
           "projectId": "openshell",
           "ecosystem": "other",
           "packageName": "OpenShell",
           "vulnerableRange": ">= 0.0.37, <= 0.1.12",
-          "fixedVersion": null
+          "fixedVersion": "0.1.13"
         }
       ],
       "references": [
@@ -3035,14 +3343,14 @@
       "publishedAt": "2026-12-11T10:14:16Z",
       "updatedAt": "2026-12-11T10:14:16Z",
       "withdrawnAt": null,
-      "whatToDo": "No patched version is listed yet.\n- @modelcontextprotocol/inspector (npm). Affected versions: >= 2.5.0, <= 2.18.0.\nRead the advisory and apply the mitigation it describes.",
+      "whatToDo": "Upgrade to a patched release:\n- @modelcontextprotocol/inspector (npm) to 2.19.0 or later. Affected versions: >= 2.5.0, <= 2.18.0.",
       "affected": [
         {
           "projectId": "mcp-inspector",
           "ecosystem": "npm",
           "packageName": "@modelcontextprotocol/inspector",
           "vulnerableRange": ">= 2.5.0, <= 2.18.0",
-          "fixedVersion": null
+          "fixedVersion": "2.19.0"
         }
       ],
       "references": [
@@ -3070,14 +3378,14 @@
       "publishedAt": "2026-12-11T10:13:36Z",
       "updatedAt": "2026-12-13T22:26:21Z",
       "withdrawnAt": null,
-      "whatToDo": "No patched version is listed yet.\n- @modelcontextprotocol/inspector (npm). Affected versions: >= 2.0.0, <= 2.18.0.\nRead the advisory and apply the mitigation it describes.",
+      "whatToDo": "Upgrade to a patched release:\n- @modelcontextprotocol/inspector (npm) to 2.19.0 or later. Affected versions: >= 2.0.0, <= 2.18.0.",
       "affected": [
         {
           "projectId": "mcp-inspector",
           "ecosystem": "npm",
           "packageName": "@modelcontextprotocol/inspector",
           "vulnerableRange": ">= 2.0.0, <= 2.18.0",
-          "fixedVersion": null
+          "fixedVersion": "2.19.0"
         }
       ],
       "references": [
@@ -3105,14 +3413,14 @@
       "publishedAt": "2026-12-11T10:13:04Z",
       "updatedAt": "2026-12-11T10:13:04Z",
       "withdrawnAt": null,
-      "whatToDo": "No patched version is listed yet.\n- @modelcontextprotocol/inspector (npm). Affected versions: >= 2.0.0, <= 2.18.0.\nRead the advisory and apply the mitigation it describes.",
+      "whatToDo": "Upgrade to a patched release:\n- @modelcontextprotocol/inspector (npm) to 2.19.0 or later. Affected versions: >= 2.0.0, <= 2.18.0.",
       "affected": [
         {
           "projectId": "mcp-inspector",
           "ecosystem": "npm",
           "packageName": "@modelcontextprotocol/inspector",
           "vulnerableRange": ">= 2.0.0, <= 2.18.0",
-          "fixedVersion": null
+          "fixedVersion": "2.19.0"
         }
       ],
       "references": [
@@ -3140,14 +3448,14 @@
       "publishedAt": "2026-12-11T10:12:42Z",
       "updatedAt": "2026-12-11T10:12:42Z",
       "withdrawnAt": null,
-      "whatToDo": "No patched version is listed yet.\n- @modelcontextprotocol/inspector (npm). Affected versions: <= 2.18.0.\nRead the advisory and apply the mitigation it describes.",
+      "whatToDo": "Upgrade to a patched release:\n- @modelcontextprotocol/inspector (npm) to 2.19.0 or later. Affected versions: <= 2.18.0.",
       "affected": [
         {
           "projectId": "mcp-inspector",
           "ecosystem": "npm",
           "packageName": "@modelcontextprotocol/inspector",
           "vulnerableRange": "<= 2.18.0",
-          "fixedVersion": null
+          "fixedVersion": "2.19.0"
         }
       ],
       "references": [
@@ -5236,21 +5544,21 @@
       "publishedAt": "2026-12-05T05:06:47Z",
       "updatedAt": "2026-12-05T05:06:48Z",
       "withdrawnAt": null,
-      "whatToDo": "No patched version is listed yet.\n- @modelcontextprotocol/inspector (npm). Affected versions: >= 0.20.0, <= 1.0.7.\n- @modelcontextprotocol/inspector-server (npm). Affected versions: >= 0.20.0, <= 1.0.7.\nRead the advisory and apply the mitigation it describes.",
+      "whatToDo": "Upgrade to a patched release:\n- @modelcontextprotocol/inspector (npm) to 1.0.8 or later. Affected versions: >= 0.20.0, <= 1.0.7.\n- @modelcontextprotocol/inspector-server (npm) to 1.0.8 or later. Affected versions: >= 0.20.0, <= 1.0.7.",
       "affected": [
         {
           "projectId": "mcp-inspector",
           "ecosystem": "npm",
           "packageName": "@modelcontextprotocol/inspector",
           "vulnerableRange": ">= 0.20.0, <= 1.0.7",
-          "fixedVersion": null
+          "fixedVersion": "1.0.8"
         },
         {
           "projectId": "mcp-inspector",
           "ecosystem": "npm",
           "packageName": "@modelcontextprotocol/inspector-server",
           "vulnerableRange": ">= 0.20.0, <= 1.0.7",
-          "fixedVersion": null
+          "fixedVersion": "1.0.8"
         }
       ],
       "references": [
@@ -5278,28 +5586,28 @@
       "publishedAt": "2026-12-05T05:06:25Z",
       "updatedAt": "2026-12-05T05:06:25Z",
       "withdrawnAt": null,
-      "whatToDo": "No patched version is listed yet.\n- @modelcontextprotocol/inspector (npm). Affected versions: >= 2.0.0-rc.1, <= 2.17.0.\n- @modelcontextprotocol/inspector (npm). Affected versions: >= 0.10.2, <= 1.0.7.\n- @modelcontextprotocol/inspector-cli (npm). Affected versions: >= 0.10.2, <= 1.0.7.\nRead the advisory and apply the mitigation it describes.",
+      "whatToDo": "Upgrade to a patched release:\n- @modelcontextprotocol/inspector (npm) to 1.0.8 or later. Affected versions: >= 0.10.2, <= 1.0.7.\n- @modelcontextprotocol/inspector (npm) to 2.18.0 or later. Affected versions: >= 2.0.0-rc.1, <= 2.17.0.\n- @modelcontextprotocol/inspector-cli (npm) to 1.0.8 or later. Affected versions: >= 0.10.2, <= 1.0.7.",
       "affected": [
         {
           "projectId": "mcp-inspector",
           "ecosystem": "npm",
           "packageName": "@modelcontextprotocol/inspector",
-          "vulnerableRange": ">= 2.0.0-rc.1, <= 2.17.0",
-          "fixedVersion": null
+          "vulnerableRange": ">= 0.10.2, <= 1.0.7",
+          "fixedVersion": "1.0.8"
         },
         {
           "projectId": "mcp-inspector",
           "ecosystem": "npm",
           "packageName": "@modelcontextprotocol/inspector",
-          "vulnerableRange": ">= 0.10.2, <= 1.0.7",
-          "fixedVersion": null
+          "vulnerableRange": ">= 2.0.0-rc.1, <= 2.17.0",
+          "fixedVersion": "2.18.0"
         },
         {
           "projectId": "mcp-inspector",
           "ecosystem": "npm",
           "packageName": "@modelcontextprotocol/inspector-cli",
           "vulnerableRange": ">= 0.10.2, <= 1.0.7",
-          "fixedVersion": null
+          "fixedVersion": "1.0.8"
         }
       ],
       "references": [
@@ -5845,14 +6153,14 @@
       "publishedAt": "2026-11-27T14:18:45Z",
       "updatedAt": "2026-11-27T14:18:45Z",
       "withdrawnAt": null,
-      "whatToDo": "No patched version is listed yet.\n- OpenShell Supervisor (other). Affected versions: >= 0.1.5, <= 0.1.7.\nRead the advisory and apply the mitigation it describes.",
+      "whatToDo": "Upgrade to a patched release:\n- OpenShell Supervisor (other) to 0.1.8 or later. Affected versions: >= 0.1.5, <= 0.1.7.",
       "affected": [
         {
           "projectId": "openshell",
           "ecosystem": "other",
           "packageName": "OpenShell Supervisor",
           "vulnerableRange": ">= 0.1.5, <= 0.1.7",
-          "fixedVersion": null
+          "fixedVersion": "0.1.8"
         }
       ],
       "references": [
@@ -5880,14 +6188,14 @@
       "publishedAt": "2026-11-27T14:18:43Z",
       "updatedAt": "2026-11-27T14:18:43Z",
       "withdrawnAt": null,
-      "whatToDo": "No patched version is listed yet.\n- OpenShell (other). Affected versions: = 0.1.6.\nRead the advisory and apply the mitigation it describes.",
+      "whatToDo": "Upgrade to a patched release:\n- OpenShell (other) to 0.1.7 or later. Affected versions: = 0.1.6.",
       "affected": [
         {
           "projectId": "openshell",
           "ecosystem": "other",
           "packageName": "OpenShell",
           "vulnerableRange": "= 0.1.6",
-          "fixedVersion": null
+          "fixedVersion": "0.1.7"
         }
       ],
       "references": [
@@ -5915,28 +6223,28 @@
       "publishedAt": "2026-11-27T10:08:17Z",
       "updatedAt": "2026-11-27T10:08:18Z",
       "withdrawnAt": null,
-      "whatToDo": "No patched version is listed yet.\n- @modelcontextprotocol/inspector (npm). Affected versions: >= 2.0.0, <= 2.16.0.\n- @modelcontextprotocol/inspector (npm). Affected versions: <= 1.0.6.\n- @modelcontextprotocol/inspector-server (npm). Affected versions: <= 1.0.6.\nRead the advisory and apply the mitigation it describes.",
+      "whatToDo": "Upgrade to a patched release:\n- @modelcontextprotocol/inspector (npm) to 1.0.7 or later. Affected versions: <= 1.0.6.\n- @modelcontextprotocol/inspector (npm) to 2.17.0 or later. Affected versions: >= 2.0.0, <= 2.16.0.\n- @modelcontextprotocol/inspector-server (npm) to 1.0.7 or later. Affected versions: <= 1.0.6.",
       "affected": [
         {
           "projectId": "mcp-inspector",
           "ecosystem": "npm",
           "packageName": "@modelcontextprotocol/inspector",
-          "vulnerableRange": ">= 2.0.0, <= 2.16.0",
-          "fixedVersion": null
+          "vulnerableRange": "<= 1.0.6",
+          "fixedVersion": "1.0.7"
         },
         {
           "projectId": "mcp-inspector",
           "ecosystem": "npm",
           "packageName": "@modelcontextprotocol/inspector",
-          "vulnerableRange": "<= 1.0.6",
-          "fixedVersion": null
+          "vulnerableRange": ">= 2.0.0, <= 2.16.0",
+          "fixedVersion": "2.17.0"
         },
         {
           "projectId": "mcp-inspector",
           "ecosystem": "npm",
           "packageName": "@modelcontextprotocol/inspector-server",
           "vulnerableRange": "<= 1.0.6",
-          "fixedVersion": null
+          "fixedVersion": "1.0.7"
         }
       ],
       "references": [
@@ -6232,14 +6540,14 @@
       "publishedAt": "2026-11-24T08:17:02Z",
       "updatedAt": "2026-11-24T08:17:02Z",
       "withdrawnAt": null,
-      "whatToDo": "No patched version is listed yet.\n- openshell-sandbox (other). Affected versions: >= 0.1.0, <= 0.1.7.\nRead the advisory and apply the mitigation it describes.",
+      "whatToDo": "Upgrade to a patched release:\n- openshell-sandbox (other) to 0.1.8 or later. Affected versions: >= 0.1.0, <= 0.1.7.",
       "affected": [
         {
           "projectId": "openshell",
           "ecosystem": "other",
           "packageName": "openshell-sandbox",
           "vulnerableRange": ">= 0.1.0, <= 0.1.7",
-          "fixedVersion": null
+          "fixedVersion": "0.1.8"
         }
       ],
       "references": [
@@ -6374,21 +6682,14 @@
       "publishedAt": "2026-11-23T15:44:07Z",
       "updatedAt": "2026-11-23T15:44:07Z",
       "withdrawnAt": null,
-      "whatToDo": "Upgrade to a patched release:\n- litellm (PyPI) to 1.83.3 or later. Affected versions: >1.83.14, < 1.83.3.\n- litellm (PyPI) to 1.85.3 or later. Affected versions: >= 1.85.0, < 1.85.3.\nNo patched version is listed for:\n- litellm (PyPI). Affected versions: >= 1.86.0.\nRead the advisory and apply the mitigation it describes.",
+      "whatToDo": "Upgrade to a patched release:\n- litellm (PyPI) to 1.84.4 or later. Affected versions: >1.83.14, < 1.83.3.\n- litellm (PyPI) to 1.85.3 or later. Affected versions: >= 1.85.0, < 1.85.3.\n- litellm (PyPI) to 1.86.3 or later. Affected versions: >= 1.86.0.",
       "affected": [
         {
           "projectId": "litellm",
           "ecosystem": "PyPI",
           "packageName": "litellm",
-          "vulnerableRange": ">= 1.86.0",
-          "fixedVersion": null
-        },
-        {
-          "projectId": "litellm",
-          "ecosystem": "PyPI",
-          "packageName": "litellm",
           "vulnerableRange": ">1.83.14, < 1.83.3",
-          "fixedVersion": "1.83.3"
+          "fixedVersion": "1.84.4"
         },
         {
           "projectId": "litellm",
@@ -6396,6 +6697,13 @@
           "packageName": "litellm",
           "vulnerableRange": ">= 1.85.0, < 1.85.3",
           "fixedVersion": "1.85.3"
+        },
+        {
+          "projectId": "litellm",
+          "ecosystem": "PyPI",
+          "packageName": "litellm",
+          "vulnerableRange": ">= 1.86.0",
+          "fixedVersion": "1.86.3"
         }
       ],
       "references": [
@@ -6458,14 +6766,14 @@
       "publishedAt": "2026-11-23T14:47:47Z",
       "updatedAt": "2026-11-23T14:47:47Z",
       "withdrawnAt": null,
-      "whatToDo": "Upgrade to a patched release:\n- litellm (PyPI) to 1.84.0 or later. Affected versions: >= 1.62.4, < 1.84.0.",
+      "whatToDo": "Upgrade to a patched release:\n- litellm (PyPI) to 1.84.4 or later. Affected versions: >= 1.62.4, < 1.84.0.",
       "affected": [
         {
           "projectId": "litellm",
           "ecosystem": "PyPI",
           "packageName": "litellm",
           "vulnerableRange": ">= 1.62.4, < 1.84.0",
-          "fixedVersion": "1.84.0"
+          "fixedVersion": "1.84.4"
         }
       ],
       "references": [
@@ -6528,14 +6836,14 @@
       "publishedAt": "2026-11-23T14:14:54Z",
       "updatedAt": "2026-11-23T14:14:54Z",
       "withdrawnAt": null,
-      "whatToDo": "No patched version is listed yet.\n- litellm (PyPI). Affected versions: >= 1.83.6, <= 1.108.0.\nRead the advisory and apply the mitigation it describes.",
+      "whatToDo": "Upgrade to a patched release:\n- litellm (PyPI) to 1.108.0 or later. Affected versions: >= 1.83.6, <= 1.108.0.",
       "affected": [
         {
           "projectId": "litellm",
           "ecosystem": "PyPI",
           "packageName": "litellm",
           "vulnerableRange": ">= 1.83.6, <= 1.108.0",
-          "fixedVersion": null
+          "fixedVersion": "1.108.0"
         }
       ],
       "references": [
@@ -6563,14 +6871,14 @@
       "publishedAt": "2026-11-23T14:11:55Z",
       "updatedAt": "2026-11-23T14:16:13Z",
       "withdrawnAt": null,
-      "whatToDo": "No patched version is listed yet.\n- litellm (PyPI). Affected versions: >= 1.40.4, <= 1.108.0.\nRead the advisory and apply the mitigation it describes.",
+      "whatToDo": "Upgrade to a patched release:\n- litellm (PyPI) to 1.108.0 or later. Affected versions: >= 1.40.4, <= 1.108.0.",
       "affected": [
         {
           "projectId": "litellm",
           "ecosystem": "PyPI",
           "packageName": "litellm",
           "vulnerableRange": ">= 1.40.4, <= 1.108.0",
-          "fixedVersion": null
+          "fixedVersion": "1.108.0"
         }
       ],
       "references": [
@@ -6633,14 +6941,14 @@
       "publishedAt": "2026-11-21T05:31:47Z",
       "updatedAt": "2026-11-21T05:31:47Z",
       "withdrawnAt": null,
-      "whatToDo": "No patched version is listed yet.\n- fastmcp (PyPI). Affected versions: >= 2.13.0, <= 4.2.3.\nRead the advisory and apply the mitigation it describes.",
+      "whatToDo": "Upgrade to a patched release:\n- fastmcp (PyPI) to 4.2.4 or later. Affected versions: >= 2.13.0, <= 4.2.3.",
       "affected": [
         {
           "projectId": "fastmcp",
           "ecosystem": "PyPI",
           "packageName": "fastmcp",
           "vulnerableRange": ">= 2.13.0, <= 4.2.3",
-          "fixedVersion": null
+          "fixedVersion": "4.2.4"
         }
       ],
       "references": [
@@ -6724,28 +7032,28 @@
       "publishedAt": "2026-11-19T18:05:27Z",
       "updatedAt": "2026-11-19T18:05:27Z",
       "withdrawnAt": null,
-      "whatToDo": "No patched version is listed yet.\n- crewai (PyPI). Affected versions: <= 1.15.30.\n- crewai-files (PyPI). Affected versions: <= 1.15.43.\n- crewai-tools (PyPI). Affected versions: <= 1.15.30.\nRead the advisory and apply the mitigation it describes.",
+      "whatToDo": "Upgrade to a patched release:\n- crewai (PyPI) to 1.15.31 or later. Affected versions: <= 1.15.30.\n- crewai-files (PyPI) to 1.15.44 or later. Affected versions: <= 1.15.43.\n- crewai-tools (PyPI) to 1.15.31 or later. Affected versions: <= 1.15.30.",
       "affected": [
         {
           "projectId": "crewai",
           "ecosystem": "PyPI",
           "packageName": "crewai",
           "vulnerableRange": "<= 1.15.30",
-          "fixedVersion": null
+          "fixedVersion": "1.15.31"
         },
         {
           "projectId": "crewai",
           "ecosystem": "PyPI",
           "packageName": "crewai-files",
           "vulnerableRange": "<= 1.15.43",
-          "fixedVersion": null
+          "fixedVersion": "1.15.44"
         },
         {
           "projectId": "crewai",
           "ecosystem": "PyPI",
           "packageName": "crewai-tools",
           "vulnerableRange": "<= 1.15.30",
-          "fixedVersion": null
+          "fixedVersion": "1.15.31"
         }
       ],
       "references": [
@@ -6773,14 +7081,14 @@
       "publishedAt": "2026-11-18T09:57:27Z",
       "updatedAt": "2026-11-18T09:57:27Z",
       "withdrawnAt": null,
-      "whatToDo": "No patched version is listed yet.\n- vllm (PyPI). Affected versions: >= 0.32.0rc0, <= 0.34.0.\nRead the advisory and apply the mitigation it describes.",
+      "whatToDo": "Upgrade to a patched release:\n- vllm (PyPI) to 0.34.0 or later. Affected versions: >= 0.32.0rc0, <= 0.34.0.",
       "affected": [
         {
           "projectId": "vllm",
           "ecosystem": "PyPI",
           "packageName": "vllm",
           "vulnerableRange": ">= 0.32.0rc0, <= 0.34.0",
-          "fixedVersion": null
+          "fixedVersion": "0.34.0"
         }
       ],
       "references": [
@@ -6808,28 +7116,28 @@
       "publishedAt": "2026-11-18T09:29:59Z",
       "updatedAt": "2026-11-18T09:29:59Z",
       "withdrawnAt": null,
-      "whatToDo": "No patched version is listed yet.\n- @modelcontextprotocol/inspector (npm). Affected versions: >= 2.7.0, <= 2.15.0.\n- @modelcontextprotocol/inspector (npm). Affected versions: <= 1.0.5.\n- @modelcontextprotocol/inspector-server (npm). Affected versions: <= 1.0.5.\nRead the advisory and apply the mitigation it describes.",
+      "whatToDo": "Upgrade to a patched release:\n- @modelcontextprotocol/inspector (npm) to 1.0.6 or later. Affected versions: <= 1.0.5.\n- @modelcontextprotocol/inspector (npm) to 2.16.0 or later. Affected versions: >= 2.7.0, <= 2.15.0.\n- @modelcontextprotocol/inspector-server (npm) to 1.0.6 or later. Affected versions: <= 1.0.5.",
       "affected": [
         {
           "projectId": "mcp-inspector",
           "ecosystem": "npm",
           "packageName": "@modelcontextprotocol/inspector",
-          "vulnerableRange": ">= 2.7.0, <= 2.15.0",
-          "fixedVersion": null
+          "vulnerableRange": "<= 1.0.5",
+          "fixedVersion": "1.0.6"
         },
         {
           "projectId": "mcp-inspector",
           "ecosystem": "npm",
           "packageName": "@modelcontextprotocol/inspector",
-          "vulnerableRange": "<= 1.0.5",
-          "fixedVersion": null
+          "vulnerableRange": ">= 2.7.0, <= 2.15.0",
+          "fixedVersion": "2.16.0"
         },
         {
           "projectId": "mcp-inspector",
           "ecosystem": "npm",
           "packageName": "@modelcontextprotocol/inspector-server",
           "vulnerableRange": "<= 1.0.5",
-          "fixedVersion": null
+          "fixedVersion": "1.0.6"
         }
       ],
       "references": [
@@ -6857,14 +7165,14 @@
       "publishedAt": "2026-11-14T18:08:04Z",
       "updatedAt": "2026-11-14T18:08:04Z",
       "withdrawnAt": null,
-      "whatToDo": "No patched version is listed yet.\n- langgenius/dify (PyPI). Affected versions: <= 1.17.1.\nRead the advisory and apply the mitigation it describes.",
+      "whatToDo": "Upgrade to a patched release:\n- langgenius/dify (PyPI) to 1.18.0 or later. Affected versions: <= 1.17.1.",
       "affected": [
         {
           "projectId": "dify",
           "ecosystem": "PyPI",
           "packageName": "langgenius/dify",
           "vulnerableRange": "<= 1.17.1",
-          "fixedVersion": null
+          "fixedVersion": "1.18.0"
         }
       ],
       "references": [
@@ -7160,14 +7468,14 @@
       "publishedAt": "2026-11-12T01:34:05Z",
       "updatedAt": "2026-11-12T01:34:05Z",
       "withdrawnAt": null,
-      "whatToDo": "No patched version is listed yet.\n- @modelcontextprotocol/inspector (npm). Affected versions: >= 2.0.0, <= 2.14.0.\nRead the advisory and apply the mitigation it describes.",
+      "whatToDo": "Upgrade to a patched release:\n- @modelcontextprotocol/inspector (npm) to 2.15.0 or later. Affected versions: >= 2.0.0, <= 2.14.0.",
       "affected": [
         {
           "projectId": "mcp-inspector",
           "ecosystem": "npm",
           "packageName": "@modelcontextprotocol/inspector",
           "vulnerableRange": ">= 2.0.0, <= 2.14.0",
-          "fixedVersion": null
+          "fixedVersion": "2.15.0"
         }
       ],
       "references": [
@@ -7195,14 +7503,14 @@
       "publishedAt": "2026-11-12T01:33:54Z",
       "updatedAt": "2026-11-12T01:33:54Z",
       "withdrawnAt": null,
-      "whatToDo": "No patched version is listed yet.\n- @modelcontextprotocol/inspector (npm). Affected versions: >= 2.10.0, <= 2.14.0.\nRead the advisory and apply the mitigation it describes.",
+      "whatToDo": "Upgrade to a patched release:\n- @modelcontextprotocol/inspector (npm) to 2.15.0 or later. Affected versions: >= 2.10.0, <= 2.14.0.",
       "affected": [
         {
           "projectId": "mcp-inspector",
           "ecosystem": "npm",
           "packageName": "@modelcontextprotocol/inspector",
           "vulnerableRange": ">= 2.10.0, <= 2.14.0",
-          "fixedVersion": null
+          "fixedVersion": "2.15.0"
         }
       ],
       "references": [
@@ -7230,14 +7538,14 @@
       "publishedAt": "2026-11-12T01:33:39Z",
       "updatedAt": "2026-11-12T01:33:39Z",
       "withdrawnAt": null,
-      "whatToDo": "No patched version is listed yet.\n- @modelcontextprotocol/inspector (npm). Affected versions: = 2.14.0.\nRead the advisory and apply the mitigation it describes.",
+      "whatToDo": "Upgrade to a patched release:\n- @modelcontextprotocol/inspector (npm) to 2.15.0 or later. Affected versions: = 2.14.0.",
       "affected": [
         {
           "projectId": "mcp-inspector",
           "ecosystem": "npm",
           "packageName": "@modelcontextprotocol/inspector",
           "vulnerableRange": "= 2.14.0",
-          "fixedVersion": null
+          "fixedVersion": "2.15.0"
         }
       ],
       "references": [
@@ -7265,28 +7573,28 @@
       "publishedAt": "2026-11-12T01:33:28Z",
       "updatedAt": "2026-11-12T01:33:28Z",
       "withdrawnAt": null,
-      "whatToDo": "No patched version is listed yet.\n- @modelcontextprotocol/inspector (npm). Affected versions: >= 2.0.0, <= 2.14.0.\n- @modelcontextprotocol/inspector (npm). Affected versions: <= 1.0.4.\n- @modelcontextprotocol/inspector-server (npm). Affected versions: <= 1.0.4.\nRead the advisory and apply the mitigation it describes.",
+      "whatToDo": "Upgrade to a patched release:\n- @modelcontextprotocol/inspector (npm) to 1.0.5 or later. Affected versions: <= 1.0.4.\n- @modelcontextprotocol/inspector (npm) to 2.15.0 or later. Affected versions: >= 2.0.0, <= 2.14.0.\n- @modelcontextprotocol/inspector-server (npm) to 1.0.5 or later. Affected versions: <= 1.0.4.",
       "affected": [
         {
           "projectId": "mcp-inspector",
           "ecosystem": "npm",
           "packageName": "@modelcontextprotocol/inspector",
-          "vulnerableRange": ">= 2.0.0, <= 2.14.0",
-          "fixedVersion": null
+          "vulnerableRange": "<= 1.0.4",
+          "fixedVersion": "1.0.5"
         },
         {
           "projectId": "mcp-inspector",
           "ecosystem": "npm",
           "packageName": "@modelcontextprotocol/inspector",
-          "vulnerableRange": "<= 1.0.4",
-          "fixedVersion": null
+          "vulnerableRange": ">= 2.0.0, <= 2.14.0",
+          "fixedVersion": "2.15.0"
         },
         {
           "projectId": "mcp-inspector",
           "ecosystem": "npm",
           "packageName": "@modelcontextprotocol/inspector-server",
           "vulnerableRange": "<= 1.0.4",
-          "fixedVersion": null
+          "fixedVersion": "1.0.5"
         }
       ],
       "references": [
@@ -7384,14 +7692,14 @@
       "publishedAt": "2026-11-06T17:28:09Z",
       "updatedAt": "2026-11-06T17:28:09Z",
       "withdrawnAt": null,
-      "whatToDo": "No patched version is listed yet.\n- github.com/envoyproxy/ai-gateway (Go). Affected versions: <= 1.2.0.\nRead the advisory and apply the mitigation it describes.",
+      "whatToDo": "Upgrade to a patched release:\n- github.com/envoyproxy/ai-gateway (Go) to 1.2.1 or later. Affected versions: <= 1.2.0.",
       "affected": [
         {
           "projectId": "envoy-ai-gateway",
           "ecosystem": "Go",
           "packageName": "github.com/envoyproxy/ai-gateway",
           "vulnerableRange": "<= 1.2.0",
-          "fixedVersion": null
+          "fixedVersion": "1.2.1"
         }
       ],
       "references": [
@@ -7419,14 +7727,14 @@
       "publishedAt": "2026-11-06T17:27:48Z",
       "updatedAt": "2026-11-06T17:27:48Z",
       "withdrawnAt": null,
-      "whatToDo": "No patched version is listed yet.\n- github.com/envoyproxy/ai-gateway (Go). Affected versions: = 1.2.0.\nRead the advisory and apply the mitigation it describes.",
+      "whatToDo": "Upgrade to a patched release:\n- github.com/envoyproxy/ai-gateway (Go) to 1.2.1 or later. Affected versions: = 1.2.0.",
       "affected": [
         {
           "projectId": "envoy-ai-gateway",
           "ecosystem": "Go",
           "packageName": "github.com/envoyproxy/ai-gateway",
           "vulnerableRange": "= 1.2.0",
-          "fixedVersion": null
+          "fixedVersion": "1.2.1"
         }
       ],
       "references": [
@@ -7454,14 +7762,14 @@
       "publishedAt": "2026-11-06T17:27:34Z",
       "updatedAt": "2026-11-06T17:27:34Z",
       "withdrawnAt": null,
-      "whatToDo": "No patched version is listed yet.\n- github.com/envoyproxy/ai-gateway (Go). Affected versions: = 1.2.0.\nRead the advisory and apply the mitigation it describes.",
+      "whatToDo": "Upgrade to a patched release:\n- github.com/envoyproxy/ai-gateway (Go) to 1.2.1 or later. Affected versions: = 1.2.0.",
       "affected": [
         {
           "projectId": "envoy-ai-gateway",
           "ecosystem": "Go",
           "packageName": "github.com/envoyproxy/ai-gateway",
           "vulnerableRange": "= 1.2.0",
-          "fixedVersion": null
+          "fixedVersion": "1.2.1"
         }
       ],
       "references": [
@@ -7489,14 +7797,14 @@
       "publishedAt": "2026-11-06T17:27:20Z",
       "updatedAt": "2026-11-06T17:27:20Z",
       "withdrawnAt": null,
-      "whatToDo": "No patched version is listed yet.\n- github.com/envoyproxy/ai-gateway (Go). Affected versions: <= 1.2.0.\nRead the advisory and apply the mitigation it describes.",
+      "whatToDo": "Upgrade to a patched release:\n- github.com/envoyproxy/ai-gateway (Go) to 1.2.1 or later. Affected versions: <= 1.2.0.",
       "affected": [
         {
           "projectId": "envoy-ai-gateway",
           "ecosystem": "Go",
           "packageName": "github.com/envoyproxy/ai-gateway",
           "vulnerableRange": "<= 1.2.0",
-          "fixedVersion": null
+          "fixedVersion": "1.2.1"
         }
       ],
       "references": [
@@ -7559,14 +7867,14 @@
       "publishedAt": "2026-11-06T17:26:37Z",
       "updatedAt": "2026-11-06T17:26:38Z",
       "withdrawnAt": null,
-      "whatToDo": "Upgrade to a patched release:\n- github.com/theagentrouter/agent-router (Go) to 1.2.0 or later. Affected versions: < 1.2.0.",
+      "whatToDo": "Upgrade to a patched release:\n- github.com/theagentrouter/agent-router (Go) to 1.2.1 or later. Affected versions: < 1.2.0.",
       "affected": [
         {
           "projectId": "envoy-ai-gateway",
           "ecosystem": "Go",
           "packageName": "github.com/theagentrouter/agent-router",
           "vulnerableRange": "< 1.2.0",
-          "fixedVersion": "1.2.0"
+          "fixedVersion": "1.2.1"
         }
       ],
       "references": [
@@ -7629,14 +7937,14 @@
       "publishedAt": "2026-11-05T00:29:00Z",
       "updatedAt": "2026-11-05T00:29:01Z",
       "withdrawnAt": null,
-      "whatToDo": "No patched version is listed yet.\n- @modelcontextprotocol/inspector (npm). Affected versions: >= 2.0.0, <= 2.13.0.\nRead the advisory and apply the mitigation it describes.",
+      "whatToDo": "Upgrade to a patched release:\n- @modelcontextprotocol/inspector (npm) to 2.14.0 or later. Affected versions: >= 2.0.0, <= 2.13.0.",
       "affected": [
         {
           "projectId": "mcp-inspector",
           "ecosystem": "npm",
           "packageName": "@modelcontextprotocol/inspector",
           "vulnerableRange": ">= 2.0.0, <= 2.13.0",
-          "fixedVersion": null
+          "fixedVersion": "2.14.0"
         }
       ],
       "references": [
@@ -7664,14 +7972,14 @@
       "publishedAt": "2026-11-05T00:28:41Z",
       "updatedAt": "2026-11-05T00:28:42Z",
       "withdrawnAt": null,
-      "whatToDo": "No patched version is listed yet.\n- @modelcontextprotocol/inspector (npm). Affected versions: >= 2.0.0, <= 2.13.0.\nRead the advisory and apply the mitigation it describes.",
+      "whatToDo": "Upgrade to a patched release:\n- @modelcontextprotocol/inspector (npm) to 2.14.0 or later. Affected versions: >= 2.0.0, <= 2.13.0.",
       "affected": [
         {
           "projectId": "mcp-inspector",
           "ecosystem": "npm",
           "packageName": "@modelcontextprotocol/inspector",
           "vulnerableRange": ">= 2.0.0, <= 2.13.0",
-          "fixedVersion": null
+          "fixedVersion": "2.14.0"
         }
       ],
       "references": [
@@ -7699,21 +8007,21 @@
       "publishedAt": "2026-11-04T23:44:10Z",
       "updatedAt": "2026-11-04T23:44:11Z",
       "withdrawnAt": null,
-      "whatToDo": "No patched version is listed yet.\n- @modelcontextprotocol/inspector (npm). Affected versions: >= 2.0.0, <= 2.13.0.\n- @modelcontextprotocol/inspector (npm). Affected versions: <= 1.0.3.\nRead the advisory and apply the mitigation it describes.",
+      "whatToDo": "Upgrade to a patched release:\n- @modelcontextprotocol/inspector (npm) to 1.0.4 or later. Affected versions: <= 1.0.3.\n- @modelcontextprotocol/inspector (npm) to 2.14.0 or later. Affected versions: >= 2.0.0, <= 2.13.0.",
       "affected": [
         {
           "projectId": "mcp-inspector",
           "ecosystem": "npm",
           "packageName": "@modelcontextprotocol/inspector",
-          "vulnerableRange": ">= 2.0.0, <= 2.13.0",
-          "fixedVersion": null
+          "vulnerableRange": "<= 1.0.3",
+          "fixedVersion": "1.0.4"
         },
         {
           "projectId": "mcp-inspector",
           "ecosystem": "npm",
           "packageName": "@modelcontextprotocol/inspector",
-          "vulnerableRange": "<= 1.0.3",
-          "fixedVersion": null
+          "vulnerableRange": ">= 2.0.0, <= 2.13.0",
+          "fixedVersion": "2.14.0"
         }
       ],
       "references": [
@@ -8926,14 +9234,14 @@
       "publishedAt": "2026-10-22T20:27:36Z",
       "updatedAt": "2026-10-22T20:27:37Z",
       "withdrawnAt": null,
-      "whatToDo": "No patched version is listed yet.\n- rmcp (crates.io). Affected versions: >= 2.0.0, <= 3.6.0.\nRead the advisory and apply the mitigation it describes.",
+      "whatToDo": "Upgrade to a patched release:\n- rmcp (crates.io) to 3.7.0 or later. Affected versions: >= 2.0.0, <= 3.6.0.",
       "affected": [
         {
           "projectId": "mcp-rust-sdk",
           "ecosystem": "crates.io",
           "packageName": "rmcp",
           "vulnerableRange": ">= 2.0.0, <= 3.6.0",
-          "fixedVersion": null
+          "fixedVersion": "3.7.0"
         }
       ],
       "references": [
@@ -8961,28 +9269,28 @@
       "publishedAt": "2026-10-21T18:32:07Z",
       "updatedAt": "2026-10-21T18:32:07Z",
       "withdrawnAt": null,
-      "whatToDo": "No patched version is listed yet.\n- @modelcontextprotocol/inspector (npm). Affected versions: >= 2.0.0, <= 2.11.0.\n- @modelcontextprotocol/inspector (npm). Affected versions: >= 0.21.2, <= 1.0.2.\n- @modelcontextprotocol/inspector-server (npm). Affected versions: >= 0.21.2, <= 1.0.2.\nRead the advisory and apply the mitigation it describes.",
+      "whatToDo": "Upgrade to a patched release:\n- @modelcontextprotocol/inspector (npm) to 1.0.3 or later. Affected versions: >= 0.21.2, <= 1.0.2.\n- @modelcontextprotocol/inspector (npm) to 2.12.0 or later. Affected versions: >= 2.0.0, <= 2.11.0.\n- @modelcontextprotocol/inspector-server (npm) to 1.0.3 or later. Affected versions: >= 0.21.2, <= 1.0.2.",
       "affected": [
         {
           "projectId": "mcp-inspector",
           "ecosystem": "npm",
           "packageName": "@modelcontextprotocol/inspector",
-          "vulnerableRange": ">= 2.0.0, <= 2.11.0",
-          "fixedVersion": null
+          "vulnerableRange": ">= 0.21.2, <= 1.0.2",
+          "fixedVersion": "1.0.3"
         },
         {
           "projectId": "mcp-inspector",
           "ecosystem": "npm",
           "packageName": "@modelcontextprotocol/inspector",
-          "vulnerableRange": ">= 0.21.2, <= 1.0.2",
-          "fixedVersion": null
+          "vulnerableRange": ">= 2.0.0, <= 2.11.0",
+          "fixedVersion": "2.12.0"
         },
         {
           "projectId": "mcp-inspector",
           "ecosystem": "npm",
           "packageName": "@modelcontextprotocol/inspector-server",
           "vulnerableRange": ">= 0.21.2, <= 1.0.2",
-          "fixedVersion": null
+          "fixedVersion": "1.0.3"
         }
       ],
       "references": [
@@ -9010,14 +9318,14 @@
       "publishedAt": "2026-10-21T18:31:52Z",
       "updatedAt": "2026-10-21T18:31:53Z",
       "withdrawnAt": null,
-      "whatToDo": "No patched version is listed yet.\n- @modelcontextprotocol/inspector (npm). Affected versions: >= 2.0.0, <= 2.11.0.\nRead the advisory and apply the mitigation it describes.",
+      "whatToDo": "Upgrade to a patched release:\n- @modelcontextprotocol/inspector (npm) to 2.12.0 or later. Affected versions: >= 2.0.0, <= 2.11.0.",
       "affected": [
         {
           "projectId": "mcp-inspector",
           "ecosystem": "npm",
           "packageName": "@modelcontextprotocol/inspector",
           "vulnerableRange": ">= 2.0.0, <= 2.11.0",
-          "fixedVersion": null
+          "fixedVersion": "2.12.0"
         }
       ],
       "references": [
@@ -9045,14 +9353,14 @@
       "publishedAt": "2026-10-21T18:31:35Z",
       "updatedAt": "2026-10-21T18:31:35Z",
       "withdrawnAt": null,
-      "whatToDo": "No patched version is listed yet.\n- @modelcontextprotocol/inspector (npm). Affected versions: >= 2.0.0, <= 2.11.0.\nRead the advisory and apply the mitigation it describes.",
+      "whatToDo": "Upgrade to a patched release:\n- @modelcontextprotocol/inspector (npm) to 2.12.0 or later. Affected versions: >= 2.0.0, <= 2.11.0.",
       "affected": [
         {
           "projectId": "mcp-inspector",
           "ecosystem": "npm",
           "packageName": "@modelcontextprotocol/inspector",
           "vulnerableRange": ">= 2.0.0, <= 2.11.0",
-          "fixedVersion": null
+          "fixedVersion": "2.12.0"
         }
       ],
       "references": [
@@ -9124,21 +9432,21 @@
       "publishedAt": "2026-10-21T06:57:01Z",
       "updatedAt": "2026-10-21T06:58:57Z",
       "withdrawnAt": null,
-      "whatToDo": "No patched version is listed yet.\n- @modelcontextprotocol/inspector (npm). Affected versions: >= 0.14.1, <= 1.0.2.\n- @modelcontextprotocol/inspector-client (npm). Affected versions: >= 0.14.1, <= 1.0.2.\nRead the advisory and apply the mitigation it describes.",
+      "whatToDo": "Upgrade to a patched release:\n- @modelcontextprotocol/inspector (npm) to 1.0.3 or later. Affected versions: >= 0.14.1, <= 1.0.2.\n- @modelcontextprotocol/inspector-client (npm) to 1.0.3 or later. Affected versions: >= 0.14.1, <= 1.0.2.",
       "affected": [
         {
           "projectId": "mcp-inspector",
           "ecosystem": "npm",
           "packageName": "@modelcontextprotocol/inspector",
           "vulnerableRange": ">= 0.14.1, <= 1.0.2",
-          "fixedVersion": null
+          "fixedVersion": "1.0.3"
         },
         {
           "projectId": "mcp-inspector",
           "ecosystem": "npm",
           "packageName": "@modelcontextprotocol/inspector-client",
           "vulnerableRange": ">= 0.14.1, <= 1.0.2",
-          "fixedVersion": null
+          "fixedVersion": "1.0.3"
         }
       ],
       "references": [
@@ -9166,21 +9474,21 @@
       "publishedAt": "2026-10-21T06:56:14Z",
       "updatedAt": "2026-10-21T06:56:15Z",
       "withdrawnAt": null,
-      "whatToDo": "No patched version is listed yet.\n- @modelcontextprotocol/inspector (npm). Affected versions: >= 1.0.0, <= 1.0.2.\n- @modelcontextprotocol/inspector-server (npm). Affected versions: >= 1.0.0, <= 1.0.2.\nRead the advisory and apply the mitigation it describes.",
+      "whatToDo": "Upgrade to a patched release:\n- @modelcontextprotocol/inspector (npm) to 1.0.3 or later. Affected versions: >= 1.0.0, <= 1.0.2.\n- @modelcontextprotocol/inspector-server (npm) to 1.0.3 or later. Affected versions: >= 1.0.0, <= 1.0.2.",
       "affected": [
         {
           "projectId": "mcp-inspector",
           "ecosystem": "npm",
           "packageName": "@modelcontextprotocol/inspector",
           "vulnerableRange": ">= 1.0.0, <= 1.0.2",
-          "fixedVersion": null
+          "fixedVersion": "1.0.3"
         },
         {
           "projectId": "mcp-inspector",
           "ecosystem": "npm",
           "packageName": "@modelcontextprotocol/inspector-server",
           "vulnerableRange": ">= 1.0.0, <= 1.0.2",
-          "fixedVersion": null
+          "fixedVersion": "1.0.3"
         }
       ],
       "references": [
@@ -9208,28 +9516,28 @@
       "publishedAt": "2026-10-21T06:55:41Z",
       "updatedAt": "2026-10-21T06:55:41Z",
       "withdrawnAt": null,
-      "whatToDo": "No patched version is listed yet.\n- @modelcontextprotocol/inspector (npm). Affected versions: >= 0.20.0, <= 1.0.2.\n- @modelcontextprotocol/inspector-client (npm). Affected versions: >= 0.20.0, <= 1.0.2.\n- @modelcontextprotocol/inspector-server (npm). Affected versions: >= 0.20.0, <= 1.0.2.\nRead the advisory and apply the mitigation it describes.",
+      "whatToDo": "Upgrade to a patched release:\n- @modelcontextprotocol/inspector (npm) to 1.0.3 or later. Affected versions: >= 0.20.0, <= 1.0.2.\n- @modelcontextprotocol/inspector-client (npm) to 1.0.3 or later. Affected versions: >= 0.20.0, <= 1.0.2.\n- @modelcontextprotocol/inspector-server (npm) to 1.0.3 or later. Affected versions: >= 0.20.0, <= 1.0.2.",
       "affected": [
         {
           "projectId": "mcp-inspector",
           "ecosystem": "npm",
           "packageName": "@modelcontextprotocol/inspector",
           "vulnerableRange": ">= 0.20.0, <= 1.0.2",
-          "fixedVersion": null
+          "fixedVersion": "1.0.3"
         },
         {
           "projectId": "mcp-inspector",
           "ecosystem": "npm",
           "packageName": "@modelcontextprotocol/inspector-client",
           "vulnerableRange": ">= 0.20.0, <= 1.0.2",
-          "fixedVersion": null
+          "fixedVersion": "1.0.3"
         },
         {
           "projectId": "mcp-inspector",
           "ecosystem": "npm",
           "packageName": "@modelcontextprotocol/inspector-server",
           "vulnerableRange": ">= 0.20.0, <= 1.0.2",
-          "fixedVersion": null
+          "fixedVersion": "1.0.3"
         }
       ],
       "references": [
@@ -9257,21 +9565,21 @@
       "publishedAt": "2026-10-21T06:55:10Z",
       "updatedAt": "2026-10-21T06:55:11Z",
       "withdrawnAt": null,
-      "whatToDo": "No patched version is listed yet.\n- @modelcontextprotocol/inspector (npm). Affected versions: >= 0.13.0, <= 1.0.2.\n- @modelcontextprotocol/inspector-client (npm). Affected versions: >= 0.13.0, <= 1.0.2.\nRead the advisory and apply the mitigation it describes.",
+      "whatToDo": "Upgrade to a patched release:\n- @modelcontextprotocol/inspector (npm) to 1.0.3 or later. Affected versions: >= 0.13.0, <= 1.0.2.\n- @modelcontextprotocol/inspector-client (npm) to 1.0.3 or later. Affected versions: >= 0.13.0, <= 1.0.2.",
       "affected": [
         {
           "projectId": "mcp-inspector",
           "ecosystem": "npm",
           "packageName": "@modelcontextprotocol/inspector",
           "vulnerableRange": ">= 0.13.0, <= 1.0.2",
-          "fixedVersion": null
+          "fixedVersion": "1.0.3"
         },
         {
           "projectId": "mcp-inspector",
           "ecosystem": "npm",
           "packageName": "@modelcontextprotocol/inspector-client",
           "vulnerableRange": ">= 0.13.0, <= 1.0.2",
-          "fixedVersion": null
+          "fixedVersion": "1.0.3"
         }
       ],
       "references": [
@@ -9299,21 +9607,21 @@
       "publishedAt": "2026-10-21T06:54:33Z",
       "updatedAt": "2026-10-21T06:54:33Z",
       "withdrawnAt": null,
-      "whatToDo": "No patched version is listed yet.\n- @modelcontextprotocol/inspector (npm). Affected versions: >= 0.14.1, <= 1.0.2.\n- @modelcontextprotocol/inspector-server (npm). Affected versions: >= 0.14.1, <= 1.0.2.\nRead the advisory and apply the mitigation it describes.",
+      "whatToDo": "Upgrade to a patched release:\n- @modelcontextprotocol/inspector (npm) to 1.0.3 or later. Affected versions: >= 0.14.1, <= 1.0.2.\n- @modelcontextprotocol/inspector-server (npm) to 1.0.3 or later. Affected versions: >= 0.14.1, <= 1.0.2.",
       "affected": [
         {
           "projectId": "mcp-inspector",
           "ecosystem": "npm",
           "packageName": "@modelcontextprotocol/inspector",
           "vulnerableRange": ">= 0.14.1, <= 1.0.2",
-          "fixedVersion": null
+          "fixedVersion": "1.0.3"
         },
         {
           "projectId": "mcp-inspector",
           "ecosystem": "npm",
           "packageName": "@modelcontextprotocol/inspector-server",
           "vulnerableRange": ">= 0.14.1, <= 1.0.2",
-          "fixedVersion": null
+          "fixedVersion": "1.0.3"
         }
       ],
       "references": [
@@ -9341,21 +9649,21 @@
       "publishedAt": "2026-10-21T06:53:29Z",
       "updatedAt": "2026-10-21T06:53:30Z",
       "withdrawnAt": null,
-      "whatToDo": "No patched version is listed yet.\n- @modelcontextprotocol/inspector (npm). Affected versions: >= 0.14.2, <= 1.0.2.\n- @modelcontextprotocol/inspector-server (npm). Affected versions: >= 0.14.2, <= 1.0.2.\nRead the advisory and apply the mitigation it describes.",
+      "whatToDo": "Upgrade to a patched release:\n- @modelcontextprotocol/inspector (npm) to 1.0.3 or later. Affected versions: >= 0.14.2, <= 1.0.2.\n- @modelcontextprotocol/inspector-server (npm) to 1.0.3 or later. Affected versions: >= 0.14.2, <= 1.0.2.",
       "affected": [
         {
           "projectId": "mcp-inspector",
           "ecosystem": "npm",
           "packageName": "@modelcontextprotocol/inspector",
           "vulnerableRange": ">= 0.14.2, <= 1.0.2",
-          "fixedVersion": null
+          "fixedVersion": "1.0.3"
         },
         {
           "projectId": "mcp-inspector",
           "ecosystem": "npm",
           "packageName": "@modelcontextprotocol/inspector-server",
           "vulnerableRange": ">= 0.14.2, <= 1.0.2",
-          "fixedVersion": null
+          "fixedVersion": "1.0.3"
         }
       ],
       "references": [
@@ -9646,20 +9954,20 @@
       "publishedAt": "2026-10-20T07:37:49Z",
       "updatedAt": "2026-10-29T11:11:01.946255Z",
       "withdrawnAt": null,
-      "whatToDo": "Upgrade to a patched release:\n- vllm (PyPI) to 0.32.0 or later. Affected versions: < 0.32.0.\nNo patched version is listed for:\n- vllm (PyPI). Affected versions: All versions (default config).\nRead the advisory and apply the mitigation it describes.",
+      "whatToDo": "Upgrade to a patched release:\n- vllm (PyPI) to 0.32.0 or later. Affected versions: < 0.32.0.\n- vllm (PyPI) to 0.32.0 or later. Affected versions: All versions (default config).",
       "affected": [
         {
           "projectId": "vllm",
           "ecosystem": "PyPI",
           "packageName": "vllm",
-          "vulnerableRange": "All versions (default config)",
-          "fixedVersion": null
+          "vulnerableRange": "< 0.32.0",
+          "fixedVersion": "0.32.0"
         },
         {
           "projectId": "vllm",
           "ecosystem": "PyPI",
           "packageName": "vllm",
-          "vulnerableRange": "< 0.32.0",
+          "vulnerableRange": "All versions (default config)",
           "fixedVersion": "0.32.0"
         }
       ],
@@ -9696,20 +10004,20 @@
       "publishedAt": "2026-10-20T07:37:27Z",
       "updatedAt": "2026-10-28T21:30:04.906082Z",
       "withdrawnAt": null,
-      "whatToDo": "Upgrade to a patched release:\n- vllm (PyPI) to 0.32.0 or later. Affected versions: < 0.32.0.\nNo patched version is listed for:\n- vllm (PyPI). Affected versions: 0.31.0.\nRead the advisory and apply the mitigation it describes.",
+      "whatToDo": "Upgrade to a patched release:\n- vllm (PyPI) to 0.32.0 or later. Affected versions: < 0.32.0.\n- vllm (PyPI) to 0.32.0 or later. Affected versions: 0.31.0.",
       "affected": [
         {
           "projectId": "vllm",
           "ecosystem": "PyPI",
           "packageName": "vllm",
-          "vulnerableRange": "0.31.0",
-          "fixedVersion": null
+          "vulnerableRange": "< 0.32.0",
+          "fixedVersion": "0.32.0"
         },
         {
           "projectId": "vllm",
           "ecosystem": "PyPI",
           "packageName": "vllm",
-          "vulnerableRange": "< 0.32.0",
+          "vulnerableRange": "0.31.0",
           "fixedVersion": "0.32.0"
         }
       ],
@@ -9746,20 +10054,20 @@
       "publishedAt": "2026-10-20T07:37:11Z",
       "updatedAt": "2026-10-28T21:30:04.994007Z",
       "withdrawnAt": null,
-      "whatToDo": "Upgrade to a patched release:\n- vllm (PyPI) to 0.32.0 or later. Affected versions: >= 0.11.1, < 0.32.0.\nNo patched version is listed for:\n- vllm (PyPI). Affected versions: 0.30.0.\nRead the advisory and apply the mitigation it describes.",
+      "whatToDo": "Upgrade to a patched release:\n- vllm (PyPI) to 0.32.0 or later. Affected versions: >= 0.11.1, < 0.32.0.\n- vllm (PyPI) to 0.32.0 or later. Affected versions: 0.30.0.",
       "affected": [
         {
           "projectId": "vllm",
           "ecosystem": "PyPI",
           "packageName": "vllm",
-          "vulnerableRange": "0.30.0",
-          "fixedVersion": null
+          "vulnerableRange": ">= 0.11.1, < 0.32.0",
+          "fixedVersion": "0.32.0"
         },
         {
           "projectId": "vllm",
           "ecosystem": "PyPI",
           "packageName": "vllm",
-          "vulnerableRange": ">= 0.11.1, < 0.32.0",
+          "vulnerableRange": "0.30.0",
           "fixedVersion": "0.32.0"
         }
       ],
@@ -9796,20 +10104,20 @@
       "publishedAt": "2026-10-20T07:36:56Z",
       "updatedAt": "2026-10-29T11:10:56.163830Z",
       "withdrawnAt": null,
-      "whatToDo": "Upgrade to a patched release:\n- vllm (PyPI) to 0.32.0 or later. Affected versions: < 0.32.0.\nNo patched version is listed for:\n- vllm (PyPI). Affected versions: 0.30.0.\nRead the advisory and apply the mitigation it describes.",
+      "whatToDo": "Upgrade to a patched release:\n- vllm (PyPI) to 0.32.0 or later. Affected versions: < 0.32.0.\n- vllm (PyPI) to 0.32.0 or later. Affected versions: 0.30.0.",
       "affected": [
         {
           "projectId": "vllm",
           "ecosystem": "PyPI",
           "packageName": "vllm",
-          "vulnerableRange": "0.30.0",
-          "fixedVersion": null
+          "vulnerableRange": "< 0.32.0",
+          "fixedVersion": "0.32.0"
         },
         {
           "projectId": "vllm",
           "ecosystem": "PyPI",
           "packageName": "vllm",
-          "vulnerableRange": "< 0.32.0",
+          "vulnerableRange": "0.30.0",
           "fixedVersion": "0.32.0"
         }
       ],
@@ -9846,20 +10154,20 @@
       "publishedAt": "2026-10-20T07:36:30Z",
       "updatedAt": "2026-10-29T11:10:54.932940Z",
       "withdrawnAt": null,
-      "whatToDo": "Upgrade to a patched release:\n- vllm (PyPI) to 0.32.0 or later. Affected versions: < 0.32.0.\nNo patched version is listed for:\n- vllm (PyPI). Affected versions: <= 0.25.1.\nRead the advisory and apply the mitigation it describes.",
+      "whatToDo": "Upgrade to a patched release:\n- vllm (PyPI) to 0.32.0 or later. Affected versions: < 0.32.0.\n- vllm (PyPI) to 0.32.0 or later. Affected versions: <= 0.25.1.",
       "affected": [
         {
           "projectId": "vllm",
           "ecosystem": "PyPI",
           "packageName": "vllm",
-          "vulnerableRange": "<= 0.25.1",
-          "fixedVersion": null
+          "vulnerableRange": "< 0.32.0",
+          "fixedVersion": "0.32.0"
         },
         {
           "projectId": "vllm",
           "ecosystem": "PyPI",
           "packageName": "vllm",
-          "vulnerableRange": "< 0.32.0",
+          "vulnerableRange": "<= 0.25.1",
           "fixedVersion": "0.32.0"
         }
       ],
@@ -9896,20 +10204,20 @@
       "publishedAt": "2026-10-20T07:35:45Z",
       "updatedAt": "2026-10-27T15:10:41.344077Z",
       "withdrawnAt": null,
-      "whatToDo": "Upgrade to a patched release:\n- vllm (PyPI) to 0.32.0 or later. Affected versions: < 0.32.0.\nNo patched version is listed for:\n- vllm (PyPI). Affected versions: 0.26.0.\nRead the advisory and apply the mitigation it describes.",
+      "whatToDo": "Upgrade to a patched release:\n- vllm (PyPI) to 0.32.0 or later. Affected versions: < 0.32.0.\n- vllm (PyPI) to 0.32.0 or later. Affected versions: 0.26.0.",
       "affected": [
         {
           "projectId": "vllm",
           "ecosystem": "PyPI",
           "packageName": "vllm",
-          "vulnerableRange": "0.26.0",
-          "fixedVersion": null
+          "vulnerableRange": "< 0.32.0",
+          "fixedVersion": "0.32.0"
         },
         {
           "projectId": "vllm",
           "ecosystem": "PyPI",
           "packageName": "vllm",
-          "vulnerableRange": "< 0.32.0",
+          "vulnerableRange": "0.26.0",
           "fixedVersion": "0.32.0"
         }
       ],
@@ -9950,20 +10258,20 @@
       "publishedAt": "2026-10-20T07:35:17Z",
       "updatedAt": "2026-10-29T11:10:41.396326Z",
       "withdrawnAt": null,
-      "whatToDo": "Upgrade to a patched release:\n- vllm (PyPI) to 0.32.0 or later. Affected versions: < 0.32.0.\nNo patched version is listed for:\n- vllm (PyPI). Affected versions: <= 0.31.0.\nRead the advisory and apply the mitigation it describes.",
+      "whatToDo": "Upgrade to a patched release:\n- vllm (PyPI) to 0.32.0 or later. Affected versions: < 0.32.0.\n- vllm (PyPI) to 0.32.0 or later. Affected versions: <= 0.31.0.",
       "affected": [
         {
           "projectId": "vllm",
           "ecosystem": "PyPI",
           "packageName": "vllm",
-          "vulnerableRange": "<= 0.31.0",
-          "fixedVersion": null
+          "vulnerableRange": "< 0.32.0",
+          "fixedVersion": "0.32.0"
         },
         {
           "projectId": "vllm",
           "ecosystem": "PyPI",
           "packageName": "vllm",
-          "vulnerableRange": "< 0.32.0",
+          "vulnerableRange": "<= 0.31.0",
           "fixedVersion": "0.32.0"
         }
       ],
@@ -10000,20 +10308,20 @@
       "publishedAt": "2026-10-20T07:34:11Z",
       "updatedAt": "2026-10-29T11:10:53.778002Z",
       "withdrawnAt": null,
-      "whatToDo": "Upgrade to a patched release:\n- vllm (PyPI) to 0.32.0 or later. Affected versions: >= 0.16.0, < 0.32.0.\nNo patched version is listed for:\n- vllm (PyPI). Affected versions: >= 0.16.0, <= 0.23.0.\nRead the advisory and apply the mitigation it describes.",
+      "whatToDo": "Upgrade to a patched release:\n- vllm (PyPI) to 0.32.0 or later. Affected versions: >= 0.16.0, < 0.32.0.\n- vllm (PyPI) to 0.32.0 or later. Affected versions: >= 0.16.0, <= 0.23.0.",
       "affected": [
         {
           "projectId": "vllm",
           "ecosystem": "PyPI",
           "packageName": "vllm",
-          "vulnerableRange": ">= 0.16.0, <= 0.23.0",
-          "fixedVersion": null
+          "vulnerableRange": ">= 0.16.0, < 0.32.0",
+          "fixedVersion": "0.32.0"
         },
         {
           "projectId": "vllm",
           "ecosystem": "PyPI",
           "packageName": "vllm",
-          "vulnerableRange": ">= 0.16.0, < 0.32.0",
+          "vulnerableRange": ">= 0.16.0, <= 0.23.0",
           "fixedVersion": "0.32.0"
         }
       ],
@@ -10050,20 +10358,20 @@
       "publishedAt": "2026-10-20T07:33:26Z",
       "updatedAt": "2026-10-29T11:10:38.035035Z",
       "withdrawnAt": null,
-      "whatToDo": "Upgrade to a patched release:\n- vllm (PyPI) to 0.32.0 or later. Affected versions: >= 0.19.0, < 0.32.0.\nNo patched version is listed for:\n- vllm (PyPI). Affected versions: >= 0.19.0.\nRead the advisory and apply the mitigation it describes.",
+      "whatToDo": "Upgrade to a patched release:\n- vllm (PyPI) to 0.32.0 or later. Affected versions: >= 0.19.0, < 0.32.0.\n- vllm (PyPI) to 0.32.0 or later. Affected versions: >= 0.19.0.",
       "affected": [
         {
           "projectId": "vllm",
           "ecosystem": "PyPI",
           "packageName": "vllm",
-          "vulnerableRange": ">= 0.19.0",
-          "fixedVersion": null
+          "vulnerableRange": ">= 0.19.0, < 0.32.0",
+          "fixedVersion": "0.32.0"
         },
         {
           "projectId": "vllm",
           "ecosystem": "PyPI",
           "packageName": "vllm",
-          "vulnerableRange": ">= 0.19.0, < 0.32.0",
+          "vulnerableRange": ">= 0.19.0",
           "fixedVersion": "0.32.0"
         }
       ],
@@ -10100,14 +10408,14 @@
       "publishedAt": "2026-10-19T14:08:41Z",
       "updatedAt": "2026-10-23T21:14:05Z",
       "withdrawnAt": null,
-      "whatToDo": "No patched version is listed yet.\n- langgraph-cli (PyPI). Affected versions: >= 0.4.15, <= 0.4.31.\nRead the advisory and apply the mitigation it describes.",
+      "whatToDo": "Upgrade to a patched release:\n- langgraph-cli (PyPI) to 0.4.32 or later. Affected versions: >= 0.4.15, <= 0.4.31.",
       "affected": [
         {
           "projectId": "langgraph",
           "ecosystem": "PyPI",
           "packageName": "langgraph-cli",
           "vulnerableRange": ">= 0.4.15, <= 0.4.31",
-          "fixedVersion": null
+          "fixedVersion": "0.4.32"
         }
       ],
       "references": [
@@ -11864,14 +12172,14 @@
       "publishedAt": "2026-10-07T12:39:20Z",
       "updatedAt": "2026-10-07T12:39:20Z",
       "withdrawnAt": null,
-      "whatToDo": "No patched version is listed yet.\n- github.com/envoyproxy/ai-gateway (Go). Affected versions: <= 1.1.0.\nRead the advisory and apply the mitigation it describes.",
+      "whatToDo": "Upgrade to a patched release:\n- github.com/envoyproxy/ai-gateway (Go) to 1.2.0 or later. Affected versions: <= 1.1.0.",
       "affected": [
         {
           "projectId": "envoy-ai-gateway",
           "ecosystem": "Go",
           "packageName": "github.com/envoyproxy/ai-gateway",
           "vulnerableRange": "<= 1.1.0",
-          "fixedVersion": null
+          "fixedVersion": "1.2.0"
         }
       ],
       "references": [
@@ -11899,14 +12207,14 @@
       "publishedAt": "2026-10-07T12:38:00Z",
       "updatedAt": "2026-12-10T22:11:16.131017Z",
       "withdrawnAt": null,
-      "whatToDo": "Upgrade to a patched release:\n- github.com/envoyproxy/ai-gateway (Go) to 1.2.0-rc1 or later. Affected versions: >= 0.4.0-rc1, < 1.2.0-rc1.\nNo patched version is listed for:\n- github.com/envoyproxy/ai-gateway (Go). Affected versions: <= 1.1.0.\nRead the advisory and apply the mitigation it describes.",
+      "whatToDo": "Upgrade to a patched release:\n- github.com/envoyproxy/ai-gateway (Go) to 1.2.0 or later. Affected versions: <= 1.1.0.\n- github.com/envoyproxy/ai-gateway (Go) to 1.2.0-rc1 or later. Affected versions: >= 0.4.0-rc1, < 1.2.0-rc1.",
       "affected": [
         {
           "projectId": "envoy-ai-gateway",
           "ecosystem": "Go",
           "packageName": "github.com/envoyproxy/ai-gateway",
           "vulnerableRange": "<= 1.1.0",
-          "fixedVersion": null
+          "fixedVersion": "1.2.0"
         },
         {
           "projectId": "envoy-ai-gateway",
@@ -11947,14 +12255,14 @@
       "publishedAt": "2026-10-07T12:37:36Z",
       "updatedAt": "2026-10-07T12:37:36Z",
       "withdrawnAt": null,
-      "whatToDo": "Upgrade to a patched release:\n- [github.com/theagentrouter/agent-router](https://github.com/theagentrouter/agent-router) (Go) to =1.1.0 or later. Affected versions: <=1.1.0.",
+      "whatToDo": "Upgrade to a patched release:\n- [github.com/theagentrouter/agent-router](https://github.com/theagentrouter/agent-router) (Go) to 1.2.0 or later. Affected versions: <=1.1.0.",
       "affected": [
         {
           "projectId": "envoy-ai-gateway",
           "ecosystem": "Go",
           "packageName": "[github.com/theagentrouter/agent-router](https://github.com/theagentrouter/agent-router)",
           "vulnerableRange": "<=1.1.0",
-          "fixedVersion": "=1.1.0"
+          "fixedVersion": "1.2.0"
         }
       ],
       "references": [
@@ -11982,14 +12290,14 @@
       "publishedAt": "2026-10-07T12:37:18Z",
       "updatedAt": "2026-10-07T12:37:18Z",
       "withdrawnAt": null,
-      "whatToDo": "Upgrade to a patched release:\n- [github.com/theagentrouter/agent-router](https://github.com/theagentrouter/agent-router) (Go) to =1.1.0 or later. Affected versions: <=1.1.0.",
+      "whatToDo": "Upgrade to a patched release:\n- [github.com/theagentrouter/agent-router](https://github.com/theagentrouter/agent-router) (Go) to 1.2.0 or later. Affected versions: <=1.1.0.",
       "affected": [
         {
           "projectId": "envoy-ai-gateway",
           "ecosystem": "Go",
           "packageName": "[github.com/theagentrouter/agent-router](https://github.com/theagentrouter/agent-router)",
           "vulnerableRange": "<=1.1.0",
-          "fixedVersion": "=1.1.0"
+          "fixedVersion": "1.2.0"
         }
       ],
       "references": [
@@ -12017,14 +12325,14 @@
       "publishedAt": "2026-10-07T12:36:56Z",
       "updatedAt": "2026-10-07T12:36:56Z",
       "withdrawnAt": null,
-      "whatToDo": "No patched version is listed yet.\n- github.com/envoyproxy/ai-gateway (Go). Affected versions: <= 1.1.0.\nRead the advisory and apply the mitigation it describes.",
+      "whatToDo": "Upgrade to a patched release:\n- github.com/envoyproxy/ai-gateway (Go) to 1.2.0 or later. Affected versions: <= 1.1.0.",
       "affected": [
         {
           "projectId": "envoy-ai-gateway",
           "ecosystem": "Go",
           "packageName": "github.com/envoyproxy/ai-gateway",
           "vulnerableRange": "<= 1.1.0",
-          "fixedVersion": null
+          "fixedVersion": "1.2.0"
         }
       ],
       "references": [
@@ -12052,14 +12360,14 @@
       "publishedAt": "2026-10-07T12:36:39Z",
       "updatedAt": "2026-10-07T12:36:39Z",
       "withdrawnAt": null,
-      "whatToDo": "No patched version is listed yet.\n- github.com/envoyproxy/ai-gateway (Go). Affected versions: >= 0.4.0, <= 1.1.0.\nRead the advisory and apply the mitigation it describes.",
+      "whatToDo": "Upgrade to a patched release:\n- github.com/envoyproxy/ai-gateway (Go) to 1.2.0 or later. Affected versions: >= 0.4.0, <= 1.1.0.",
       "affected": [
         {
           "projectId": "envoy-ai-gateway",
           "ecosystem": "Go",
           "packageName": "github.com/envoyproxy/ai-gateway",
           "vulnerableRange": ">= 0.4.0, <= 1.1.0",
-          "fixedVersion": null
+          "fixedVersion": "1.2.0"
         }
       ],
       "references": [
@@ -13649,14 +13957,14 @@
       "publishedAt": "2026-09-29T23:21:03Z",
       "updatedAt": "2026-09-29T23:21:03Z",
       "withdrawnAt": null,
-      "whatToDo": "Upgrade to a patched release:\n- [github.com/theagentrouter/agent-router](https://github.com/theagentrouter/agent-router) (Go) to =1.1.0 or later. Affected versions: <=1.1.0.",
+      "whatToDo": "Upgrade to a patched release:\n- [github.com/theagentrouter/agent-router](https://github.com/theagentrouter/agent-router) (Go) to 1.1.0 or later. Affected versions: <=1.1.0.",
       "affected": [
         {
           "projectId": "envoy-ai-gateway",
           "ecosystem": "Go",
           "packageName": "[github.com/theagentrouter/agent-router](https://github.com/theagentrouter/agent-router)",
           "vulnerableRange": "<=1.1.0",
-          "fixedVersion": "=1.1.0"
+          "fixedVersion": "1.1.0"
         }
       ],
       "references": [
@@ -14229,14 +14537,14 @@
       "publishedAt": "2026-09-26T19:54:37Z",
       "updatedAt": "2026-09-26T19:54:37Z",
       "withdrawnAt": null,
-      "whatToDo": "No patched version is listed yet.\n- envoyproxy/ai-gateway (other). Affected versions: 0.4.0 to 0.7.0.\nRead the advisory and apply the mitigation it describes.",
+      "whatToDo": "Upgrade to a patched release:\n- envoyproxy/ai-gateway (other) to 1.0.0 or later. Affected versions: 0.4.0 to 0.7.0.",
       "affected": [
         {
           "projectId": "envoy-ai-gateway",
           "ecosystem": "other",
           "packageName": "envoyproxy/ai-gateway",
           "vulnerableRange": "0.4.0 to 0.7.0",
-          "fixedVersion": null
+          "fixedVersion": "1.0.0"
         }
       ],
       "references": [
@@ -14302,14 +14610,14 @@
       "publishedAt": "2026-09-23T15:18:21Z",
       "updatedAt": "2026-09-23T15:18:21Z",
       "withdrawnAt": null,
-      "whatToDo": "Upgrade to a patched release:\n- maximhq/bifrost (Go) to 1.5.27 or later. Affected versions: <1.5.27.",
+      "whatToDo": "Upgrade to a patched release:\n- maximhq/bifrost (Go) to 2.1.0 or later. Affected versions: <1.5.27.",
       "affected": [
         {
           "projectId": "bifrost",
           "ecosystem": "Go",
           "packageName": "maximhq/bifrost",
           "vulnerableRange": "<1.5.27",
-          "fixedVersion": "1.5.27"
+          "fixedVersion": "2.1.0"
         }
       ],
       "references": [
@@ -14337,14 +14645,14 @@
       "publishedAt": "2026-09-23T15:17:05Z",
       "updatedAt": "2026-09-23T15:17:05Z",
       "withdrawnAt": null,
-      "whatToDo": "Upgrade to a patched release:\n- maximhq/bifrost (Go) to 1.6.3 or later. Affected versions: <1.6.3.",
+      "whatToDo": "Upgrade to a patched release:\n- maximhq/bifrost (Go) to 2.1.0 or later. Affected versions: <1.6.3.",
       "affected": [
         {
           "projectId": "bifrost",
           "ecosystem": "Go",
           "packageName": "maximhq/bifrost",
           "vulnerableRange": "<1.6.3",
-          "fixedVersion": "1.6.3"
+          "fixedVersion": "2.1.0"
         }
       ],
       "references": [
