@@ -4,7 +4,7 @@ Patchmageddon is a static site of security advisories for the AI agent stack. It
 
 A daily GitHub Action fetches the GitHub Advisory Database and OSV.dev, writes `data/advisories.json` when the list changes, builds the site, and deploys it to Cloudflare Workers static assets.
 
-The title on each advisory is the vendor summary. What to do is the fixed version from the advisory, written as an upgrade line. The feed keeps advisories published in the last 90 days and merges records that share a CVE or GHSA id.
+The title on each advisory is the vendor summary. What to do is the fixed version from the advisory, written as an upgrade line. The feed keeps advisories published in the last 90 days and merges records that share a CVE or GHSA id. Duplicate GitHub stubs and withdrawn advisories stay out of the site, the charts, and the feeds.
 
 ## Local development
 
@@ -27,7 +27,7 @@ SGLang is on the list next to vLLM, Ollama, llama.cpp, and Text Generation Infer
 
 ## Data
 
-`data/advisories.json` is the normalized dataset. The site publishes the same records at `/advisories.json`, with absolute URLs and project names filled in. `/rss.xml` and `/atom.xml` list them too.
+`data/advisories.json` is the normalized dataset. The site publishes the listed records at `/advisories.json`, with absolute URLs and project names filled in. `/rss.xml` and `/atom.xml` list them too. Each project page also publishes `/projects/<slug>/rss.xml`.
 
 NVD is off unless `NVD_API_KEY` is set. The refresh then fills missing CVSS scores for up to 30 CVEs. A range written as `< 1.2.3` is treated as fixed in 1.2.3 when the advisory does not name a patched release. A range written as `<= 1.2.3` is not.
 

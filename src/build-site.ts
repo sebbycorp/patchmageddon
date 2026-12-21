@@ -3,11 +3,15 @@ import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { createHash } from "node:crypto";
 import type { Dataset, Watchlist } from "./types.js";
+import { listedDataset } from "./listed.js";
+import { renderAdvisoryOgPng } from "./og-image.js";
+import { advisoryOgPath } from "./share.js";
 import { loadWatchlist } from "./watchlist.js";
 import {
   renderAbout,
   renderAdvisory,
   renderAtom,
+  renderFeedIndex,
   renderHeaders,
   renderHome,
   renderNotFound,
@@ -29,6 +33,7 @@ export function buildSite(options: {
   favicon: string;
   ogImage: string;
 }): void {
+  const dataset = listedDataset(options.dataset);
   rmSync(options.outDir, { recursive: true, force: true });
   mkdirSync(options.outDir, { recursive: true });
   const cssName = hashedAsset("site", options.css, "css");
@@ -40,31 +45,54 @@ export function buildSite(options: {
   cpSync(options.ogImage, join(options.outDir, "og.png"));
   const assets = { css: `/assets/${cssName}`, js: `/assets/${jsName}` };
 
-  writeFile(join(options.outDir, "index.html"), renderHome(options.dataset, options.watchlist, assets));
-  writeFile(join(options.outDir, "about", "index.html"), renderAbout(options.dataset, assets));
-  writeFile(join(options.outDir, "projects", "index.html"), renderProjects(options.dataset, options.watchlist, assets));
+  const generatedOg = new Set<string>();
+  for (const advisory of dataset.advisories) {
+    const png = renderAdvisoryOgPng(advisory, options.watchlist);
+    if (!png) continue;
+    writeBinary(join(options.outDir, "og", `${advisory.id}.png`), png);
+    generatedOg.add(advisory.id);
+  }
+
+  writeFile(join(options.outDir, "index.html"), renderHome(dataset, options.watchlist, assets));
+  writeFile(join(options.outDir, "about", "index.html"), renderAbout(dataset, assets));
+  writeFile(join(options.outDir, "projects", "index.html"), renderProjects(dataset, options.watchlist, assets));
   for (const project of options.watchlist.projects) {
+    const projectDataset = {
+      ...dataset,
+      advisories: dataset.advisories.filter((advisory) => advisory.projectIds.includes(project.id)),
+    };
     writeFile(
       join(options.outDir, "projects", project.id, "index.html"),
-      renderProject(project, options.dataset, options.watchlist, assets),
+      renderProject(project, dataset, options.watchlist, assets),
+    );
+    writeFile(
+      join(options.outDir, "projects", project.id, "rss.xml"),
+      renderRss(projectDataset, {
+        title: `${project.name} advisories · patchmageddon`,
+        link: `https://patchmageddon.ai/projects/${project.id}/`,
+        description: `Security advisories for ${project.name}.`,
+      }),
     );
   }
-  for (const advisory of options.dataset.advisories) {
+  for (const advisory of dataset.advisories) {
     writeFile(
       join(options.outDir, "advisories", advisory.id, "index.html"),
-      renderAdvisory(advisory, options.watchlist, assets),
+      renderAdvisory(advisory, options.watchlist, assets, {
+        ogImage: advisoryOgPath(advisory, generatedOg.has(advisory.id)),
+      }),
     );
   }
   writeFile(join(options.outDir, "404.html"), renderNotFound(assets));
-  writeFile(join(options.outDir, "rss.xml"), renderRss(options.dataset));
-  writeFile(join(options.outDir, "atom.xml"), renderAtom(options.dataset));
-  writeFile(join(options.outDir, "advisories.json"), renderPublicJson(options.dataset, options.watchlist));
+  writeFile(join(options.outDir, "rss.xml"), renderRss(dataset));
+  writeFile(join(options.outDir, "atom.xml"), renderAtom(dataset));
+  writeFile(join(options.outDir, "advisories.json"), renderPublicJson(dataset, options.watchlist));
+  writeFile(join(options.outDir, "feed-index.json"), renderFeedIndex(dataset, options.watchlist));
   const paths = [
     "/",
     "/about/",
     "/projects/",
     ...options.watchlist.projects.map((project) => `/projects/${project.id}/`),
-    ...options.dataset.advisories.map((advisory) => `/advisories/${advisory.id}/`),
+    ...dataset.advisories.map((advisory) => `/advisories/${advisory.id}/`),
   ];
   writeFile(join(options.outDir, "sitemap.xml"), renderSitemap(paths));
   writeFile(join(options.outDir, "robots.txt"), "User-agent: *\nAllow: /\nSitemap: https://patchmageddon.ai/sitemap.xml\n");
@@ -78,6 +106,11 @@ function hashedAsset(name: string, body: string, ext: string): string {
 }
 
 function writeFile(path: string, body: string): void {
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, body);
+}
+
+function writeBinary(path: string, body: Buffer): void {
   mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, body);
 }
@@ -98,7 +131,7 @@ function main(): void {
     favicon: "assets/favicon.svg",
     ogImage: "assets/og.png",
   });
-  console.error(`built ${outDir} (${dataset.advisories.length} advisories)`);
+  console.error(`built ${outDir} (${listedDataset(dataset).advisories.length} advisories)`);
 }
 
 function readArg(name: string, fallback: string): string {

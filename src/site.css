@@ -82,11 +82,15 @@
 
 html {
   background: var(--bg);
+  overflow-x: clip;
+  max-width: 100%;
 }
 
 body {
   margin: 0;
   min-height: 100vh;
+  max-width: 100%;
+  overflow-x: clip;
   background: var(--bg);
   color: var(--text);
   font-family: var(--font);
@@ -138,6 +142,7 @@ a {
 
 .wrap {
   width: min(1080px, calc(100% - 32px));
+  max-width: 100%;
   margin: 0 auto;
 }
 
@@ -554,14 +559,19 @@ input::placeholder {
 .table-wrap {
   overflow-x: auto;
   max-width: 100%;
+  width: 100%;
   margin-top: 4px;
 }
 
 table {
   width: 100%;
-  min-width: 520px;
+  min-width: 0;
   border-collapse: collapse;
   font-size: 14px;
+}
+
+.chart-data table {
+  min-width: 520px;
 }
 
 th {
@@ -889,6 +899,8 @@ a.stat:hover .stat-l {
 
 .chart-data {
   margin-top: 10px;
+  max-width: 100%;
+  min-width: 0;
 }
 
 .chart-data summary {
@@ -1007,13 +1019,15 @@ a.stat:hover .stat-l {
   list-style: none;
   display: grid;
   gap: 2px;
+  min-width: 0;
 }
 
 .hbar {
   display: grid;
-  grid-template-columns: minmax(0, 1.05fr) minmax(72px, 1.4fr) auto;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.4fr) auto;
   gap: 10px;
   align-items: center;
+  min-width: 0;
   min-height: 32px;
   padding: 3px 8px;
   margin: 0 -8px;
@@ -1158,8 +1172,17 @@ a.hbar:hover {
   border: 0;
 }
 
-#feed {
+#feed,
+#feed-heading {
   scroll-margin-top: calc(var(--header-h) + 16px);
+}
+
+.more-row {
+  margin: 16px 0 0;
+}
+
+.filter-row-compact {
+  grid-template-columns: 1fr;
 }
 
 @media (min-width: 720px) {
@@ -1247,6 +1270,56 @@ a.hbar:hover {
     grid-column: 2;
     grid-row: 2;
     margin-top: 0;
+  }
+}
+
+@media (max-width: 719px) {
+  .affected-table,
+  .affected-table tbody,
+  .affected-table tr,
+  .affected-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .affected-table thead {
+    display: none;
+  }
+
+  .affected-table tr {
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .affected-table td {
+    padding: 4px 0;
+    border-bottom: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .affected-table td::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 2px;
+    color: var(--text-secondary);
+    font-size: 12px;
+    font-weight: 500;
+  }
+
+  .chart-data table {
+    min-width: 0;
+    font-size: 12px;
+  }
+
+  .chart-data th,
+  .chart-data td {
+    padding: 8px 6px 8px 0;
+  }
+
+  .chart-data .table-wrap {
+    overflow-x: auto;
+    max-width: 100%;
+    width: 100%;
   }
 }
 

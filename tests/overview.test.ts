@@ -71,7 +71,8 @@ describe("overview", () => {
     expect(html).toContain("The busiest week starts 2 Nov 2026, with 1 advisory.");
     expect(html).toContain("This week counts the 7 days before 15 Dec 2026.");
     expect(html).toContain('href="/projects/vllm/"');
-    expect(html).toContain('href="/?severity=high"');
+    expect(html).toContain('href="/?severity=high#feed"');
+    expect(html).toContain('data-feed-filter="severity"');
     expect(html).toContain("1 advisory includes a patched version for every affected package.");
     expect(html).not.toContain("<script>");
   });
@@ -156,9 +157,12 @@ describe("overview", () => {
 
   it("follows the committed advisory file", () => {
     const live = JSON.parse(readFileSync("data/advisories.json", "utf8")) as Dataset;
+    const listed = live.advisories.filter(
+      (item) => !item.withdrawnAt && !item.title.startsWith("Duplicate Advisory"),
+    );
     const html = renderOverview(live, watchlist);
-    const critical = live.advisories.filter((item) => item.severity === "critical").length;
-    expect(html).toContain(`<span class="stat-n">${live.advisories.length}</span>`);
+    const critical = listed.filter((item) => item.severity === "critical").length;
+    expect(html).toContain(`<span class="stat-n">${listed.length}</span>`);
     expect(html).toContain(`<span class="stat-n sev-critical">${critical}</span>`);
     expect(html).toContain(`Last ${live.lookbackDays} days`);
   });

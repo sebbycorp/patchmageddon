@@ -1,10 +1,13 @@
 import { createHash } from "node:crypto";
 import { escapeHtml, formatDate } from "./format.js";
+import { listedDataset } from "./listed.js";
 import { oneLine } from "./normalize.js";
 import { renderOverview, renderSeverityMeter, severityPhrase, tallySeverities } from "./overview.js";
+import { advisoryOgPath, advisoryShareTitle, labelSeverity } from "./share.js";
 import type { Advisory, Dataset, Watchlist, WatchProject } from "./types.js";
 
 export const SITE_ORIGIN = "https://patchmageddon.ai";
+export const HOME_PAGE_SIZE = 40;
 
 export const THEME_SCRIPT =
   '(function(){try{var q=new URLSearchParams(location.search).get("theme");var t=(q==="light"||q==="dark")?q:localStorage.getItem("theme");if(t!=="light"&&t!=="dark")t="dark";document.documentElement.setAttribute("data-theme",t);}catch(e){document.documentElement.setAttribute("data-theme","dark");}})();';
@@ -35,11 +38,17 @@ type Page = {
   nav: Nav;
   body: string;
   ogType?: string;
+  ogImage?: string;
+  rssHref?: string;
+  rssTitle?: string;
 };
 
 export function renderPage(page: Page, assets: { css: string; js: string }): string {
   const canonical = `${SITE_ORIGIN}${page.path}`;
   const csp = contentSecurityPolicy();
+  const ogImage = `${SITE_ORIGIN}${page.ogImage ?? "/og.png"}`;
+  const rssHref = page.rssHref ?? `${SITE_ORIGIN}/rss.xml`;
+  const rssTitle = page.rssTitle ?? "patchmageddon";
   return `<!DOCTYPE html>
 <html lang="en" data-theme="dark">
 <head>
@@ -52,16 +61,16 @@ export function renderPage(page: Page, assets: { css: string; js: string }): str
   <meta property="og:description" content="${escapeHtml(page.description)}">
   <meta property="og:type" content="${page.ogType ?? "website"}">
   <meta property="og:url" content="${escapeHtml(canonical)}">
-  <meta property="og:image" content="${SITE_ORIGIN}/og.png">
+  <meta property="og:image" content="${escapeHtml(ogImage)}">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="${escapeHtml(page.title)}">
   <meta name="twitter:description" content="${escapeHtml(page.description)}">
-  <meta name="twitter:image" content="${SITE_ORIGIN}/og.png">
+  <meta name="twitter:image" content="${escapeHtml(ogImage)}">
   <meta http-equiv="Content-Security-Policy" content="${escapeHtml(csp)}">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="alternate" type="application/rss+xml" title="patchmageddon" href="${SITE_ORIGIN}/rss.xml">
+  <link rel="alternate" type="application/rss+xml" title="${escapeHtml(rssTitle)}" href="${escapeHtml(rssHref)}">
   <link rel="alternate" type="application/atom+xml" title="patchmageddon" href="${SITE_ORIGIN}/atom.xml">
   <link rel="alternate" type="application/json" title="patchmageddon advisories" href="${SITE_ORIGIN}/advisories.json">
   <link rel="stylesheet" href="${escapeHtml(assets.css)}">
@@ -81,21 +90,28 @@ export function renderPage(page: Page, assets: { css: string; js: string }): str
 }
 
 export function renderHome(dataset: Dataset, watchlist: Watchlist, assets: { css: string; js: string }): string {
+  dataset = listedDataset(dataset);
   const description = "Security advisories for the AI agent stack: MCP, agent frameworks, gateways, model servers, Kubernetes, and Envoy.";
+  const visible = dataset.advisories.slice(0, HOME_PAGE_SIZE);
   const body = `
     <h1>Advisories</h1>
     <p class="lede">What to patch in the agent stack.</p>
     <p class="status">Since ${escapeHtml(formatDate(dataset.windowStart))}. Updated ${escapeHtml(formatDate(dataset.generatedAt))}. <a href="/rss.xml">RSS</a>, <a href="/advisories.json">JSON</a>.</p>
     ${renderOverview(dataset, watchlist)}
-    <section class="feed-section" aria-labelledby="feed-heading">
+    <section class="feed-section" aria-labelledby="feed-heading" data-generated-at="${escapeHtml(dataset.generatedAt)}" data-page-size="${HOME_PAGE_SIZE}" data-feed-index="/feed-index.json">
       <h2 class="feed-heading" id="feed-heading">Latest advisories</h2>
-      <noscript class="noscript">Search and filters need JavaScript. The list below is the full feed.</noscript>
-      ${filters(watchlist)}
+      <noscript class="noscript">Search and filters need JavaScript. The list below is the newest ${Math.min(HOME_PAGE_SIZE, dataset.advisories.length)} advisories. The full feed is in <a href="/rss.xml">RSS</a> and <a href="/advisories.json">JSON</a>.</noscript>
+      ${filters(watchlist, { action: "/" })}
       <p class="shown" data-shown>${dataset.advisories.length} advisories</p>
       <p class="empty" data-empty hidden>Nothing matches. Clear severity, category, or the search box.</p>
       <ol class="feed" id="feed">
-        ${dataset.advisories.map((advisory) => renderCard(advisory, watchlist)).join("\n")}
+        ${visible.map((advisory) => renderCard(advisory, watchlist)).join("\n")}
       </ol>
+      ${
+        dataset.advisories.length > HOME_PAGE_SIZE
+          ? `<p class="more-row"><button class="text-button" type="button" data-show-more>Show more</button></p>`
+          : `<p class="more-row"><button class="text-button" type="button" data-show-more hidden>Show more</button></p>`
+      }
     </section>
   `;
   return renderPage(
@@ -104,7 +120,12 @@ export function renderHome(dataset: Dataset, watchlist: Watchlist, assets: { css
   );
 }
 
-export function renderAdvisory(advisory: Advisory, watchlist: Watchlist, assets: { css: string; js: string }): string {
+export function renderAdvisory(
+  advisory: Advisory,
+  watchlist: Watchlist,
+  assets: { css: string; js: string },
+  options: { ogImage?: string } = {},
+): string {
   const projects = projectsFor(advisory, watchlist);
   const description = metaText(`${advisory.summary} ${fixedLabel(advisory)}`);
   const body = `
@@ -126,7 +147,7 @@ export function renderAdvisory(advisory: Advisory, watchlist: Watchlist, assets:
     <section class="section">
       <h2>Affected</h2>
       <div class="table-wrap">
-        <table>
+        <table class="affected-table">
           <thead>
             <tr><th>Package</th><th>Affected versions</th><th>Fixed in</th><th>Project</th></tr>
           </thead>
@@ -143,7 +164,7 @@ export function renderAdvisory(advisory: Advisory, watchlist: Watchlist, assets:
                 const range = row.vulnerableRange
                   ? escapeHtml(row.vulnerableRange)
                   : `<span class="muted">Not listed</span>`;
-                return `<tr><td>${escapeHtml(row.packageName)} <span class="mono">${escapeHtml(row.ecosystem)}</span></td><td>${range}</td><td>${fixed}</td><td>${projectCell}</td></tr>`;
+                return `<tr><td data-label="Package">${escapeHtml(row.packageName)} <span class="mono">${escapeHtml(row.ecosystem)}</span></td><td data-label="Affected versions">${range}</td><td data-label="Fixed in">${fixed}</td><td data-label="Project">${projectCell}</td></tr>`;
               })
               .join("")}
           </tbody>
@@ -177,11 +198,12 @@ export function renderAdvisory(advisory: Advisory, watchlist: Watchlist, assets:
   });
   const html = renderPage(
     {
-      title: `${advisory.id} · patchmageddon`,
+      title: advisoryShareTitle(advisory, watchlist),
       description,
       path: `/advisories/${advisory.id}/`,
       nav: "feed",
       ogType: "article",
+      ogImage: options.ogImage ?? advisoryOgPath(advisory, false),
       body,
     },
     assets,
@@ -190,22 +212,30 @@ export function renderAdvisory(advisory: Advisory, watchlist: Watchlist, assets:
 }
 
 export function renderProject(project: WatchProject, dataset: Dataset, watchlist: Watchlist, assets: { css: string; js: string }): string {
+  dataset = listedDataset(dataset);
   const advisories = dataset.advisories.filter((advisory) => advisory.projectIds.includes(project.id));
   const category = watchlist.categories.find((item) => item.id === project.category);
   const packages = project.packages.map((pkg) => `${pkg.name} (${pkg.ecosystem})`).join(", ");
   const counts = tallySeverities(advisories);
   const phrase = severityPhrase(counts);
+  const rssPath = `/projects/${project.id}/rss.xml`;
   const body = `
     <p class="crumb"><a href="/projects/">Projects</a> / ${escapeHtml(project.name)}</p>
     <h1>${escapeHtml(project.name)}</h1>
     <p class="lede">${escapeHtml(project.summary)}</p>
     ${phrase ? `<p class="mix">${renderSeverityMeter(counts)}<span>${escapeHtml(phrase)}</span></p>` : ""}
-    <p class="status">${category ? escapeHtml(category.name) : ""}. <a href="${escapeHtml(project.homepage)}">Project site</a>${project.repo ? `. <a href="https://github.com/${escapeHtml(project.repo)}">${escapeHtml(project.repo)}</a>` : ""}. ${advisories.length} ${advisories.length === 1 ? "advisory" : "advisories"} since ${escapeHtml(formatDate(dataset.windowStart))}.</p>
+    <p class="status">${category ? escapeHtml(category.name) : ""}. <a href="${escapeHtml(project.homepage)}">Project site</a>${project.repo ? `. <a href="https://github.com/${escapeHtml(project.repo)}">${escapeHtml(project.repo)}</a>` : ""}. ${advisories.length} ${advisories.length === 1 ? "advisory" : "advisories"} since ${escapeHtml(formatDate(dataset.windowStart))}. <a href="${escapeHtml(rssPath)}">RSS</a>.</p>
     ${packages ? `<p class="status">Watched packages: ${escapeHtml(packages)}.</p>` : ""}
     ${
       advisories.length === 0
         ? `<p class="empty">${escapeHtml(project.name)} has no advisories published in the last ${dataset.lookbackDays} days.</p>`
-        : `<ol class="feed">${advisories.map((advisory) => renderCard(advisory, watchlist)).join("")}</ol>`
+        : `<section class="feed-section" data-generated-at="${escapeHtml(dataset.generatedAt)}" data-project-lock="${escapeHtml(project.id)}">
+      <noscript class="noscript">Search and filters need JavaScript. The list below is every advisory for this project.</noscript>
+      ${filters(watchlist, { action: `/projects/${project.id}/`, compact: true })}
+      <p class="shown" data-shown>${advisories.length} ${advisories.length === 1 ? "advisory" : "advisories"}</p>
+      <p class="empty" data-empty hidden>Nothing matches. Clear severity or the search box.</p>
+      <ol class="feed" id="feed">${advisories.map((advisory) => renderCard(advisory, watchlist)).join("")}</ol>
+    </section>`
     }
   `;
   return renderPage(
@@ -214,6 +244,8 @@ export function renderProject(project: WatchProject, dataset: Dataset, watchlist
       description: metaText(`${project.summary} Advisories from the last ${dataset.lookbackDays} days.`),
       path: `/projects/${project.id}/`,
       nav: "projects",
+      rssHref: `${SITE_ORIGIN}${rssPath}`,
+      rssTitle: `${project.name} advisories`,
       body,
     },
     assets,
@@ -221,6 +253,7 @@ export function renderProject(project: WatchProject, dataset: Dataset, watchlist
 }
 
 export function renderProjects(dataset: Dataset, watchlist: Watchlist, assets: { css: string; js: string }): string {
+  dataset = listedDataset(dataset);
   const groups = watchlist.categories
     .map((category) => {
       const projects = watchlist.projects.filter((project) => project.category === category.id);
@@ -296,7 +329,8 @@ export function renderNotFound(assets: { css: string; js: string }): string {
   );
 }
 
-export function renderRss(dataset: Dataset): string {
+export function renderRss(dataset: Dataset, options: { title?: string; link?: string; description?: string } = {}): string {
+  dataset = listedDataset(dataset);
   const items = dataset.advisories
     .map((advisory) => {
       const link = `${SITE_ORIGIN}/advisories/${encodeURIComponent(advisory.id)}/`;
@@ -313,9 +347,9 @@ export function renderRss(dataset: Dataset): string {
   return `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0">
   <channel>
-    <title>patchmageddon</title>
-    <link>${SITE_ORIGIN}/</link>
-    <description>Security advisories for the AI agent stack.</description>
+    <title>${escapeXml(options.title ?? "patchmageddon")}</title>
+    <link>${escapeXml(options.link ?? `${SITE_ORIGIN}/`)}</link>
+    <description>${escapeXml(options.description ?? "Security advisories for the AI agent stack.")}</description>
     <lastBuildDate>${escapeXml(new Date(dataset.generatedAt).toUTCString())}</lastBuildDate>
 ${items}
   </channel>
@@ -324,6 +358,7 @@ ${items}
 }
 
 export function renderAtom(dataset: Dataset): string {
+  dataset = listedDataset(dataset);
   const items = dataset.advisories
     .map((advisory) => {
       const link = `${SITE_ORIGIN}/advisories/${encodeURIComponent(advisory.id)}/`;
@@ -350,6 +385,7 @@ ${items}
 }
 
 export function renderPublicJson(dataset: Dataset, watchlist: Watchlist): string {
+  dataset = listedDataset(dataset);
   const payload = {
     generatedAt: dataset.generatedAt,
     lookbackDays: dataset.lookbackDays,
@@ -382,6 +418,46 @@ export function renderPublicJson(dataset: Dataset, watchlist: Watchlist): string
   return `${JSON.stringify(payload, null, 2)}\n`;
 }
 
+export function renderFeedIndex(dataset: Dataset, watchlist: Watchlist): string {
+  dataset = listedDataset(dataset);
+  const payload = {
+    generatedAt: dataset.generatedAt,
+    pageSize: HOME_PAGE_SIZE,
+    advisories: dataset.advisories.map((advisory) => {
+      const projects = projectsFor(advisory, watchlist);
+      const categories = unique(projects.map((project) => project.category));
+      const search = [
+        advisory.title,
+        advisory.summary,
+        advisory.id,
+        advisory.cveId ?? "",
+        advisory.ghsaId ?? "",
+        ...advisory.aliases,
+        ...advisory.affected.map((row) => `${row.packageName} ${row.fixedVersion ?? ""}`),
+        ...projects.map((project) => project.name),
+        advisory.whatToDo,
+      ]
+        .join(" ")
+        .toLowerCase();
+      return {
+        id: advisory.id,
+        title: advisory.title,
+        severity: advisory.severity,
+        publishedAt: advisory.publishedAt,
+        publishedLabel: formatDate(advisory.publishedAt),
+        projectIds: advisory.projectIds,
+        categories,
+        search,
+        patched: advisory.affected.some((row) => Boolean(row.fixedVersion)),
+        fixedLabel: fixedLabel(advisory),
+        cveOrId: advisory.cveId ?? advisory.id,
+        projects: projects.map((project) => ({ id: project.id, name: project.name })),
+      };
+    }),
+  };
+  return `${JSON.stringify(payload)}\n`;
+}
+
 export function renderSitemap(paths: string[]): string {
   const body = paths
     .map((path) => `  <url><loc>${SITE_ORIGIN}${path === "/" ? "/" : path}</loc></url>`)
@@ -406,6 +482,12 @@ export function renderHeaders(): string {
   Access-Control-Allow-Origin: *
 
 /rss.xml
+  Access-Control-Allow-Origin: *
+
+/projects/*/rss.xml
+  Access-Control-Allow-Origin: *
+
+/feed-index.json
   Access-Control-Allow-Origin: *
 
 /atom.xml
@@ -448,7 +530,8 @@ function renderCard(advisory: Advisory, watchlist: Watchlist): string {
   ]
     .join(" ")
     .toLowerCase();
-  return `<li class="item" data-advisory data-severity="${escapeHtml(advisory.severity)}" data-projects="${escapeHtml(advisory.projectIds.join(" "))}" data-categories="${escapeHtml(categories.join(" "))}" data-search="${escapeHtml(search)}">
+  const patched = advisory.affected.some((row) => Boolean(row.fixedVersion)) ? "yes" : "no";
+  return `<li class="item" data-advisory data-severity="${escapeHtml(advisory.severity)}" data-projects="${escapeHtml(advisory.projectIds.join(" "))}" data-categories="${escapeHtml(categories.join(" "))}" data-published="${escapeHtml(advisory.publishedAt)}" data-patched="${patched}" data-search="${escapeHtml(search)}">
     <div class="item-top">
       <a class="pill sev-${advisory.severity}" href="/advisories/${escapeHtml(advisory.id)}/">${escapeHtml(labelSeverity(advisory.severity))}</a>
       <time class="when" datetime="${escapeHtml(advisory.publishedAt)}">${escapeHtml(formatDate(advisory.publishedAt))}</time>
@@ -462,7 +545,7 @@ function renderCard(advisory: Advisory, watchlist: Watchlist): string {
   </li>`;
 }
 
-function filters(watchlist: Watchlist): string {
+function filters(watchlist: Watchlist, options: { action: string; compact?: boolean } = { action: "/" }): string {
   const severities = ["all", "critical", "high", "medium", "low", "unknown"] as const;
   const buttons = severities
     .map((severity) => {
@@ -485,12 +568,31 @@ function filters(watchlist: Watchlist): string {
       }),
     )
     .join("");
-  return `<form class="filters" data-filters action="/" method="get">
-    <div class="filter-row">
+  const homeFields = options.compact
+    ? ""
+    : `<label class="field"><span>Category</span><select name="category" data-category>${categories}</select></label>
+      <label class="field"><span>Project</span><select name="project" data-project>${projects}</select></label>`;
+  const windowFields = options.compact
+    ? ""
+    : `<div class="filter-row">
+      <label class="field"><span>Time window</span><select name="window" data-window>
+        <option value="all">All</option>
+        <option value="week">This week</option>
+        <option value="30">30 days</option>
+        <option value="90">90 days</option>
+      </select></label>
+      <label class="field"><span>Patch status</span><select name="patch" data-patch>
+        <option value="all">All</option>
+        <option value="patched">Patched</option>
+        <option value="unpatched">No fixed version yet</option>
+      </select></label>
+    </div>`;
+  return `<form class="filters" data-filters action="${escapeHtml(options.action)}" method="get">
+    <div class="filter-row${options.compact ? " filter-row-compact" : ""}">
       <label class="field"><span>Search</span><input type="search" name="q" data-search placeholder="Title, CVE, package" autocomplete="off"></label>
-      <label class="field"><span>Category</span><select name="category" data-category>${categories}</select></label>
-      <label class="field"><span>Project</span><select name="project" data-project>${projects}</select></label>
+      ${homeFields}
     </div>
+    ${windowFields}
     <div>
       <div class="seg-label" id="severity-label">Severity</div>
       <div class="seg" role="group" aria-labelledby="severity-label">${buttons}</div>
@@ -630,11 +732,6 @@ function fixedLabel(advisory: Advisory): string {
   if (versions.length === 1) return `Fixed in ${versions[0]}`;
   if (versions.length === 2) return `Fixed in ${versions[0]} and ${versions[1]}`;
   return `Fixed in ${versions[0]} and ${versions.length - 1} other releases`;
-}
-
-function labelSeverity(severity: string): string {
-  if (severity === "unknown") return "Unknown";
-  return severity.slice(0, 1).toUpperCase() + severity.slice(1);
 }
 
 function metaText(value: string): string {

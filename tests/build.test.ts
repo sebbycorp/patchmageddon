@@ -77,6 +77,8 @@ describe("static build", () => {
     expect(advisory).toContain("callout");
     expect(advisory).toContain("What to do");
     expect(advisory).toContain("0.11.1");
+    expect(advisory).toContain("vLLM · High ·");
+    expect(advisory).toContain('property="og:title"');
     expect(advisory).toContain("&lt;b&gt;html&lt;/b&gt;");
     const rss = readFileSync(join(outDir, "rss.xml"), "utf8");
     expect(rss).toContain("<item>");

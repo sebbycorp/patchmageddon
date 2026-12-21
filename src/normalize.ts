@@ -1,3 +1,4 @@
+import { isListedAdvisory } from "./listed.js";
 import type {
   Advisory,
   AffectedPackage,
@@ -139,6 +140,7 @@ export function assembleDataset(
   for (const group of groups) {
     const advisory = mergeGroup(group, watchlist, projectsByPackage);
     if (!advisory) continue;
+    if (!isListedAdvisory(advisory)) continue;
     if (!inWindow(advisory.publishedAt, now, lookbackDays)) continue;
     advisories.push(advisory);
   }
