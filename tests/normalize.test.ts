@@ -183,7 +183,7 @@ describe("repository advisories", () => {
       {
         ecosystem: "GitHub",
         packageName: "Agentgateway",
-        vulnerableRange: "<v1.8.0",
+        vulnerableRange: "< v1.8.0",
         fixedVersion: "v1.8.0",
         source: "github",
       },
@@ -194,13 +194,13 @@ describe("repository advisories", () => {
       {
         projectId: "agentgateway",
         ecosystem: "GitHub",
-        packageName: "Agentgateway",
-        vulnerableRange: "<v1.8.0",
+        packageName: "agentgateway/agentgateway",
+        vulnerableRange: "< v1.8.0",
         fixedVersion: "v1.8.0",
       },
     ]);
-    expect(advisory.whatToDo).toContain("Agentgateway (GitHub) to v1.8.0 or later.");
-    expect(advisory.whatToDo).toContain("Affected versions: <v1.8.0.");
+    expect(advisory.whatToDo).toContain("agentgateway/agentgateway (GitHub) to v1.8.0 or later.");
+    expect(advisory.whatToDo).toContain("Affected versions: < v1.8.0.");
     expect(advisory.whatToDo).not.toContain("No patched version is listed yet.");
   });
 
@@ -209,7 +209,8 @@ describe("repository advisories", () => {
     expect(parsed?.affected[0]?.fixedVersion).toBeNull();
     const dataset = assembleDataset([parsed as RawAdvisory], agentgateway, new Date("2026-12-15T00:00:00Z"), 90);
     expect(dataset.advisories[0]?.affected[0]).toMatchObject({
-      vulnerableRange: "<v1.8.0",
+      packageName: "agentgateway/agentgateway",
+      vulnerableRange: "< v1.8.0",
       fixedVersion: "v1.8.0",
     });
   });

@@ -167,11 +167,17 @@ function parseVulnerability(vuln: GithubVulnerability): RawPackage[] {
     {
       ecosystem,
       packageName: name,
-      vulnerableRange: vuln.vulnerable_version_range?.trim() || null,
+      vulnerableRange: spaceComparators(vuln.vulnerable_version_range?.trim() || null),
       fixedVersion: fixedVersionFromGithub(vuln),
       source: "github",
     },
   ];
+}
+
+// Repository advisories write "<v1.8.0". The rest of the feed uses "< 1.8.0".
+function spaceComparators(value: string | null): string | null {
+  if (!value) return null;
+  return value.replace(/(<=|>=|<|>)(?=\S)/g, "$1 ");
 }
 
 function fixedVersionFromGithub(vuln: GithubVulnerability): string | null {

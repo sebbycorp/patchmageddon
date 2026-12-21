@@ -307,6 +307,20 @@ function chooseCvss(group: RawAdvisory[]): { score: number | null; vector: strin
   return { score: null, vector };
 }
 
+// A repository advisory with a blank ecosystem names the product ("Agentgateway"),
+// not a package. The release you upgrade is the GitHub repo.
+function repoPackageName(
+  pkg: { ecosystem: string; packageName: string },
+  projectId: string,
+  watchlist: Watchlist,
+  matchedPackage: boolean,
+): { ecosystem: string; packageName: string } {
+  if (matchedPackage || pkg.ecosystem !== "GitHub") return pkg;
+  const project = watchlist.projects.find((item) => item.id === projectId);
+  if (!project?.repo) return pkg;
+  return { ecosystem: "GitHub", packageName: project.repo };
+}
+
 function assignAffected(
   group: RawAdvisory[],
   watchlist: Watchlist,
@@ -320,10 +334,11 @@ function assignAffected(
       const matches = projectsByPackage.get(packageKey(pkg.ecosystem, pkg.packageName)) ?? [];
       const targets = matches.length > 0 ? matches : hints;
       for (const projectId of targets) {
+        const named = repoPackageName(pkg, projectId, watchlist, matches.length > 0);
         rows.push({
           projectId,
-          ecosystem: canonicalDisplayEcosystem(pkg.ecosystem),
-          packageName: pkg.packageName,
+          ecosystem: canonicalDisplayEcosystem(named.ecosystem),
+          packageName: named.packageName,
           vulnerableRange: pkg.vulnerableRange,
           fixedVersion: inferFixedVersion(pkg.vulnerableRange, pkg.fixedVersion),
           source: matches.length > 0 ? pkg.source : raw.source,
