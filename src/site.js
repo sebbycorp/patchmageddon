@@ -173,7 +173,14 @@
     if (resetPage && pageSize) visibleLimit = pageSize;
     var matched = records.filter(matches);
     var visible = matched.slice(0, visibleLimit);
-    if (feed) feed.innerHTML = visible.map(function (record) { return record.html; }).join("");
+    if (feed) {
+      feed.innerHTML = visible.map(function (record) { return record.html; }).join("");
+      if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        Array.prototype.forEach.call(feed.children, function (item) {
+          item.classList.add("is-fresh");
+        });
+      }
+    }
     if (shown) {
       var total = records.length;
       shown.textContent =
@@ -258,6 +265,8 @@
     }
   }
 
+  initSwarm();
+
   if (indexUrl) {
     fetch(indexUrl)
       .then(function (response) { return response.json(); })
@@ -282,5 +291,191 @@
       });
   } else {
     start();
+  }
+
+  function initSwarm() {
+    var canvas = document.getElementById("swarm");
+    var dataNode = document.getElementById("swarm-data");
+    var tip = document.querySelector("[data-swarm-tip]");
+    if (!canvas || !dataNode || !canvas.getContext) return;
+    var payload;
+    try {
+      payload = JSON.parse(dataNode.textContent || "{}");
+    } catch (error) {
+      return;
+    }
+    var nodes = (payload.nodes || []).filter(function (node) { return node && node.id; });
+    if (!nodes.length) return;
+    var ctx = canvas.getContext("2d");
+    var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var hover = -1;
+    var points = [];
+    var startAt = performance.now();
+
+    function colors() {
+      var styles = getComputedStyle(root);
+      return {
+        cyan: styles.getPropertyValue("--cyan").trim() || "#5ee7ff",
+        ice: styles.getPropertyValue("--ice").trim() || "#9ad8ff",
+        amber: styles.getPropertyValue("--amber").trim() || "#f5c16c",
+        teal: styles.getPropertyValue("--teal").trim() || "#5eead4",
+        peri: styles.getPropertyValue("--peri").trim() || "#a5b4fc",
+        text: styles.getPropertyValue("--text-secondary").trim() || "#a9c0d6",
+      };
+    }
+
+    function severityColor(severity, palette) {
+      if (severity === "critical" || severity === "high") return palette.amber;
+      if (severity === "medium") return palette.ice;
+      if (severity === "low") return palette.teal;
+      return palette.peri;
+    }
+
+    function resize() {
+      var rect = canvas.getBoundingClientRect();
+      var ratio = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.max(1, Math.floor(rect.width * ratio));
+      canvas.height = Math.max(1, Math.floor(rect.height * ratio));
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    }
+
+    function layout(time) {
+      var rect = canvas.getBoundingClientRect();
+      var cx = rect.width / 2;
+      var cy = rect.height / 2;
+      var spin = reduce ? 0 : time * 0.00012;
+      points = nodes.map(function (node, index) {
+        var ring = 0.28 + (index % 5) * 0.11;
+        var angle = spin + (index / nodes.length) * Math.PI * 2 + (index % 2) * 0.18;
+        var radius = Math.min(rect.width, rect.height) * ring;
+        var wobble = reduce ? 0 : Math.sin(time * 0.001 + index) * 4;
+        return {
+          node: node,
+          x: cx + Math.cos(angle) * (radius + wobble),
+          y: cy + Math.sin(angle * 1.08) * (radius * 0.72 + wobble),
+          r: node.count > 0 ? 4.2 + Math.min(5, node.count / 8) : 2.6,
+        };
+      });
+      return { cx: cx, cy: cy, w: rect.width, h: rect.height };
+    }
+
+    function draw(time) {
+      var palette = colors();
+      var box = layout(time - startAt);
+      ctx.clearRect(0, 0, box.w, box.h);
+      var glow = ctx.createRadialGradient(box.cx, box.cy, 4, box.cx, box.cy, Math.min(box.w, box.h) * 0.28);
+      glow.addColorStop(0, "rgba(232, 248, 255, 0.55)");
+      glow.addColorStop(0.18, "rgba(94, 231, 255, 0.28)");
+      glow.addColorStop(1, "rgba(94, 231, 255, 0)");
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(box.cx, box.cy, Math.min(box.w, box.h) * 0.28, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.save();
+      ctx.translate(box.cx, box.cy);
+      for (var arm = 0; arm < 28; arm += 1) {
+        ctx.beginPath();
+        ctx.strokeStyle = palette.cyan;
+        ctx.globalAlpha = 0.1 + (arm % 4) * 0.035;
+        ctx.lineWidth = arm % 5 === 0 ? 1.4 : 1;
+        for (var t = 0; t < 56; t += 1) {
+          var a = (reduce ? 0 : time * 0.00028) + arm * 0.224 + t * 0.11;
+          var rad = 6 + t * 2.7;
+          var x = Math.cos(a) * rad;
+          var y = Math.sin(a) * rad * 0.62;
+          if (t === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      }
+      ctx.restore();
+      ctx.globalAlpha = 1;
+      points.forEach(function (point, index) {
+        ctx.beginPath();
+        ctx.moveTo(box.cx, box.cy);
+        ctx.quadraticCurveTo((box.cx + point.x) / 2 + 12, (box.cy + point.y) / 2 - 10, point.x, point.y);
+        ctx.strokeStyle = severityColor(point.node.severity, palette);
+        ctx.globalAlpha = point.node.count > 0 ? 0.28 : 0.1;
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.fillStyle = severityColor(point.node.severity, palette);
+        ctx.globalAlpha = point.node.count > 0 ? 0.95 : 0.35;
+        ctx.arc(point.x, point.y, hover === index ? point.r + 1.6 : point.r, 0, Math.PI * 2);
+        ctx.fill();
+        if (point.node.count > 0) {
+          ctx.beginPath();
+          ctx.strokeStyle = palette.cyan;
+          ctx.globalAlpha = 0.35;
+          ctx.arc(point.x, point.y, point.r + 4, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        if (point.node.count > 0 && index < 6) {
+          ctx.globalAlpha = 0.9;
+          ctx.fillStyle = palette.text;
+          ctx.font = "11px Plus Jakarta Sans, sans-serif";
+          var label = point.node.name;
+          var labelW = ctx.measureText(label).width;
+          var labelX = point.x > box.w * 0.5 ? point.x - point.r - 6 - labelW : point.x + point.r + 6;
+          if (labelX + labelW > box.w - 10) labelX = Math.max(8, box.w - 10 - labelW);
+          if (labelX < 8) labelX = 8;
+          var labelY = Math.min(box.h - 8, Math.max(14, point.y + 3));
+          ctx.fillText(label, labelX, labelY);
+        }
+      });
+      ctx.globalAlpha = 1;
+      if (!reduce) requestAnimationFrame(draw);
+    }
+
+    function hit(event) {
+      var rect = canvas.getBoundingClientRect();
+      var x = event.clientX - rect.left;
+      var y = event.clientY - rect.top;
+      var found = -1;
+      points.forEach(function (point, index) {
+        var dx = point.x - x;
+        var dy = point.y - y;
+        if (dx * dx + dy * dy <= (point.r + 8) * (point.r + 8)) found = index;
+      });
+      return found;
+    }
+
+    function showTip(index, event) {
+      if (!tip) return;
+      if (index < 0) {
+        tip.hidden = true;
+        return;
+      }
+      var node = points[index].node;
+      tip.hidden = false;
+      tip.textContent = node.name + " · " + node.count + (node.count === 1 ? " advisory" : " advisories") + (node.count ? " · " + node.severity : "");
+    }
+
+    canvas.addEventListener("mousemove", function (event) {
+      hover = hit(event);
+      canvas.classList.toggle("is-hot", hover >= 0);
+      showTip(hover, event);
+      if (reduce) draw(performance.now());
+    });
+    canvas.addEventListener("mouseleave", function () {
+      hover = -1;
+      if (tip) tip.hidden = true;
+      if (reduce) draw(performance.now());
+    });
+    canvas.addEventListener("click", function (event) {
+      var index = hit(event);
+      if (index < 0) return;
+      var node = points[index].node;
+      if (project) project.value = node.id;
+      apply(true);
+      scrollToFeed();
+    });
+
+    resize();
+    draw(performance.now());
+    window.addEventListener("resize", function () {
+      resize();
+      if (reduce) draw(performance.now());
+    });
   }
 })();

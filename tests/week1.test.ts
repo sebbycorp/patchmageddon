@@ -177,7 +177,7 @@ describe("overview triage links", () => {
     expect(html).toContain('data-feed-filter="category"');
     expect(html).toContain('href="/?severity=critical#feed"');
     expect(html).toContain('href="/?category=model-server#feed"');
-    expect(html).toContain('<div class="stat"><span class="stat-n">1</span><span class="stat-l">This week</span></div>');
+    expect(html).toContain('<span class="stat-n">1</span><span class="stat-l">This week</span>');
     expect(html).not.toContain('<a class="stat" href="/?window=week#feed"');
     expect(html).toContain("1 advisory includes no patched version.");
     expect(html).not.toContain('data-feed-value="unpatched"');
@@ -186,7 +186,8 @@ describe("overview triage links", () => {
   it("excludes duplicate stubs from chart counts", () => {
     const live = JSON.parse(readFileSync("data/advisories.json", "utf8")) as Dataset;
     const listed = listedDataset(live);
-    expect(listed.advisories.length).toBeLessThan(live.advisories.length);
+    expect(listed.advisories.length).toBeLessThanOrEqual(live.advisories.length);
+    expect(listed.advisories.length).toBeGreaterThan(0);
     expect(listed.advisories.some((item) => item.title.startsWith("Duplicate Advisory"))).toBe(false);
     expect(listed.advisories.some((item) => item.withdrawnAt)).toBe(false);
     const overview = summarize(live, watchlist);

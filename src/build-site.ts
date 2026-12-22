@@ -4,7 +4,7 @@ import { pathToFileURL } from "node:url";
 import { createHash } from "node:crypto";
 import type { Dataset, Watchlist } from "./types.js";
 import { listedDataset } from "./listed.js";
-import { renderAdvisoryOgPng } from "./og-image.js";
+import { renderAdvisoryOgPng, renderHomeOgPng } from "./og-image.js";
 import { advisoryOgPath } from "./share.js";
 import { loadWatchlist } from "./watchlist.js";
 import {
@@ -42,7 +42,9 @@ export function buildSite(options: {
   writeFile(join(options.outDir, "assets", jsName), options.js);
   cpSync(options.fontsDir, join(options.outDir, "fonts"), { recursive: true });
   cpSync(options.favicon, join(options.outDir, "favicon.svg"));
-  cpSync(options.ogImage, join(options.outDir, "og.png"));
+  const homeOg = renderHomeOgPng();
+  if (homeOg) writeBinary(join(options.outDir, "og.png"), homeOg);
+  else cpSync(options.ogImage, join(options.outDir, "og.png"));
   const assets = { css: `/assets/${cssName}`, js: `/assets/${jsName}` };
 
   const generatedOg = new Set<string>();
