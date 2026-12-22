@@ -32,7 +32,7 @@ The site is static. There is no Worker API, D1 database, cron trigger, or Worker
 
 ## Brand Commitments
 
-The name is patchmageddon. Personality stays in the name, the logo mark, and one line of copy. The interface is a clean modern tool in the vein of Linear and Vercel: whitespace, Inter, a restrained palette, severity colors as the only strong accents, subtle borders, soft shadows, and a light/dark toggle. Dark is the default. Voice is plain and direct: no em dashes, no contrastive "not X but Y" framing, no inflated marketing words.
+The name is patchmageddon. Personality stays in the name, the logo mark, and one line of copy. Sebastian asked for a dark midnight visual language matching the Cove Swarm reference: obsidian ground, ice-blue glow, emerald live status, amber for critical and high, Plus Jakarta Sans, thin-stroke geometric icons, a luminous orbital swarm, and an activity rail. A light theme remains available. Voice is plain and direct: no em dashes, no contrastive "not X but Y" framing, no inflated marketing words.
 
 ## Evidence on Hand
 

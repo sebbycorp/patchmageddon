@@ -1,9 +1,11 @@
 import { createHash } from "node:crypto";
 import { escapeHtml, formatDate } from "./format.js";
+import { categoryIcon, icon } from "./icons.js";
 import { listedDataset } from "./listed.js";
 import { oneLine } from "./normalize.js";
 import { renderOverview, renderSeverityMeter, severityPhrase, tallySeverities } from "./overview.js";
 import { advisoryOgPath, advisoryShareTitle, labelSeverity } from "./share.js";
+import { renderActivityRail, renderHero } from "./swarm.js";
 import type { Advisory, Dataset, Watchlist, WatchProject } from "./types.js";
 
 export const SITE_ORIGIN = "https://patchmageddon.ai";
@@ -41,6 +43,7 @@ type Page = {
   ogImage?: string;
   rssHref?: string;
   rssTitle?: string;
+  rail?: string;
 };
 
 export function renderPage(page: Page, assets: { css: string; js: string }): string {
@@ -94,10 +97,9 @@ export function renderHome(dataset: Dataset, watchlist: Watchlist, assets: { css
   const description = "Security advisories for the AI agent stack: MCP, agent frameworks, gateways, model servers, Kubernetes, and Envoy.";
   const visible = dataset.advisories.slice(0, HOME_PAGE_SIZE);
   const body = `
-    <h1>Advisories</h1>
-    <p class="lede">What to patch in the agent stack.</p>
-    <p class="status">Since ${escapeHtml(formatDate(dataset.windowStart))}. Updated ${escapeHtml(formatDate(dataset.generatedAt))}. <a href="/rss.xml">RSS</a>, <a href="/advisories.json">JSON</a>.</p>
-    ${renderOverview(dataset, watchlist)}
+    <div class="home-stage">
+    ${renderHero(dataset, watchlist)}
+    ${renderActivityRail(dataset, watchlist)}
     <section class="feed-section" aria-labelledby="feed-heading" data-generated-at="${escapeHtml(dataset.generatedAt)}" data-page-size="${HOME_PAGE_SIZE}" data-feed-index="/feed-index.json">
       <h2 class="feed-heading" id="feed-heading">Latest advisories</h2>
       <noscript class="noscript">Search and filters need JavaScript. The list below is the newest ${Math.min(HOME_PAGE_SIZE, dataset.advisories.length)} advisories. The full feed is in <a href="/rss.xml">RSS</a> and <a href="/advisories.json">JSON</a>.</noscript>
@@ -113,6 +115,8 @@ export function renderHome(dataset: Dataset, watchlist: Watchlist, assets: { css
           : `<p class="more-row"><button class="text-button" type="button" data-show-more hidden>Show more</button></p>`
       }
     </section>
+    ${renderOverview(dataset, watchlist)}
+    </div>
   `;
   return renderPage(
     { title: "Advisories · patchmageddon", description, path: "/", nav: "feed", body },
@@ -265,7 +269,7 @@ export function renderProjects(dataset: Dataset, watchlist: Watchlist, assets: {
           return `<li><a class="row" href="/projects/${escapeHtml(project.id)}/"><span class="row-main"><strong>${escapeHtml(project.name)}</strong><span class="row-summary">${escapeHtml(project.summary)}</span></span><span class="row-aside">${meter}<span class="count">${count} ${count === 1 ? "advisory" : "advisories"}</span></span></a></li>`;
         })
         .join("");
-      return `<section class="group"><h2>${escapeHtml(category.name)}</h2><p class="lede">${escapeHtml(category.description)}</p><ul class="project-list">${rows}</ul></section>`;
+      return `<section class="group"><h2>${categoryIcon(category.id)} ${escapeHtml(category.name)}</h2><p class="lede">${escapeHtml(category.description)}</p><ul class="project-list">${rows}</ul></section>`;
     })
     .join("");
   return renderPage(
@@ -570,18 +574,18 @@ function filters(watchlist: Watchlist, options: { action: string; compact?: bool
     .join("");
   const homeFields = options.compact
     ? ""
-    : `<label class="field"><span>Category</span><select name="category" data-category>${categories}</select></label>
-      <label class="field"><span>Project</span><select name="project" data-project>${projects}</select></label>`;
+    : `      <label class="field"><span>${icon("filter", "icon icon-ice")} Category</span><select name="category" data-category>${categories}</select></label>
+      <label class="field"><span>${icon("layers", "icon icon-teal")} Project</span><select name="project" data-project>${projects}</select></label>`;
   const windowFields = options.compact
     ? ""
     : `<div class="filter-row">
-      <label class="field"><span>Time window</span><select name="window" data-window>
+      <label class="field"><span>${icon("clock", "icon icon-peri")} Time window</span><select name="window" data-window>
         <option value="all">All</option>
         <option value="week">This week</option>
         <option value="30">30 days</option>
         <option value="90">90 days</option>
       </select></label>
-      <label class="field"><span>Patch status</span><select name="patch" data-patch>
+      <label class="field"><span>${icon("patch", "icon icon-teal")} Patch status</span><select name="patch" data-patch>
         <option value="all">All</option>
         <option value="patched">Patched</option>
         <option value="unpatched">No fixed version yet</option>
@@ -589,12 +593,12 @@ function filters(watchlist: Watchlist, options: { action: string; compact?: bool
     </div>`;
   return `<form class="filters" data-filters action="${escapeHtml(options.action)}" method="get">
     <div class="filter-row${options.compact ? " filter-row-compact" : ""}">
-      <label class="field"><span>Search</span><input type="search" name="q" data-search placeholder="Title, CVE, package" autocomplete="off"></label>
+      <label class="field"><span>${icon("search", "icon icon-cyan")} Search</span><input type="search" name="q" data-search placeholder="Title, CVE, package" autocomplete="off"></label>
       ${homeFields}
     </div>
     ${windowFields}
     <div>
-      <div class="seg-label" id="severity-label">Severity</div>
+      <div class="seg-label" id="severity-label">${icon("alert", "icon icon-amber")} Severity</div>
       <div class="seg" role="group" aria-labelledby="severity-label">${buttons}</div>
     </div>
     <div><button class="text-button" type="button" data-clear>Clear filters</button></div>
@@ -606,14 +610,14 @@ function header(nav: Nav): string {
     `<a href="${href}"${nav === id ? ' aria-current="page"' : ""}>${label}</a>`;
   return `<header class="header">
     <div class="wrap header-inner">
-      <a class="brand" href="/"><span class="mark" aria-hidden="true">P</span>patchmageddon</a>
+      <a class="brand" href="/"><span class="mark" aria-hidden="true">${icon("mark", "icon icon-mark")}</span>patchmageddon</a>
       <nav class="nav" aria-label="Primary">
         ${link("/", "feed", "Feed")}
         ${link("/projects/", "projects", "Projects")}
         ${link("/about/", "about", "About")}
         <button type="button" class="icon-button" data-theme-toggle aria-label="Use light theme">
-          <svg class="icon-sun" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1.5v1.5M8 13v1.5M1.5 8H3M13 8h1.5M3.2 3.2l1.1 1.1M11.7 11.7l1.1 1.1M3.2 12.8l1.1-1.1M11.7 4.3l1.1-1.1" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
-          <svg class="icon-moon" viewBox="0 0 16 16" aria-hidden="true"><path d="M9.2 1.6a5.8 5.8 0 1 0 5.2 8.6A4.7 4.7 0 0 1 9.2 1.6Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+          ${icon("sun", "icon icon-sun")}
+          ${icon("moon", "icon icon-moon")}
         </button>
       </nav>
     </div>

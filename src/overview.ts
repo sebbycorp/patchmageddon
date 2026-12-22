@@ -1,4 +1,5 @@
 import { escapeHtml, formatDate } from "./format.js";
+import { icon } from "./icons.js";
 import { listedDataset } from "./listed.js";
 import { SEVERITIES, type Advisory, type Dataset, type Severity, type Watchlist } from "./types.js";
 
@@ -173,10 +174,10 @@ export function renderOverview(dataset: Dataset, watchlist: Watchlist): string {
   return `<section class="overview" aria-labelledby="overview-heading">
     <h2 class="overview-heading" id="overview-heading">Last ${overview.lookbackDays} days</h2>
     <div class="stats">
-      <a class="stat" href="#feed"><span class="stat-n">${overview.total}</span><span class="stat-l">Advisories</span></a>
-      <a class="stat" href="/?severity=critical#feed" data-feed-filter="severity" data-feed-value="critical"><span class="stat-n sev-critical">${overview.severities.critical}</span><span class="stat-l">Critical</span></a>
-      <a class="stat" href="/?severity=high#feed" data-feed-filter="severity" data-feed-value="high"><span class="stat-n sev-high">${overview.severities.high}</span><span class="stat-l">High</span></a>
-      <div class="stat"><span class="stat-n">${overview.thisWeek}</span><span class="stat-l">This week</span></div>
+      <a class="stat" href="#feed"><span class="stat-ico">${icon("radar", "icon icon-cyan")}</span><span class="stat-n">${overview.total}</span><span class="stat-l">Advisories</span></a>
+      <a class="stat" href="/?severity=critical#feed" data-feed-filter="severity" data-feed-value="critical"><span class="stat-ico">${icon("alert", "icon icon-amber")}</span><span class="stat-n sev-critical">${overview.severities.critical}</span><span class="stat-l">Critical</span></a>
+      <a class="stat" href="/?severity=high#feed" data-feed-filter="severity" data-feed-value="high"><span class="stat-ico">${icon("alert", "icon icon-amber")}</span><span class="stat-n sev-high">${overview.severities.high}</span><span class="stat-l">High</span></a>
+      <div class="stat"><span class="stat-ico">${icon("clock", "icon icon-ice")}</span><span class="stat-n">${overview.thisWeek}</span><span class="stat-l">This week</span></div>
     </div>
     <p class="overview-note">This week counts the 7 days before ${escapeHtml(formatDate(overview.generatedAt))}.</p>
     ${renderTimeChart(overview, present)}
