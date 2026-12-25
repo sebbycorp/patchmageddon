@@ -1,8 +1,113 @@
 {
-  "generatedAt": "2026-12-24T11:21:53.775Z",
+  "generatedAt": "2026-12-25T11:21:49.876Z",
   "lookbackDays": 90,
-  "windowStart": "2026-09-25T11:21:53.775Z",
+  "windowStart": "2026-09-26T11:21:49.876Z",
   "advisories": [
+    {
+      "id": "GHSA-q476-x8pg-j728",
+      "ghsaId": "GHSA-q476-x8pg-j728",
+      "cveId": null,
+      "aliases": [],
+      "title": "Non-Harmony Responses path renders MCP transport credentials into the model-visible prompt — server-side credential disclosure",
+      "summary": "Non-Harmony Responses path renders MCP transport credentials into the model-visible prompt — server-side credential disclosure",
+      "details": "## Severity\n\n- **Severity:** High\n- **CVSS v3.1:** `CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:L/A:N` (7.1)\n- **CWE:** CWE-522 (Insufficiently Protected Credentials), CWE-200 (Exposure of Sensitive Information to an Unauthorized Actor)\n\n## Affected\n\n- **Package** `vllm` on PyPI\n- **Affected versions** `>= 0.11.1, < 0.27.0`\n- **First patched version** `0.27.0`\n\n## Summary\n\nOn the **non-Harmony** Responses path (`POST /v1/responses`), vLLM included the entire MCP tool object in the tools passed to the chat template. This could expose transport credentials from `headers` or `authorization` to the model. The Harmony path filters the tool preamble separately and is unaffected.\n\nMCP credentials are supplied by the application to authenticate outbound requests to a tool server. They should remain confined to that transport.\n\n## Affected code\n\nThe affected code was reviewed at commit [`752a3a504485`](https://github.com/vllm-project/vllm/tree/752a3a504485790a2e8491cacbb35c137339ad34) (v0.25.1).\n\n- The `POST /v1/responses` handler is defined in [`vllm/entrypoints/openai/responses/api_router.py#L48-L61`](https://github.com/vllm-project/vllm/blob/752a3a504485790a2e8491cacbb35c137339ad34/vllm/entrypoints/openai/responses/api_router.py#L48-L61).\n- [`vllm/entrypoints/openai/responses/serving.py#L608-L628`](https://github.com/vllm-project/vllm/blob/752a3a504485790a2e8491cacbb35c137339ad34/vllm/entrypoints/openai/responses/serving.py#L608-L628) — `_make_request()` converts request tools into `tool_dicts` via `construct_tool_dicts(request.tools, ...)` (L613) and forwards them to the chat renderer.\n- [`vllm/entrypoints/openai/responses/utils.py#L379-L388`](https://github.com/vllm-project/vllm/blob/752a3a504485790a2e8491cacbb35c137339ad34/vllm/entrypoints/openai/responses/utils.py#L379-L388) — `construct_tool_dicts()` calls `iter_response_function_tool_dicts()`.\n- [`vllm/tool_parsers/utils.py#L203-L219`](https://github.com/vllm-project/vllm/blob/752a3a504485790a2e8491cacbb35c137339ad34/vllm/tool_parsers/utils.py#L203-L219) serializes tool objects without excluding MCP transport fields.\n- [`vllm/renderers/hf.py#L707-L758`](https://github.com/vllm-project/vllm/blob/752a3a504485790a2e8491cacbb35c137339ad34/vllm/renderers/hf.py#L707-L758) (`safe_apply_chat_template()` → `tokenizer.apply_chat_template(...)`) passes the tool descriptions to the chat template.\n- [`vllm/entrypoints/openai/responses/serving.py#L741`](https://github.com/vllm-project/vllm/blob/752a3a504485790a2e8491cacbb35c137339ad34/vllm/entrypoints/openai/responses/serving.py#L741) — the Harmony path (`_make_request_with_harmony`) builds a **filtered** preamble, which is why the leak is scoped to non-Harmony.\n- [`vllm/entrypoints/mcp/tool_server.py#L178-L190`](https://github.com/vllm-project/vllm/blob/752a3a504485790a2e8491cacbb35c137339ad34/vllm/entrypoints/mcp/tool_server.py#L178-L190) — MCP `headers` carry outbound transport credentials.\n\n## Impact\n\nOn deployments where the application supplies server-side MCP credentials, the model could disclose them in generated text or tool-call arguments. This could grant unintended access to the MCP backend. The exposure does not require debug response messages to be enabled.\n\n## Fix\n\nUpgrade to vLLM `0.27.0` or later. The non-Harmony renderer now passes only function tools and functions from namespaces to the chat template. Applications that cannot upgrade should avoid supplying MCP credentials through this path.\n\n## Credit\n\n**Reported by** Patch the Planet (Trail of Bits + OpenAI collaboration)\n\nThis vulnerability was discovered using GPT-5.5-Cyber as part of the Patch the Planet security initiative.\n\nA fix for this was introduced in https://github.com/vllm-project/vllm/pull/50334.",
+      "severity": "high",
+      "cvssScore": 7.1,
+      "cvssVector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:L/A:N",
+      "publishedAt": "2026-12-24T14:32:24Z",
+      "updatedAt": "2026-12-24T14:32:24Z",
+      "withdrawnAt": null,
+      "whatToDo": "Upgrade to a patched release:\n- vllm (PyPI) to 0.27.0 or later. Affected versions: > = 0.11.1, < 0.27.0.",
+      "affected": [
+        {
+          "projectId": "vllm",
+          "ecosystem": "PyPI",
+          "packageName": "vllm",
+          "vulnerableRange": "> = 0.11.1, < 0.27.0",
+          "fixedVersion": "0.27.0"
+        }
+      ],
+      "references": [
+        "https://github.com/vllm-project/vllm/security/advisories/GHSA-q476-x8pg-j728"
+      ],
+      "sources": [
+        "github"
+      ],
+      "advisoryType": null,
+      "projectIds": [
+        "vllm"
+      ]
+    },
+    {
+      "id": "GHSA-4jj7-2w2g-6q68",
+      "ghsaId": "GHSA-4jj7-2w2g-6q68",
+      "cveId": null,
+      "aliases": [],
+      "title": "Request-controlled no-repeat n-gram parameters in the DeepSeek-OCR logits processor cause superlinear decode-CPU denial of service",
+      "summary": "Request-controlled no-repeat n-gram parameters in the DeepSeek-OCR logits processor cause superlinear decode-CPU denial of service",
+      "details": "## Severity\n\n- **Severity:** Moderate\n- **CVSS v3.1:** `CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H` (6.5)\n- **CWE:** CWE-400 (Uncontrolled Resource Consumption), CWE-407 (Inefficient Algorithmic Complexity)\n\n## Affected\n\n- **Package** `vllm` on PyPI\n- **Affected versions** `>= 0.11.1, < 0.34.0`\n- **First patched version** `0.34.0`\n\n## Summary\n\nOn deployments that enable the DeepSeek-OCR no-repeat n-gram logits processor (`vllm.model_executor.models.deepseek_ocr:NGramPerReqLogitsProcessor`), the OpenAI-compatible generation endpoints accepted request-controlled n-gram and window sizes. The processor used these parameters during decoding without enforcing an upper bound.\n\nThis is a remotely reachable, request-controlled decode-CPU exhaustion on the standard inference endpoints of an affected deployment. The extra work grows rapidly with output length even though the model and prompt are unchanged.\n\n## Affected code\n\nThe affected code was reviewed at commit [`752a3a504485`](https://github.com/vllm-project/vllm/tree/752a3a504485790a2e8491cacbb35c137339ad34) (v0.25.1).\n\n- The request models in [`vllm/entrypoints/openai/completion/protocol.py#L189`](https://github.com/vllm-project/vllm/blob/752a3a504485790a2e8491cacbb35c137339ad34/vllm/entrypoints/openai/completion/protocol.py#L189) and [`vllm/entrypoints/openai/completion/protocol.py#L342-L372`](https://github.com/vllm-project/vllm/blob/752a3a504485790a2e8491cacbb35c137339ad34/vllm/entrypoints/openai/completion/protocol.py#L342-L372) forward `vllm_xargs` to `SamplingParams.extra_args`.\n- [`vllm/model_executor/models/deepseek_ocr.py#L139-L190`](https://github.com/vllm-project/vllm/blob/752a3a504485790a2e8491cacbb35c137339ad34/vllm/model_executor/models/deepseek_ocr.py#L139-L190) validates that the n-gram and window sizes are positive integers without imposing an upper bound.\n- [`vllm/model_executor/models/deepseek_ocr.py#L101-L131`](https://github.com/vllm-project/vllm/blob/752a3a504485790a2e8491cacbb35c137339ad34/vllm/model_executor/models/deepseek_ocr.py#L101-L131) implements the per-token scan in `NoRepeatNGramLogitsProcessor`.\n\nEach decoding step can rescan the output history and materialize tuples for comparison. The amount of CPU work grows superlinearly with output length. The unigram case can also copy the entire output list at each step.\n\n## Impact\n\nA client with access to `/v1/completions` or `/v1/chat/completions` could consume excessive CPU time during decoding, degrading throughput for other users. Deployments that do not enable this processor are unaffected.\n\n## Fix\n\nvLLM `0.34.0` removed the affected processor as part of the removal of Model Runner V1. Upgrade to `0.34.0` or later and remove the processor from the server configuration. On earlier versions, disable the processor.\n\n## Credit\n\n**Reported by** Patch the Planet (Trail of Bits + OpenAI collaboration)\n\nThis vulnerability was discovered using GPT-5.5-Cyber as part of the Patch the Planet security initiative.\n\nA fix for this was introduced in https://github.com/vllm-project/vllm/pull/63373.",
+      "severity": "medium",
+      "cvssScore": 6.5,
+      "cvssVector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H",
+      "publishedAt": "2026-12-24T14:29:24Z",
+      "updatedAt": "2026-12-24T14:29:24Z",
+      "withdrawnAt": null,
+      "whatToDo": "Upgrade to a patched release:\n- vllm (PyPI) to 0.34.0 or later. Affected versions: > = 0.11.1, < 0.34.0.",
+      "affected": [
+        {
+          "projectId": "vllm",
+          "ecosystem": "PyPI",
+          "packageName": "vllm",
+          "vulnerableRange": "> = 0.11.1, < 0.34.0",
+          "fixedVersion": "0.34.0"
+        }
+      ],
+      "references": [
+        "https://github.com/vllm-project/vllm/security/advisories/GHSA-4jj7-2w2g-6q68"
+      ],
+      "sources": [
+        "github"
+      ],
+      "advisoryType": null,
+      "projectIds": [
+        "vllm"
+      ]
+    },
+    {
+      "id": "GHSA-wr27-mx79-rg6c",
+      "ghsaId": "GHSA-wr27-mx79-rg6c",
+      "cveId": null,
+      "aliases": [],
+      "title": "Tokenizer-valid out-of-range allowed_token_ids causes cross-request token allowlist bypass in vLLM Model Runner V2",
+      "summary": "Tokenizer-valid out-of-range allowed_token_ids causes cross-request token allowlist bypass in vLLM Model Runner V2",
+      "details": "## Summary\n\nvLLM `0.25.1` validates client-controlled `allowed_token_ids` against\nthe tokenizer length instead of the model's effective generation output\nvocabulary.\n\nMultimodal tokenizers can include input-only tokens that have no corresponding output column. In the CUDA Model Runner V2 sampler, this mismatch could interfere with the token allowlist of a co-batched request.\n\n## Affected versions\n\nAffected versions of `vllm` on PyPI are `>= 0.15.0, < 0.29.0`. The first patched version is `0.29.0`.\n\nThis range covers the CUDA Model Runner V2 path, which first used `LogitBiasState` in `0.15.0`.\n\n## Details\n\n### Request validation\n\nThe OpenAI-compatible chat completion API passes `allowed_token_ids` to `SamplingParams`. In the reported `0.25.1` release, `_validate_allowed_token_ids()` in `vllm/sampling_params.py` used `len(tokenizer)` as its upper bound. The report confirmed that the Ultravox tokenizer included an input-only audio placeholder outside the model’s output vocabulary.\n\n### GPU state propagation\n\n`LogitBiasState.add_request()` copies the accepted list into the staged\n`allowed_token_ids` GPU state. It checks the number of allowed IDs, but\ndoes not revalidate each ID against the runtime logits width.\n\nThe allowed-token branch of `_bias_kernel()` in `vllm/v1/worker/gpu/sample/logit_bias.py` uses those IDs to read and restore logits. The original mask limited the number of entries processed without checking the column range.\n\n### Relationship to `bad_words`\n\nThe `bad_words` processor uses a separate validation path. This report concerns the integers supplied directly through `allowed_token_ids` and the sampler’s `LogitBiasState`.\n\n## Impact\n\nA client that can use vLLM's `allowed_token_ids` extension can submit a\ntoken ID that is valid in the tokenizer but invalid for the model's\ngeneration output vocabulary.\n\nWith adjacent rows in the same batch, a race in the sampler could allow one request to generate a token excluded by its own allowlist. The reporter used logging instrumentation to confirm the effect across separate request IDs. The report did not establish control over arbitrary output or demonstrate an effect across different authenticated tenants.\n\nThis can affect applications that rely on `allowed_token_ids` for classification, routing, constrained actions, structured output or policy enforcement.\n\nDeployments are affected when they expose user-controlled\n`allowed_token_ids`, use the CUDA Model Runner V2 logit-bias path, and\nserve a model whose tokenizer includes IDs outside the effective\ngeneration output vocabulary.\n\nThe reporter observed no CUDA error, worker or engine failure, information disclosure or service outage.\n\n## Fix\n\nUpgrade to `0.29.0` or later. `SamplingParams` now validates each allowed token ID against the model vocabulary before passing it to the sampler.\n\nA fix for this was introduced in https://github.com/vllm-project/vllm/pull/54196.",
+      "severity": "low",
+      "cvssScore": 3.7,
+      "cvssVector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:L/A:N",
+      "publishedAt": "2026-12-24T14:29:22Z",
+      "updatedAt": "2026-12-24T14:29:22Z",
+      "withdrawnAt": null,
+      "whatToDo": "Upgrade to a patched release:\n- vllm (PyPI) to 0.29.0 or later. Affected versions: > = 0.15.0, < 0.29.0.",
+      "affected": [
+        {
+          "projectId": "vllm",
+          "ecosystem": "PyPI",
+          "packageName": "vllm",
+          "vulnerableRange": "> = 0.15.0, < 0.29.0",
+          "fixedVersion": "0.29.0"
+        }
+      ],
+      "references": [
+        "https://github.com/vllm-project/vllm/security/advisories/GHSA-wr27-mx79-rg6c"
+      ],
+      "sources": [
+        "github"
+      ],
+      "advisoryType": null,
+      "projectIds": [
+        "vllm"
+      ]
+    },
     {
       "id": "GHSA-jcv2-h4xr-p9rv",
       "ghsaId": "GHSA-jcv2-h4xr-p9rv",
@@ -4918,41 +5023,6 @@
       ]
     },
     {
-      "id": "GHSA-pg33-83w5-55qm",
-      "ghsaId": "GHSA-pg33-83w5-55qm",
-      "cveId": null,
-      "aliases": [],
-      "title": "Rust frontend bypasses trust_request_chat_template and renders request-controlled chat templates",
-      "summary": "Rust frontend bypasses trust_request_chat_template and renders request-controlled chat templates",
-      "details": "## Summary\n\nThe vLLM Rust frontend could render a request-supplied chat template without enforcing the server's `--trust-request-chat-template` setting.\n\n## Details\n\nThe operator trust setting was not applied to the Rust chat request processing path. As a result, a client could supply rendering logic in deployments where the operator had not enabled request templates.\n\n## Impact\n\nUntrusted template rendering can consume frontend resources and interrupt request handling.\n\n## Affected versions\n\nThis affects `vllm` versions `>= 0.22.0, < 0.33.0`. The first fixed release is [`0.33.0`](https://github.com/vllm-project/vllm/releases/tag/v0.33.0rc3).\n\n## Remediation\n\nThe Rust frontend now applies the trust setting to chat-template overrides. It rejects request templates when the operator has disabled that capability.\n\nA fix for this was introduced in https://github.com/vllm-project/vllm/pull/62673.",
-      "severity": "medium",
-      "cvssScore": 6.5,
-      "cvssVector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H",
-      "publishedAt": "2026-12-11T10:03:40Z",
-      "updatedAt": "2026-12-11T10:03:40Z",
-      "withdrawnAt": null,
-      "whatToDo": "Upgrade to a patched release:\n- vllm (PyPI) to 0.33.0 or later. Affected versions: > = 0.22.0, < 0.33.0.",
-      "affected": [
-        {
-          "projectId": "vllm",
-          "ecosystem": "PyPI",
-          "packageName": "vllm",
-          "vulnerableRange": "> = 0.22.0, < 0.33.0",
-          "fixedVersion": "0.33.0"
-        }
-      ],
-      "references": [
-        "https://github.com/vllm-project/vllm/security/advisories/GHSA-pg33-83w5-55qm"
-      ],
-      "sources": [
-        "github"
-      ],
-      "advisoryType": null,
-      "projectIds": [
-        "vllm"
-      ]
-    },
-    {
       "id": "GHSA-v267-gpq6-pvhv",
       "ghsaId": "GHSA-v267-gpq6-pvhv",
       "cveId": "CVE-2026-59719",
@@ -9339,6 +9409,49 @@
       ]
     },
     {
+      "id": "GHSA-x567-49g5-p4cf",
+      "ghsaId": "GHSA-x567-49g5-p4cf",
+      "cveId": "CVE-2026-115918",
+      "aliases": [
+        "CVE-2026-115918"
+      ],
+      "title": "vLLM: Responses API bypasses trust_request_chat_template for chat_template_kwargs",
+      "summary": "vLLM: Responses API bypasses trust_request_chat_template for chat_template_kwargs",
+      "details": "## Summary\n\nvLLM's `/v1/responses` endpoint accepts request-level `chat_template_kwargs`, but does not apply the `--trust-request-chat-template` gate that protects Chat Completions, render, tokenize, and pooling paths.\n\nWhen the server is run with the documented default `trust_request_chat_template=False` and no explicit `--chat-template`, a Responses request can pass:\n\n```json\n{\"chat_template_kwargs\": {\"chat_template\": \"<attacker Jinja template>\"}}\n```\n\nThat key is preserved by `ChatParams.get_apply_chat_template_kwargs()` and then bound as the `chat_template` parameter to the shared HF renderer. Prior vLLM advisories establish that request-controlled Jinja chat templates can cause CPU/memory exhaustion. This report covers the current-head Responses sibling path missed by the earlier fixes.\n\n## Technical Details\n\nThe shared OpenAI frontend has a validation helper that rejects request-supplied chat templates unless the trust flag is enabled. It explicitly checks both top-level `chat_template` and `chat_template_kwargs[\"chat_template\"]`.\n\nResponses is a separate serving path:\n\n- `vllm/entrypoints/openai/responses/protocol.py` exposes `chat_template_kwargs`.\n- `ResponsesRequest.build_chat_params()` merges request kwargs.\n- `OpenAIServingResponses._effective_chat_template_kwargs()` uses those kwargs.\n- `ChatParams.get_apply_chat_template_kwargs()` preserves a request `chat_template` key when the server chat template is `None`.\n- `vllm/renderers/hf.py` unpacks the result into `safe_apply_chat_template`.\n\nThere is no equivalent trust gate in `vllm/entrypoints/openai/responses/serving.py`.\n\n## Impact\n\nAn authenticated caller who can submit `/v1/responses` requests can supply a request-controlled Jinja chat template despite the trust flag being disabled. The expected fixed behavior is the same as Chat Completions: reject `chat_template_kwargs[\"chat_template\"]` unless the server was started with `--trust-request-chat-template`.\n\n## Suggested Fix\n\n- Add `trust_request_chat_template` to `OpenAIServingResponses`.\n- Pass `args.trust_request_chat_template` when constructing the Responses serving object.\n- Reject `request.chat_template_kwargs[\"chat_template\"]` before rendering when trust is false.\n- Keep ordinary kwargs such as `enable_thinking` working.\n- Add regression tests for default-deny and opt-in-allow behavior on `/v1/responses`.\n\n## Affected Package/Versions\n\nSource sweep found the affected shape in:\n\n- `v0.16.0`\n- `v0.18.0`\n- `v0.20.0`\n- `v0.21.0`\n- `v0.22.0`\n- `v0.22.1`\n- `v0.23.0`\n- current checkout `470229c37efaf69c86e8bc97482b0b1ff7551c65`\n- current `origin/main` `b3f0a0a0df76dda92ec4b2c9335f77e84adad911`\n\nSuggested affected range:\n\n```text\n>= 0.16.0, <= 0.23.0\n```\n\n## Appendix: Duplicate Research\n\nThis is related to, but distinct from:\n\n- `GHSA-6fvq-23cw-5628` / `CVE-2025-61620`\n- `GHSA-69j4-grxj-j64p` / `CVE-2025-62426`\n\nThose advisories establish the security impact of request-controlled Jinja templates and `chat_template_kwargs`, but they cover older Chat Completions/tokenize implementations. This report covers a current `/v1/responses` sibling path that still lacks the trust gate.\n\nLocal prior submissions this report..029 do not cover this root cause.\n\nThis advisory was fixed in [MR50300](https://github.com/vllm-project/vllm/pull/50300).",
+      "severity": "medium",
+      "cvssScore": 6.5,
+      "cvssVector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H",
+      "publishedAt": "2026-10-28T21:14:59Z",
+      "updatedAt": "2026-10-29T11:10:53.778002Z",
+      "withdrawnAt": null,
+      "whatToDo": "Upgrade to a patched release:\n- vllm (PyPI) to 0.32.0 or later. Affected versions: > = 0.16.0, < 0.32.0.",
+      "affected": [
+        {
+          "projectId": "vllm",
+          "ecosystem": "PyPI",
+          "packageName": "vllm",
+          "vulnerableRange": "> = 0.16.0, < 0.32.0",
+          "fixedVersion": "0.32.0"
+        }
+      ],
+      "references": [
+        "https://github.com/advisories/GHSA-x567-49g5-p4cf",
+        "https://github.com/vllm-project/vllm/commit/cff08b461e086523cee8bba5bd3c66d302625134",
+        "https://github.com/vllm-project/vllm/pull/50300",
+        "https://github.com/vllm-project/vllm/releases/tag/v0.32.0",
+        "https://github.com/vllm-project/vllm/security/advisories/GHSA-x567-49g5-p4cf",
+        "https://nvd.nist.gov/vuln/detail/CVE-2026-115918"
+      ],
+      "sources": [
+        "github",
+        "osv"
+      ],
+      "advisoryType": "reviewed",
+      "projectIds": [
+        "vllm"
+      ]
+    },
+    {
       "id": "GHSA-jmcg-c7p5-q69g",
       "ghsaId": "GHSA-jmcg-c7p5-q69g",
       "cveId": null,
@@ -11348,56 +11461,6 @@
       ]
     },
     {
-      "id": "GHSA-x567-49g5-p4cf",
-      "ghsaId": "GHSA-x567-49g5-p4cf",
-      "cveId": "CVE-2026-115918",
-      "aliases": [
-        "CVE-2026-115918"
-      ],
-      "title": "vLLM: Responses API bypasses trust_request_chat_template for chat_template_kwargs",
-      "summary": "vLLM: Responses API bypasses trust_request_chat_template for chat_template_kwargs",
-      "details": "## Summary\n\nvLLM's `/v1/responses` endpoint accepts request-level `chat_template_kwargs`, but does not apply the `--trust-request-chat-template` gate that protects Chat Completions, render, tokenize, and pooling paths.\n\nWhen the server is run with the documented default `trust_request_chat_template=False` and no explicit `--chat-template`, a Responses request can pass:\n\n```json\n{\"chat_template_kwargs\": {\"chat_template\": \"<attacker Jinja template>\"}}\n```\n\nThat key is preserved by `ChatParams.get_apply_chat_template_kwargs()` and then bound as the `chat_template` parameter to the shared HF renderer. Prior vLLM advisories establish that request-controlled Jinja chat templates can cause CPU/memory exhaustion. This report covers the current-head Responses sibling path missed by the earlier fixes.\n\n## Technical Details\n\nThe shared OpenAI frontend has a validation helper that rejects request-supplied chat templates unless the trust flag is enabled. It explicitly checks both top-level `chat_template` and `chat_template_kwargs[\"chat_template\"]`.\n\nResponses is a separate serving path:\n\n- `vllm/entrypoints/openai/responses/protocol.py` exposes `chat_template_kwargs`.\n- `ResponsesRequest.build_chat_params()` merges request kwargs.\n- `OpenAIServingResponses._effective_chat_template_kwargs()` uses those kwargs.\n- `ChatParams.get_apply_chat_template_kwargs()` preserves a request `chat_template` key when the server chat template is `None`.\n- `vllm/renderers/hf.py` unpacks the result into `safe_apply_chat_template`.\n\nThere is no equivalent trust gate in `vllm/entrypoints/openai/responses/serving.py`.\n\n## Impact\n\nAn authenticated caller who can submit `/v1/responses` requests can supply a request-controlled Jinja chat template despite the trust flag being disabled. The expected fixed behavior is the same as Chat Completions: reject `chat_template_kwargs[\"chat_template\"]` unless the server was started with `--trust-request-chat-template`.\n\nSuggested severity: Moderate.\n\nSuggested CVSS:\n\n```text\nCVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H\n```\n\nSuggested CWEs: `CWE-400`, `CWE-770`.\n\n## Suggested Fix\n\n- Add `trust_request_chat_template` to `OpenAIServingResponses`.\n- Pass `args.trust_request_chat_template` when constructing the Responses serving object.\n- Reject `request.chat_template_kwargs[\"chat_template\"]` before rendering when trust is false.\n- Keep ordinary kwargs such as `enable_thinking` working.\n- Add regression tests for default-deny and opt-in-allow behavior on `/v1/responses`.\n\n## Affected Package/Versions\n\nSource sweep found the affected shape in:\n\n- `v0.16.0`\n- `v0.18.0`\n- `v0.20.0`\n- `v0.21.0`\n- `v0.22.0`\n- `v0.22.1`\n- `v0.23.0`\n- current checkout `470229c37efaf69c86e8bc97482b0b1ff7551c65`\n- current `origin/main` `b3f0a0a0df76dda92ec4b2c9335f77e84adad911`\n\nSuggested affected range:\n\n```text\n>= 0.16.0, <= 0.23.0\n```\n\n## Appendix: Duplicate Research\n\nThis is related to, but distinct from:\n\n- `GHSA-6fvq-23cw-5628` / `CVE-2025-61620`\n- `GHSA-69j4-grxj-j64p` / `CVE-2025-62426`\n\nThose advisories establish the security impact of request-controlled Jinja templates and `chat_template_kwargs`, but they cover older Chat Completions/tokenize implementations. This report covers a current `/v1/responses` sibling path that still lacks the trust gate.\n\nLocal prior submissions this report..029 do not cover this root cause.\n\nThis advisory was fixed in [MR50300](https://github.com/vllm-project/vllm/pull/50300).",
-      "severity": "medium",
-      "cvssScore": 6.5,
-      "cvssVector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H",
-      "publishedAt": "2026-10-20T07:34:11Z",
-      "updatedAt": "2026-10-29T11:10:53.778002Z",
-      "withdrawnAt": null,
-      "whatToDo": "Upgrade to a patched release:\n- vllm (PyPI) to 0.32.0 or later. Affected versions: > = 0.16.0, < 0.32.0.\n- vllm (PyPI) to 0.32.0 or later. Affected versions: > = 0.16.0, < = 0.23.0.",
-      "affected": [
-        {
-          "projectId": "vllm",
-          "ecosystem": "PyPI",
-          "packageName": "vllm",
-          "vulnerableRange": "> = 0.16.0, < 0.32.0",
-          "fixedVersion": "0.32.0"
-        },
-        {
-          "projectId": "vllm",
-          "ecosystem": "PyPI",
-          "packageName": "vllm",
-          "vulnerableRange": "> = 0.16.0, < = 0.23.0",
-          "fixedVersion": "0.32.0"
-        }
-      ],
-      "references": [
-        "https://github.com/advisories/GHSA-x567-49g5-p4cf",
-        "https://github.com/vllm-project/vllm/commit/cff08b461e086523cee8bba5bd3c66d302625134",
-        "https://github.com/vllm-project/vllm/pull/50300",
-        "https://github.com/vllm-project/vllm/releases/tag/v0.32.0",
-        "https://github.com/vllm-project/vllm/security/advisories/GHSA-x567-49g5-p4cf",
-        "https://nvd.nist.gov/vuln/detail/CVE-2026-115918"
-      ],
-      "sources": [
-        "github",
-        "osv"
-      ],
-      "advisoryType": "reviewed",
-      "projectIds": [
-        "vllm"
-      ]
-    },
-    {
       "id": "GHSA-542m-9234-8gvf",
       "ghsaId": "GHSA-542m-9234-8gvf",
       "cveId": "CVE-2026-115911",
@@ -12916,43 +12979,6 @@
       "advisoryType": null,
       "projectIds": [
         "n8n"
-      ]
-    },
-    {
-      "id": "GHSA-6pgw-f3pv-4h8q",
-      "ghsaId": "GHSA-6pgw-f3pv-4h8q",
-      "cveId": "CVE-2026-116173",
-      "aliases": [
-        "CVE-2026-116173"
-      ],
-      "title": "Rust gRPC output_candidates.token_ids bypasses logprob_token_ids limits and can terminate EngineCore",
-      "summary": "Rust gRPC output_candidates.token_ids bypasses logprob_token_ids limits and can terminate EngineCore",
-      "details": "## Summary\n\nThe Rust gRPC `Generate` and `GenerateStream` API accepts `ResponseOptions.output_candidates.token_ids` and lowers the supplied list directly into `SamplingParams.logprob_token_ids` without enforcing the Python `SamplingParams` validator.\n\nPython explicitly caps `logprob_token_ids` at `MAX_LOGPROB_TOKEN_IDS = 128`, range-checks each token ID against model vocabulary, and requires `logprobs == len(logprob_token_ids)` when both are set. The V1 GPU logprob sampler allocates a fixed `(max_num_reqs, MAX_LOGPROB_TOKEN_IDS)` row and raises `ValueError` if a request carries more than 128 `logprob_token_ids`.\n\nThe Rust gRPC converter bypasses that intended guard. A caller can request output logprobs with 129 or more explicit candidate token IDs. The Rust frontend accepts the request, stores the unbounded list in `SamplingParams`, and sends it toward the Python engine-core boundary, where the lower sampler path can raise after the request has entered execution. EngineCore treats uncaught worker exceptions as fatal engine errors.\n\n## Technical Details\n\nThe protobuf exposes explicit output candidate token IDs:\n\n```proto\noptional CandidateTokens output_candidates = 7;\n\nmessage CandidateTokens {\n  oneof select {\n    uint32 top_n = 1;\n    TokenIds token_ids = 2;\n    bool all = 3;\n  }\n}\n```\n\nThe Rust gRPC converter maps `output_candidates.token_ids` directly into `SamplingParams.logprob_token_ids`:\n\n```rust\nif r.output_logprobs {\n    let (count, token_ids) = candidate_logprob_spec(r.output_candidates.as_ref());\n    params.logprobs = Some(count);\n    params.logprob_token_ids = token_ids;\n}\n\nSome(pb::candidate_tokens::Select::TokenIds(ids)) => (1, Some(ids.ids.clone())),\n```\n\nThere is no length check against `MAX_LOGPROB_TOKEN_IDS`, no vocabulary range-check, and no `logprobs == len(logprob_token_ids)` consistency check.\n\nBy contrast, Python `SamplingParams` explicitly rejects the same unsafe state:\n\n```python\nMAX_LOGPROB_TOKEN_IDS = 128\n\"\"\"Upper bound on `SamplingParams.logprob_token_ids` list length. Must match\nthe per-request row width allocated by the sampler's `LogprobTokenIdsState`.\"\"\"\n\nif self.logprob_token_ids is not None:\n    n = len(self.logprob_token_ids)\n    if n > MAX_LOGPROB_TOKEN_IDS:\n        raise VLLMValidationError(...)\n```\n\nThe lower GPU logprob sampler confirms this is not only a presentation-layer preference. It allocates a fixed-width row and raises if an oversized list reaches `add_request()`:\n\n```python\nself.token_ids = StagedWriteTensor(\n    (max_num_reqs, MAX_LOGPROB_TOKEN_IDS),\n    dtype=torch.int32,\n    device=device,\n)\n\nif n > MAX_LOGPROB_TOKEN_IDS:\n    raise ValueError(\n        f\"Too many logprob_token_ids: {n}. The max is {MAX_LOGPROB_TOKEN_IDS}.\"\n    )\n```\n\nThe intended behavior is visible in three independent places.\n\nFirst, the Python API documents and enforces `MAX_LOGPROB_TOKEN_IDS = 128`, with the comment that the bound must match the sampler row width.\n\nSecond, the Rust gRPC converter already recognizes that candidate token ID selectors need special handling. It explicitly rejects `prompt_candidates.token_ids` with `INVALID_ARGUMENT` because the shared engine-core protocol cannot safely represent separate prompt candidate IDs:\n\n```rust\n\"prompt_candidates token_ids selector is not supported\"\n```\n\nThird, the lower sampler path is fixed-width and has a defensive runtime check. Allowing Rust gRPC to bypass the northbound validator and rely on a late worker exception is the unsafe state; the correct behavior is early request validation.\n\nThis is also distinct from the previously submitted Rust gRPC prompt token-ID range issue (`this report` / `GHSA-w2v2-5662-8v5q`). That report covers out-of-vocabulary prompt IDs submitted as the request prompt. This report covers the output-logprob candidate selector lowering into `SamplingParams.logprob_token_ids` with no count, vocabulary, or consistency validation.\n\n## Impact\n\nAn attacker who can reach a vLLM Rust gRPC endpoint can submit a generation request with `output_logprobs = true` and `output_candidates.token_ids` containing more than 128 IDs.\n\nExpected impact is a single-request denial of service for affected deployments: the request is accepted by the Rust gRPC frontend, reaches the engine logprob sampler state, and can terminate EngineCore. Fixed behavior should be an immediate `INVALID_ARGUMENT` response before any engine request is submitted.\n\nThis report does not claim code execution, data access, model compromise, persistence, or public internet exposure. It is an availability issue caused by missing Rust gRPC input validation.\n\nSuggested severity: High if the Rust gRPC endpoint is network-reachable without an additional deployment-layer credential requirement.\n\nSuggested CVSS v3.1:\n\n```text\nCVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H\n```\n\nIf maintainers model the affected gRPC surface as reachable only to already-authorized clients, the conservative score is:\n\n```text\nCVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H\n```\n\nSuggested CWEs:\n\n- `CWE-20`: Improper Input Validation\n- `CWE-400`: Uncontrolled Resource Consumption\n- `CWE-770`: Allocation of Resources Without Limits or Throttling\n\n## Suggested Fix\n\nValidate `ResponseOptions.output_candidates.token_ids` before assigning `params.logprob_token_ids`.\n\nRecommended patch shape:\n\n- define or import a Rust-side equivalent of `MAX_LOGPROB_TOKEN_IDS = 128`;\n- reject `output_candidates.token_ids` when `ids.len() > MAX_LOGPROB_TOKEN_IDS`;\n- range-check each supplied token ID against the served model vocabulary;\n- keep `params.logprobs` consistent with the explicit ID count, or reject inconsistent combinations instead of lowering them;\n- return `Status::invalid_argument(...)` from the gRPC converter before any engine request is submitted; and\n- add unary `Generate` and streaming `GenerateStream` regression tests for 128 accepted IDs, 129 rejected IDs, and out-of-vocabulary candidate IDs.\n\nThe same fix should preserve the existing `prompt_candidates.token_ids` rejection unless maintainers add a safe protocol representation for it.\n\n## References\n\n- vLLM security policy: `https://github.com/vllm-project/vllm/security`\n- vLLM vulnerability management: `https://docs.vllm.ai/en/latest/contributing/vulnerability_management/`\n- vLLM security guide: `https://docs.vllm.ai/en/latest/usage/security/`\n- vLLM `SamplingParams` API docs: `https://docs.vllm.ai/en/latest/api/vllm/sampling_params/`\n- vLLM logprob sampler API docs: `https://docs.vllm.ai/en/stable/api/vllm/v1/worker/gpu/sample/logprob/`\n\n## Appendix: Duplicate Review\n\nI checked local vLLM submission bundles, private-visible vLLM advisories, and GitHub PR/issue search for `logprob_token_ids`, `CandidateTokens`, `output_candidates`, `ResponseOptions`, and gRPC logprob variants.\n\nNearby but distinct:\n\n- `this report` / `GHSA-w2v2-5662-8v5q`: Rust gRPC accepts out-of-vocabulary `prompt.token_ids`. That is a prompt-token range-validation bug. It does not package the `output_candidates.token_ids` length bypass or `LogprobTokenIdsState` fixed-row failure path.\n- `this report` / `GHSA-mmrv-74wf-6pxm`: Rust frontend sampler-control length bounds remain missing after PR `#45390`. This report is narrower and covers the gRPC response-candidate selector that bypasses the explicit `logprob_token_ids` Python validator.\n\nThe GitHub advisory API returned only the prior this report gRPC prompt-token advisory for these terms. Public GitHub PR and issue searches for the exact candidate-selector/logprob-token path returned no matches.\n\n## Affected versions\n\n- Package: `vllm` (PyPI).\n- Affected versions: `>= 0.22.0, < 0.24.0`.\n- First stable patched version: `0.24.0`.\n\nAdvisory fixed in [#45674](https://github.com/vllm-project/vllm/pull/45674).",
-      "severity": "medium",
-      "cvssScore": 5.9,
-      "cvssVector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:N/A:H",
-      "publishedAt": "2026-10-09T07:47:33Z",
-      "updatedAt": "2026-12-22T08:00:54Z",
-      "withdrawnAt": null,
-      "whatToDo": "Upgrade to a patched release:\n- vllm (PyPI) to 0.24.0 or later. Affected versions: > = 0.22.0, < 0.24.0.",
-      "affected": [
-        {
-          "projectId": "vllm",
-          "ecosystem": "PyPI",
-          "packageName": "vllm",
-          "vulnerableRange": "> = 0.22.0, < 0.24.0",
-          "fixedVersion": "0.24.0"
-        }
-      ],
-      "references": [
-        "https://github.com/vllm-project/vllm/security/advisories/GHSA-6pgw-f3pv-4h8q"
-      ],
-      "sources": [
-        "github"
-      ],
-      "advisoryType": null,
-      "projectIds": [
-        "vllm"
       ]
     },
     {
@@ -15581,49 +15607,6 @@
       "advisoryType": null,
       "projectIds": [
         "envoy-ai-gateway"
-      ]
-    },
-    {
-      "id": "GHSA-237m-2qxv-ww7c",
-      "ghsaId": "GHSA-237m-2qxv-ww7c",
-      "cveId": "CVE-2026-89032",
-      "aliases": [
-        "CVE-2026-89032"
-      ],
-      "title": "LiteLLM: semantic cache can return cross-tenant responses",
-      "summary": "LiteLLM: semantic cache can return cross-tenant responses",
-      "details": "BerriAI LiteLLM before 1.101.0-rc.1 contains a tenant isolation bypass vulnerability in the semantic cache layer that allows authenticated users to read other tenants' cached responses by exploiting a metadata key mismatch between _get_semantic_cache_tenant_scope() and _get_metadata_variable_name(). Attackers holding a valid virtual key can submit semantically similar prompts on affected routes such as /v1/responses and /bedrock/* to retrieve cached responses containing other tenants' personally identifiable information, financial data, or source code, and can cause agentic front-ends to auto-execute attacker-supplied tool calls under victim credentials by returning cached function_call or tool_calls payloads to a different principal.",
-      "severity": "high",
-      "cvssScore": 7.7,
-      "cvssVector": "CVSS:3.1/AV:N/AC:H/PR:L/UI:R/S:C/C:H/I:H/A:N",
-      "publishedAt": "2026-09-25T18:31:27Z",
-      "updatedAt": "2026-12-21T18:30:08.080695Z",
-      "withdrawnAt": null,
-      "whatToDo": "Upgrade to a patched release:\n- litellm (PyPI) to 1.101.0 or later. Affected versions: > = 1.90.0rc1, < 1.101.0.",
-      "affected": [
-        {
-          "projectId": "litellm",
-          "ecosystem": "PyPI",
-          "packageName": "litellm",
-          "vulnerableRange": "> = 1.90.0rc1, < 1.101.0",
-          "fixedVersion": "1.101.0"
-        }
-      ],
-      "references": [
-        "https://github.com/BerriAI/litellm/commit/16db51e2cfc28e02bd460481e634a8403ea9265e",
-        "https://github.com/BerriAI/litellm/pull/39590",
-        "https://github.com/BerriAI/litellm/releases/tag/v1.101.0-rc.1",
-        "https://github.com/advisories/GHSA-237m-2qxv-ww7c",
-        "https://nvd.nist.gov/vuln/detail/CVE-2026-89032",
-        "https://www.vulncheck.com/advisories/berriai-litellm-rc-1-tenant-isolation-bypass-via-semantic-cache-layer"
-      ],
-      "sources": [
-        "github",
-        "osv"
-      ],
-      "advisoryType": "reviewed",
-      "projectIds": [
-        "litellm"
       ]
     }
   ]
