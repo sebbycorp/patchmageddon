@@ -350,10 +350,10 @@ Controls are quiet at rest and cyan when selected. Hover shifts border to the st
 - **Mobile:** Below 560px the nav wraps full width under the brand.
 
 ### Swarm
-Watchlist projects orbit a cyan core. Node size grows with advisory count. Critical and high nodes are amber; medium ice; low teal; empty periwinkle and smaller. Filaments run from the core to each node. The six busiest lit projects are labeled. Hover shows a tooltip; click filters the feed to that project. Reduced motion freezes the orbit and leaves a still frame.
+Watchlist projects with advisories orbit a cyan core. Node size grows with advisory count. Critical and high nodes are amber; medium ice; low teal. Filaments run from the core to each node. The eight busiest projects are labeled, and a short color legend sits under the stage. Hover shows a tooltip; click filters the feed to that project and updates the URL. Under 600px the stage becomes a ranked bar list. Reduced motion freezes the orbit and leaves a still frame.
 
 ### Activity rail
-Triage heading, ice mission line, three activity rows, then critical and high items, then category counts. Dots glow: emerald for live, amber for critical, cyan for ice. Category rows carry the thin-stroke category icon and a tabular count.
+Triage heading, ice mission line, three activity rows, then the Needs a look list ranked by critical, then no fixed version, then newest. Category counts follow, sorted by advisory count. The critical and no-fixed-version lines filter the feed in place. Dots glow: emerald for live, amber for critical, cyan for ice. Category rows carry the thin-stroke category icon and a tabular count.
 
 ### Charts
 Last-90-days overview uses a ruled stat strip, stacked weekly bars in severity foregrounds, a 132px severity donut, cyan horizontal bars, and a teal / ice / amber fix split. Each chart has a data table behind a summary disclosure.

@@ -1,5 +1,6 @@
 import { getJson, type FetchLike } from "../http.js";
 import { normalizeSeverity, oneLine, usableScore } from "../normalize.js";
+import { normalizeRange } from "../versions.js";
 import type { Ecosystem, RawAdvisory, RawPackage, WatchProject } from "../types.js";
 import { githubEcosystem } from "../watchlist.js";
 
@@ -167,17 +168,11 @@ function parseVulnerability(vuln: GithubVulnerability): RawPackage[] {
     {
       ecosystem,
       packageName: name,
-      vulnerableRange: spaceComparators(vuln.vulnerable_version_range?.trim() || null),
+      vulnerableRange: normalizeRange(vuln.vulnerable_version_range?.trim() || null),
       fixedVersion: fixedVersionFromGithub(vuln),
       source: "github",
     },
   ];
-}
-
-// Repository advisories write "<v1.8.0". The rest of the feed uses "< 1.8.0".
-function spaceComparators(value: string | null): string | null {
-  if (!value) return null;
-  return value.replace(/(<=|>=|<|>)(?=\S)/g, "$1 ");
 }
 
 function fixedVersionFromGithub(vuln: GithubVulnerability): string | null {

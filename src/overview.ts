@@ -1,5 +1,6 @@
 import { escapeHtml, formatDate } from "./format.js";
 import { icon } from "./icons.js";
+import { canonicalEcosystem } from "./ecosystems.js";
 import { listedDataset } from "./listed.js";
 import { SEVERITIES, type Advisory, type Dataset, type Severity, type Watchlist } from "./types.js";
 
@@ -92,7 +93,7 @@ export function summarize(dataset: Dataset, watchlist: Watchlist): Overview {
     if (Number.isFinite(publishedMs) && publishedMs >= thisWeekStart) thisWeek += 1;
     fixes[fixState(advisory)] += 1;
 
-    const ecosystems = new Set(advisory.affected.map((row) => row.ecosystem).filter(Boolean));
+    const ecosystems = new Set(advisory.affected.map((row) => canonicalEcosystem(row.ecosystem)).filter(Boolean));
     if (ecosystems.size > 1) multiEcosystem += 1;
     for (const ecosystem of ecosystems) ecosystemCounts.set(ecosystem, (ecosystemCounts.get(ecosystem) ?? 0) + 1);
 

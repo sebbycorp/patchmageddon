@@ -19,6 +19,7 @@ const PATHS: Record<string, string> = {
   moon: `<path d="M14.2 4.4a7.2 7.2 0 1 0 5.4 10.8 5.8 5.8 0 0 1-5.4-10.8Z"/>`,
   pulse: `<path d="M3.5 12h3.2l1.8-4.6 3.2 9.2 2.1-4.6H20.5"/>`,
   folder: `<path d="M4.5 8.2h5l1.6 1.8H19.5v8.2H4.5V8.2Z"/>`,
+  copy: `<rect x="8.2" y="8.2" width="10.2" height="10.2" rx="1.6"/><path d="M15.6 8.2V6.6A1.6 1.6 0 0 0 14 5H6.6A1.6 1.6 0 0 0 5 6.6V14a1.6 1.6 0 0 0 1.6 1.6H8.2"/>`,
 };
 
 export type IconName = keyof typeof PATHS;

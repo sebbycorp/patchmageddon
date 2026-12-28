@@ -26,6 +26,9 @@
     });
   }
 
+  initCopyButtons();
+  initAffectedChecks();
+
   var form = document.querySelector("[data-filters]");
   if (!form) return;
 
@@ -81,6 +84,7 @@
         return '<a href="/projects/' + escapeHtml(entry.id) + '/">' + escapeHtml(entry.name) + "</a>";
       })
       .join("");
+    var title = item.titleHtml || escapeHtml(item.title || "");
     return (
       '<li class="item" data-advisory data-severity="' +
       escapeHtml(item.severity) +
@@ -107,7 +111,7 @@
       '</time></div><h2><a href="/advisories/' +
       escapeHtml(item.id) +
       '/">' +
-      escapeHtml(item.title) +
+      title +
       '</a></h2><p class="item-meta">' +
       projects +
       "<span>" +
@@ -169,6 +173,18 @@
     if (update) apply(true);
   }
 
+  function activeFilterLabels() {
+    var labels = [];
+    var query = search ? search.value.trim() : "";
+    if (query) labels.push('search "' + query + '"');
+    if (severity !== "all") labels.push(labelSeverity(severity));
+    if (category && category.value !== "all") labels.push(category.options[category.selectedIndex].text);
+    if (!projectLock && project && project.value !== "all") labels.push(project.options[project.selectedIndex].text);
+    if (windowSelect && windowSelect.value !== "all") labels.push(windowSelect.options[windowSelect.selectedIndex].text);
+    if (patchSelect && patchSelect.value !== "all") labels.push(patchSelect.options[patchSelect.selectedIndex].text);
+    return labels;
+  }
+
   function apply(resetPage) {
     if (resetPage && pageSize) visibleLimit = pageSize;
     var matched = records.filter(matches);
@@ -188,7 +204,15 @@
           ? total + (total === 1 ? " advisory" : " advisories")
           : "Showing " + visible.length + " of " + matched.length;
     }
-    if (empty) empty.hidden = matched.length !== 0;
+    if (empty) {
+      empty.hidden = matched.length !== 0;
+      if (matched.length === 0) {
+        var labels = activeFilterLabels();
+        empty.textContent = labels.length
+          ? "Nothing matches " + labels.join(", ") + ". Clear filters to see the full list."
+          : "Nothing matches. Clear the active filters or the search box.";
+      }
+    }
     if (more) more.hidden = visible.length >= matched.length;
     var params = new URLSearchParams();
     var query = search ? search.value.trim().toLowerCase() : "";
@@ -253,6 +277,8 @@
     var value = target.getAttribute("data-feed-value") || "all";
     if (kind === "severity") setSeverity(value, false);
     if (kind === "category" && category) category.value = value;
+    if (kind === "project" && project) project.value = value;
+    if (kind === "patch" && patchSelect) patchSelect.value = value;
     apply(true);
     scrollToFeed();
   });
@@ -298,13 +324,14 @@
     var dataNode = document.getElementById("swarm-data");
     var tip = document.querySelector("[data-swarm-tip]");
     if (!canvas || !dataNode || !canvas.getContext) return;
+    if (window.matchMedia("(max-width: 599px)").matches) return;
     var payload;
     try {
       payload = JSON.parse(dataNode.textContent || "{}");
     } catch (error) {
       return;
     }
-    var nodes = (payload.nodes || []).filter(function (node) { return node && node.id; });
+    var nodes = (payload.nodes || []).filter(function (node) { return node && node.id && node.count > 0; });
     if (!nodes.length) return;
     var ctx = canvas.getContext("2d");
     var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -320,7 +347,7 @@
         amber: styles.getPropertyValue("--amber").trim() || "#f5c16c",
         teal: styles.getPropertyValue("--teal").trim() || "#5eead4",
         peri: styles.getPropertyValue("--peri").trim() || "#a5b4fc",
-        text: styles.getPropertyValue("--text-secondary").trim() || "#a9c0d6",
+        text: styles.getPropertyValue("--text").trim() || "#e7f3ff",
       };
     }
 
@@ -341,20 +368,22 @@
 
     function layout(time) {
       var rect = canvas.getBoundingClientRect();
+      var pad = 36;
       var cx = rect.width / 2;
       var cy = rect.height / 2;
       var spin = reduce ? 0 : time * 0.00012;
+      var maxR = Math.max(24, Math.min(rect.width, rect.height) / 2 - pad);
       points = nodes.map(function (node, index) {
-        var ring = 0.28 + (index % 5) * 0.11;
+        var ring = 0.34 + (index % 4) * 0.14;
         var angle = spin + (index / nodes.length) * Math.PI * 2 + (index % 2) * 0.18;
-        var radius = Math.min(rect.width, rect.height) * ring;
-        var wobble = reduce ? 0 : Math.sin(time * 0.001 + index) * 4;
-        return {
-          node: node,
-          x: cx + Math.cos(angle) * (radius + wobble),
-          y: cy + Math.sin(angle * 1.08) * (radius * 0.72 + wobble),
-          r: node.count > 0 ? 4.2 + Math.min(5, node.count / 8) : 2.6,
-        };
+        var radius = Math.min(maxR, Math.min(rect.width, rect.height) * ring);
+        var wobble = reduce ? 0 : Math.sin(time * 0.001 + index) * 3;
+        var r = 5 + Math.min(6, node.count / 8);
+        var x = cx + Math.cos(angle) * (radius + wobble);
+        var y = cy + Math.sin(angle * 1.08) * (radius * 0.72 + wobble);
+        x = Math.min(rect.width - pad - r, Math.max(pad + r, x));
+        y = Math.min(rect.height - pad - r, Math.max(pad + r, y));
+        return { node: node, x: x, y: y, r: r };
       });
       return { cx: cx, cy: cy, w: rect.width, h: rect.height };
     }
@@ -395,36 +424,82 @@
         ctx.moveTo(box.cx, box.cy);
         ctx.quadraticCurveTo((box.cx + point.x) / 2 + 12, (box.cy + point.y) / 2 - 10, point.x, point.y);
         ctx.strokeStyle = severityColor(point.node.severity, palette);
-        ctx.globalAlpha = point.node.count > 0 ? 0.28 : 0.1;
+        ctx.globalAlpha = 0.28;
         ctx.lineWidth = 1;
         ctx.stroke();
         ctx.beginPath();
         ctx.fillStyle = severityColor(point.node.severity, palette);
-        ctx.globalAlpha = point.node.count > 0 ? 0.95 : 0.35;
+        ctx.globalAlpha = 0.95;
         ctx.arc(point.x, point.y, hover === index ? point.r + 1.6 : point.r, 0, Math.PI * 2);
         ctx.fill();
-        if (point.node.count > 0) {
-          ctx.beginPath();
-          ctx.strokeStyle = palette.cyan;
-          ctx.globalAlpha = 0.35;
-          ctx.arc(point.x, point.y, point.r + 4, 0, Math.PI * 2);
-          ctx.stroke();
-        }
-        if (point.node.count > 0 && index < 6) {
-          ctx.globalAlpha = 0.9;
-          ctx.fillStyle = palette.text;
-          ctx.font = "11px Plus Jakarta Sans, sans-serif";
-          var label = point.node.name;
-          var labelW = ctx.measureText(label).width;
-          var labelX = point.x > box.w * 0.5 ? point.x - point.r - 6 - labelW : point.x + point.r + 6;
-          if (labelX + labelW > box.w - 10) labelX = Math.max(8, box.w - 10 - labelW);
-          if (labelX < 8) labelX = 8;
-          var labelY = Math.min(box.h - 8, Math.max(14, point.y + 3));
-          ctx.fillText(label, labelX, labelY);
-        }
+        ctx.beginPath();
+        ctx.strokeStyle = palette.cyan;
+        ctx.globalAlpha = 0.35;
+        ctx.arc(point.x, point.y, point.r + 4, 0, Math.PI * 2);
+        ctx.stroke();
       });
+      drawLabels(box, palette);
       ctx.globalAlpha = 1;
       if (!reduce) requestAnimationFrame(draw);
+    }
+
+    function drawLabels(box, palette) {
+      ctx.font = "600 12.5px Plus Jakarta Sans, sans-serif";
+      var placed = [];
+      points.slice(0, 8).forEach(function (point) {
+        var label = point.node.name;
+        var labelW = ctx.measureText(label).width;
+        var candidates = [
+          { x: point.x + point.r + 8, y: point.y + 4 },
+          { x: point.x - point.r - 8 - labelW, y: point.y + 4 },
+          { x: point.x - labelW / 2, y: point.y - point.r - 10 },
+          { x: point.x - labelW / 2, y: point.y + point.r + 18 },
+          { x: point.x + point.r + 8, y: point.y - 10 },
+          { x: point.x + point.r + 8, y: point.y + 16 },
+          { x: point.x - point.r - 8 - labelW, y: point.y - 10 },
+          { x: point.x - point.r - 8 - labelW, y: point.y + 16 },
+        ];
+        var chosen = null;
+        for (var i = 0; i < candidates.length; i += 1) {
+          var boxLabel = clampLabel(candidates[i], labelW, box);
+          if (!overlaps(boxLabel, placed) && !hitsNode(boxLabel, point)) {
+            chosen = boxLabel;
+            break;
+          }
+        }
+        if (!chosen) return;
+        placed.push(chosen);
+        ctx.globalAlpha = 0.95;
+        ctx.fillStyle = palette.text;
+        ctx.fillText(label, chosen.x, chosen.y);
+      });
+    }
+
+    function clampLabel(candidate, labelW, box) {
+      var x = Math.min(box.w - 8 - labelW, Math.max(8, candidate.x));
+      var y = Math.min(box.h - 10, Math.max(16, candidate.y));
+      return { x: x, y: y, w: labelW, h: 14 };
+    }
+
+    function overlaps(a, placed) {
+      for (var i = 0; i < placed.length; i += 1) {
+        var b = placed[i];
+        if (a.x < b.x + b.w + 6 && a.x + a.w + 6 > b.x && a.y - a.h < b.y + 4 && a.y + 4 > b.y - b.h) return true;
+      }
+      return false;
+    }
+
+    function hitsNode(label, self) {
+      for (var i = 0; i < points.length; i += 1) {
+        var point = points[i];
+        if (point === self) continue;
+        var cx = Math.max(label.x, Math.min(point.x, label.x + label.w));
+        var cy = Math.max(label.y - label.h, Math.min(point.y, label.y));
+        var dx = point.x - cx;
+        var dy = point.y - cy;
+        if (dx * dx + dy * dy < (point.r + 6) * (point.r + 6)) return true;
+      }
+      return false;
     }
 
     function hit(event) {
@@ -440,7 +515,7 @@
       return found;
     }
 
-    function showTip(index, event) {
+    function showTip(index) {
       if (!tip) return;
       if (index < 0) {
         tip.hidden = true;
@@ -448,13 +523,13 @@
       }
       var node = points[index].node;
       tip.hidden = false;
-      tip.textContent = node.name + " · " + node.count + (node.count === 1 ? " advisory" : " advisories") + (node.count ? " · " + node.severity : "");
+      tip.textContent = node.name + " · " + node.count + (node.count === 1 ? " advisory" : " advisories") + " · " + node.severity;
     }
 
     canvas.addEventListener("mousemove", function (event) {
       hover = hit(event);
       canvas.classList.toggle("is-hot", hover >= 0);
-      showTip(hover, event);
+      showTip(hover);
       if (reduce) draw(performance.now());
     });
     canvas.addEventListener("mouseleave", function () {
@@ -474,8 +549,208 @@
     resize();
     draw(performance.now());
     window.addEventListener("resize", function () {
+      if (window.matchMedia("(max-width: 599px)").matches) return;
       resize();
       if (reduce) draw(performance.now());
     });
+  }
+
+  function initCopyButtons() {
+    document.addEventListener("click", function (event) {
+      var button = event.target && event.target.closest ? event.target.closest("[data-copy]") : null;
+      if (!button) return;
+      var value = button.getAttribute("data-copy") || "";
+      var label = button.querySelector("span");
+      function done() {
+        button.classList.add("is-copied");
+        if (label) label.textContent = "Copied";
+        window.setTimeout(function () {
+          button.classList.remove("is-copied");
+          if (label) label.textContent = "Copy";
+        }, 1400);
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(value).then(done).catch(function () { fallbackCopy(value, done); });
+      } else {
+        fallbackCopy(value, done);
+      }
+    });
+  }
+
+  function fallbackCopy(value, done) {
+    var area = document.createElement("textarea");
+    area.value = value;
+    area.setAttribute("readonly", "");
+    area.style.position = "fixed";
+    area.style.left = "-9999px";
+    document.body.appendChild(area);
+    area.select();
+    try { document.execCommand("copy"); } catch (error) { /* Clipboard can be blocked. */ }
+    document.body.removeChild(area);
+    done();
+  }
+
+  function initAffectedChecks() {
+    var panels = document.querySelectorAll("[data-affected-check]");
+    Array.prototype.forEach.call(panels, function (panel) {
+      var input = panel.querySelector("[data-version-input]");
+      var result = panel.querySelector("[data-version-result]");
+      var dataNode = panel.querySelector("[data-affected-data]");
+      if (!input || !result || !dataNode) return;
+      var rows = [];
+      try { rows = JSON.parse(dataNode.textContent || "[]"); } catch (error) { rows = []; }
+      function run() {
+        var version = input.value.trim();
+        if (!version) {
+          result.hidden = true;
+          result.textContent = "";
+          return;
+        }
+        var outcome = evaluateAffected(version, rows);
+        result.hidden = false;
+        result.setAttribute("data-status", outcome.status);
+        result.textContent = outcome.message;
+      }
+      input.addEventListener("input", run);
+    });
+  }
+
+  function evaluateAffected(version, rows) {
+    if (!parseVersion(version)) {
+      return { status: "unknown", message: "That version could not be parsed. Use a release like 0.36.0 or v1.8.0." };
+    }
+    if (!rows.length) {
+      return { status: "unknown", message: "No affected package rows are listed for this check." };
+    }
+    var sawAffected = false;
+    var sawUnknown = false;
+    var sawNoFix = false;
+    var sawUnparsed = false;
+    for (var i = 0; i < rows.length; i += 1) {
+      var row = rows[i];
+      var range = normalizeRange(row.vulnerableRange);
+      var fixed = row.fixedVersion ? String(row.fixedVersion).trim() : "";
+      if (!fixed) sawNoFix = true;
+      if (fixed && compareVersions(version, fixed) >= 0) continue;
+      if (!range) {
+        if (fixed) sawAffected = true;
+        else sawUnknown = true;
+        continue;
+      }
+      if (/^all versions\b/i.test(range)) {
+        sawAffected = true;
+        continue;
+      }
+      var clauses = parseRange(range);
+      if (!clauses) {
+        sawUnparsed = true;
+        sawUnknown = true;
+        continue;
+      }
+      var matched = true;
+      for (var c = 0; c < clauses.length; c += 1) {
+        if (!matchesClause(version, clauses[c])) matched = false;
+      }
+      if (matched) sawAffected = true;
+    }
+    if (sawAffected) {
+      return {
+        status: "affected",
+        message: sawNoFix
+          ? "This version is affected. No fix is listed for at least one matching advisory."
+          : "This version is affected.",
+      };
+    }
+    if (sawUnparsed) {
+      return { status: "unknown", message: "The affected range could not be parsed, so this version cannot be checked automatically." };
+    }
+    if (sawUnknown) {
+      return { status: "unknown", message: "This advisory does not list a range that can be checked." };
+    }
+    return { status: "not-affected", message: "This version is not affected." };
+  }
+
+  function normalizeRange(value) {
+    if (!value) return null;
+    var text = String(value).trim();
+    if (!text) return null;
+    text = text.replace(/>\s+=/g, ">=").replace(/<\s+=/g, "<=").replace(/=\s+=/g, "==");
+    text = text.replace(/(<=|>=|==|<|>)(?=[0-9A-Za-z])/g, "$1 ");
+    text = text.replace(/\s*,\s*/g, ", ").replace(/\s+/g, " ").trim();
+    return text;
+  }
+
+  function parseVersion(value) {
+    var trimmed = String(value || "").trim();
+    if (!trimmed) return null;
+    var stripped = trimmed.replace(/^[vV]/, "");
+    var match = /^(\d+(?:\.\d+)*)(?:[-_.]?(dev|a|alpha|b|beta|rc|c|pre|preview)[-_.]?(\d+)?)?(?:[-_.]?(post|r|rev)[-_.]?(\d+)?)?/i.exec(stripped);
+    if (!match) return null;
+    var release = match[1].split(".").map(function (part) { return Number(part); });
+    var preKind = normalizePre(match[2] || null);
+    return {
+      release: release,
+      pre: preKind ? { kind: preKind, n: match[3] ? Number(match[3]) : 0 } : null,
+      post: match[4] ? (match[5] ? Number(match[5]) : 0) : null,
+    };
+  }
+
+  function compareVersions(left, right) {
+    var a = parseVersion(left);
+    var b = parseVersion(right);
+    if (!a || !b) return !a && !b ? String(left).localeCompare(String(right)) : a ? 1 : -1;
+    var len = Math.max(a.release.length, b.release.length);
+    for (var i = 0; i < len; i += 1) {
+      var delta = (a.release[i] || 0) - (b.release[i] || 0);
+      if (delta !== 0) return delta < 0 ? -1 : 1;
+    }
+    var pre = comparePre(a, b);
+    if (pre !== 0) return pre;
+    var postDelta = (a.post || 0) - (b.post || 0);
+    return postDelta === 0 ? 0 : postDelta < 0 ? -1 : 1;
+  }
+
+  function comparePre(a, b) {
+    var rank = { dev: 0, a: 1, b: 2, rc: 3 };
+    if (!a.pre && !b.pre) return 0;
+    if (!a.pre && b.pre) return 1;
+    if (a.pre && !b.pre) return -1;
+    var delta = rank[a.pre.kind] - rank[b.pre.kind];
+    if (delta !== 0) return delta < 0 ? -1 : 1;
+    return a.pre.n === b.pre.n ? 0 : a.pre.n < b.pre.n ? -1 : 1;
+  }
+
+  function normalizePre(value) {
+    if (!value) return null;
+    var folded = String(value).toLowerCase();
+    if (folded === "dev") return "dev";
+    if (folded === "a" || folded === "alpha") return "a";
+    if (folded === "b" || folded === "beta") return "b";
+    if (folded === "rc" || folded === "c" || folded === "pre" || folded === "preview") return "rc";
+    return null;
+  }
+
+  function parseRange(range) {
+    var parts = range.split(",").map(function (part) { return part.trim(); }).filter(Boolean);
+    if (!parts.length) return null;
+    var clauses = [];
+    for (var i = 0; i < parts.length; i += 1) {
+      var match = /^(<=|>=|<|>|=|==)?\s*(.+)$/.exec(parts[i]);
+      if (!match) return null;
+      var op = match[1] === "==" ? "=" : (match[1] || "=");
+      var version = (match[2] || "").trim();
+      if (!parseVersion(version)) return null;
+      clauses.push({ op: op, version: version });
+    }
+    return clauses;
+  }
+
+  function matchesClause(version, clause) {
+    var cmp = compareVersions(version, clause.version);
+    if (clause.op === "<") return cmp < 0;
+    if (clause.op === "<=") return cmp <= 0;
+    if (clause.op === ">") return cmp > 0;
+    if (clause.op === ">=") return cmp >= 0;
+    return cmp === 0;
   }
 })();

@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { pathToFileURL } from "node:url";
 import { assembleDataset } from "./normalize.js";
+import { fillTitleCache } from "./titles.js";
 import { fetchGithubAdvisories } from "./sources/github.js";
 import { enrichWithNvd } from "./sources/nvd.js";
 import { fetchOsvAdvisories } from "./sources/osv.js";
@@ -29,6 +30,7 @@ export async function collectAdvisories(options: {
     }),
   ]);
   const dataset = assembleDataset([...osv, ...github], watchlist, now, options.lookbackDays);
+  await fillTitleCache(dataset.advisories.map((advisory) => advisory.title));
   if (options.nvdEnrich) {
     const result = await enrichWithNvd({ advisories: dataset.advisories, apiKey: options.nvdApiKey });
     console.error(`nvd enriched=${result.enriched} failed=${result.failed}`);
