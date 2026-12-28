@@ -1,4 +1,6 @@
 import { createHash } from "node:crypto";
+import { stripRepeatedAdvisorySections } from "./details.js";
+import { canonicalEcosystem } from "./ecosystems.js";
 import { escapeHtml, formatDate } from "./format.js";
 import { categoryIcon, icon } from "./icons.js";
 import { listedDataset } from "./listed.js";
@@ -6,7 +8,9 @@ import { oneLine } from "./normalize.js";
 import { renderOverview, renderSeverityMeter, severityPhrase, tallySeverities } from "./overview.js";
 import { advisoryOgPath, advisoryShareTitle, labelSeverity } from "./share.js";
 import { renderActivityRail, renderHero } from "./swarm.js";
+import { displayTitle, renderTitleHtml } from "./titles.js";
 import type { Advisory, Dataset, Watchlist, WatchProject } from "./types.js";
+import { minimumSafeUpgrades, normalizeRange, upgradeCommand } from "./versions.js";
 
 export const SITE_ORIGIN = "https://patchmageddon.ai";
 export const HOME_PAGE_SIZE = 40;
@@ -105,7 +109,7 @@ export function renderHome(dataset: Dataset, watchlist: Watchlist, assets: { css
       <noscript class="noscript">Search and filters need JavaScript. The list below is the newest ${Math.min(HOME_PAGE_SIZE, dataset.advisories.length)} advisories. The full feed is in <a href="/rss.xml">RSS</a> and <a href="/advisories.json">JSON</a>.</noscript>
       ${filters(watchlist, { action: "/" })}
       <p class="shown" data-shown>${dataset.advisories.length} advisories</p>
-      <p class="empty" data-empty hidden>Nothing matches. Clear severity, category, or the search box.</p>
+      <p class="empty" data-empty hidden>Nothing matches. Clear the active filters or the search box.</p>
       <ol class="feed" id="feed">
         ${visible.map((advisory) => renderCard(advisory, watchlist)).join("\n")}
       </ol>
@@ -131,22 +135,47 @@ export function renderAdvisory(
   options: { ogImage?: string } = {},
 ): string {
   const projects = projectsFor(advisory, watchlist);
-  const description = metaText(`${advisory.summary} ${fixedLabel(advisory)}`);
+  const title = displayTitle(advisory.title);
+  const details = stripRepeatedAdvisorySections(advisory.details);
+  const description = metaText(`${displayTitle(advisory.summary)} ${fixedLabel(advisory)}`);
+  const affectedJson = escapeHtml(JSON.stringify(advisory.affected.map((row) => ({
+    packageName: row.packageName,
+    ecosystem: canonicalEcosystem(row.ecosystem),
+    vulnerableRange: normalizeRange(row.vulnerableRange),
+    fixedVersion: row.fixedVersion,
+  }))));
+  const commands = unique(
+    advisory.affected
+      .map((row) => {
+        const version = row.fixedVersion;
+        if (!version) return null;
+        return upgradeCommand(canonicalEcosystem(row.ecosystem), row.packageName, version);
+      })
+      .filter((value): value is string => Boolean(value)),
+  );
   const body = `
     <p class="crumb"><a href="/">Advisories</a> / ${escapeHtml(advisory.id)}</p>
     <div class="item-top">
       <span class="pill sev-${advisory.severity}">${escapeHtml(labelSeverity(advisory.severity))}${advisory.withdrawnAt ? `<span class="withdrawn">Withdrawn</span>` : ""}</span>
       <time class="when" datetime="${escapeHtml(advisory.publishedAt)}">${escapeHtml(formatDate(advisory.publishedAt))}</time>
     </div>
-    <h1>${escapeHtml(advisory.title)}</h1>
+    <h1>${renderTitleHtml(advisory.title)}</h1>
     <p class="ids">
-      ${advisory.ghsaId ? `<a class="mono" href="${escapeHtml(githubAdvisoryUrl(advisory.ghsaId))}">${escapeHtml(advisory.ghsaId)}</a>` : ""}
-      ${advisory.cveId ? `<a class="mono" href="https://nvd.nist.gov/vuln/detail/${escapeHtml(advisory.cveId)}">${escapeHtml(advisory.cveId)}</a>` : ""}
+      ${advisory.ghsaId ? `<span class="id-chip"><a class="mono" href="${escapeHtml(githubAdvisoryUrl(advisory.ghsaId))}">${escapeHtml(advisory.ghsaId)}</a>${copyButton(advisory.ghsaId, "Copy GHSA id")}</span>` : ""}
+      ${advisory.cveId ? `<span class="id-chip"><a class="mono" href="https://nvd.nist.gov/vuln/detail/${escapeHtml(advisory.cveId)}">${escapeHtml(advisory.cveId)}</a>${copyButton(advisory.cveId, "Copy CVE id")}</span>` : ""}
       ${advisory.cvssScore !== null ? `<span class="mono">CVSS ${advisory.cvssScore.toFixed(1)}</span>` : ""}
     </p>
     <section class="section callout">
       <h2>What to do</h2>
       <div class="prose">${renderWhatToDo(advisory.whatToDo)}</div>
+      ${commands.map((command) => `<p class="copy-row"><code class="mono">${escapeHtml(command)}</code>${copyButton(command, "Copy upgrade command")}</p>`).join("")}
+    </section>
+    <section class="section callout check-panel" data-affected-check>
+      <h2>Am I affected?</h2>
+      <p class="lede">Type the version you run. The check uses the ranges on this page.</p>
+      <label class="field"><span>Your version</span><input type="text" data-version-input placeholder="0.36.0" autocomplete="off" spellcheck="false"></label>
+      <p class="check-result" data-version-result hidden></p>
+      <div hidden data-affected-data>${affectedJson}</div>
     </section>
     <section class="section">
       <h2>Affected</h2>
@@ -162,13 +191,14 @@ export function renderAdvisory(
                 const projectCell = project
                   ? `<a href="/projects/${escapeHtml(project.id)}/">${escapeHtml(project.name)}</a>`
                   : escapeHtml(row.projectId);
+                const rangeText = normalizeRange(row.vulnerableRange);
                 const fixed = row.fixedVersion
                   ? `<span class="mono">${escapeHtml(row.fixedVersion)}</span>`
                   : `<span class="muted">Not listed</span>`;
-                const range = row.vulnerableRange
-                  ? escapeHtml(row.vulnerableRange)
+                const range = rangeText
+                  ? escapeHtml(rangeText)
                   : `<span class="muted">Not listed</span>`;
-                return `<tr><td data-label="Package">${escapeHtml(row.packageName)} <span class="mono">${escapeHtml(row.ecosystem)}</span></td><td data-label="Affected versions">${range}</td><td data-label="Fixed in">${fixed}</td><td data-label="Project">${projectCell}</td></tr>`;
+                return `<tr><td data-label="Package">${escapeHtml(row.packageName)} <span class="mono">${escapeHtml(canonicalEcosystem(row.ecosystem))}</span></td><td data-label="Affected versions">${range}</td><td data-label="Fixed in">${fixed}</td><td data-label="Project">${projectCell}</td></tr>`;
               })
               .join("")}
           </tbody>
@@ -176,10 +206,10 @@ export function renderAdvisory(
       </div>
     </section>
     ${
-      advisory.details
+      details
         ? `<section class="section">
       <h2>What it means</h2>
-      <div class="md">${renderMarkdown(advisory.details)}</div>
+      <div class="md">${renderMarkdown(details)}</div>
     </section>`
         : ""
     }
@@ -194,10 +224,10 @@ export function renderAdvisory(
   const jsonLd = JSON.stringify({
     "@context": "https://schema.org",
     "@type": "Article",
-    headline: advisory.title,
+    headline: title,
     datePublished: advisory.publishedAt,
     dateModified: advisory.updatedAt,
-    description: advisory.summary,
+    description: displayTitle(advisory.summary),
     url: `${SITE_ORIGIN}/advisories/${advisory.id}/`,
   });
   const html = renderPage(
@@ -219,10 +249,26 @@ export function renderProject(project: WatchProject, dataset: Dataset, watchlist
   dataset = listedDataset(dataset);
   const advisories = dataset.advisories.filter((advisory) => advisory.projectIds.includes(project.id));
   const category = watchlist.categories.find((item) => item.id === project.category);
-  const packages = project.packages.map((pkg) => `${pkg.name} (${pkg.ecosystem})`).join(", ");
+  const packages = project.packages.map((pkg) => `${pkg.name} (${canonicalEcosystem(pkg.ecosystem)})`).join(", ");
   const counts = tallySeverities(advisories);
   const phrase = severityPhrase(counts);
   const rssPath = `/projects/${project.id}/rss.xml`;
+  const upgrades = minimumSafeUpgrades(advisories, project.id);
+  const affectedJson = escapeHtml(
+    JSON.stringify(
+      advisories.flatMap((advisory) =>
+        advisory.affected
+          .filter((row) => row.projectId === project.id)
+          .map((row) => ({
+            advisoryId: advisory.id,
+            packageName: row.packageName,
+            ecosystem: canonicalEcosystem(row.ecosystem),
+            vulnerableRange: normalizeRange(row.vulnerableRange),
+            fixedVersion: row.fixedVersion,
+          })),
+      ),
+    ),
+  );
   const body = `
     <p class="crumb"><a href="/projects/">Projects</a> / ${escapeHtml(project.name)}</p>
     <h1>${escapeHtml(project.name)}</h1>
@@ -231,14 +277,42 @@ export function renderProject(project: WatchProject, dataset: Dataset, watchlist
     <p class="status">${category ? escapeHtml(category.name) : ""}. <a href="${escapeHtml(project.homepage)}">Project site</a>${project.repo ? `. <a href="https://github.com/${escapeHtml(project.repo)}">${escapeHtml(project.repo)}</a>` : ""}. ${advisories.length} ${advisories.length === 1 ? "advisory" : "advisories"} since ${escapeHtml(formatDate(dataset.windowStart))}. <a href="${escapeHtml(rssPath)}">RSS</a>.</p>
     ${packages ? `<p class="status">Watched packages: ${escapeHtml(packages)}.</p>` : ""}
     ${
+      upgrades.length > 0
+        ? `<section class="section callout">
+      <h2>Upgrade to fix listed advisories</h2>
+      <ul class="upgrade-list">
+        ${upgrades
+          .map((upgrade) => {
+            const command = upgrade.command
+              ? `<p class="copy-row"><code class="mono">${escapeHtml(upgrade.command)}</code>${copyButton(upgrade.command, "Copy upgrade command")}</p>`
+              : "";
+            return `<li><p>${escapeHtml(upgrade.phrase)}</p>${command}</li>`;
+          })
+          .join("")}
+      </ul>
+    </section>`
+        : ""
+    }
+    ${
+      advisories.length > 0
+        ? `<section class="section callout check-panel" data-affected-check>
+      <h2>Am I affected?</h2>
+      <p class="lede">Type the version you run. The check uses the ranges listed for this project.</p>
+      <label class="field"><span>Your version</span><input type="text" data-version-input placeholder="0.36.0" autocomplete="off" spellcheck="false"></label>
+      <p class="check-result" data-version-result hidden></p>
+      <div hidden data-affected-data>${affectedJson}</div>
+    </section>`
+        : ""
+    }
+    ${
       advisories.length === 0
         ? `<p class="empty">${escapeHtml(project.name)} has no advisories published in the last ${dataset.lookbackDays} days.</p>`
         : `<section class="feed-section" data-generated-at="${escapeHtml(dataset.generatedAt)}" data-project-lock="${escapeHtml(project.id)}">
       <noscript class="noscript">Search and filters need JavaScript. The list below is every advisory for this project.</noscript>
       ${filters(watchlist, { action: `/projects/${project.id}/`, compact: true })}
       <p class="shown" data-shown>${advisories.length} ${advisories.length === 1 ? "advisory" : "advisories"}</p>
-      <p class="empty" data-empty hidden>Nothing matches. Clear severity or the search box.</p>
-      <ol class="feed" id="feed">${advisories.map((advisory) => renderCard(advisory, watchlist)).join("")}</ol>
+      <p class="empty" data-empty hidden>Nothing matches. Clear the active filters or the search box.</p>
+      <ol class="feed" id="feed">${advisories.map((advisory) => renderCard(advisory, watchlist, { hideProject: project.id })).join("")}</ol>
     </section>`
     }
   `;
@@ -278,7 +352,7 @@ export function renderProjects(dataset: Dataset, watchlist: Watchlist, assets: {
       description: "Projects watched for security advisories across MCP, agent frameworks, gateways, model servers, and Kubernetes.",
       path: "/projects/",
       nav: "projects",
-      body: `<h1>Projects</h1><p class="lede">The watchlist is a single file, watchlist.json. Counts are advisories from the last ${dataset.lookbackDays} days.</p>${groups}`,
+      body: `<h1>Projects</h1><p class="lede">These are the MCP servers, agent frameworks, gateways, model servers, and cluster tools this site watches. Counts are advisories from the last ${dataset.lookbackDays} days.</p>${groups}`,
     },
     assets,
   );
@@ -339,12 +413,12 @@ export function renderRss(dataset: Dataset, options: { title?: string; link?: st
     .map((advisory) => {
       const link = `${SITE_ORIGIN}/advisories/${encodeURIComponent(advisory.id)}/`;
       return `    <item>
-      <title>${escapeXml(advisory.title)}</title>
+      <title>${escapeXml(displayTitle(advisory.title))}</title>
       <link>${escapeXml(link)}</link>
       <guid isPermaLink="true">${escapeXml(link)}</guid>
       <pubDate>${escapeXml(new Date(advisory.publishedAt).toUTCString())}</pubDate>
       <category>${escapeXml(advisory.severity)}</category>
-      <description>${escapeXml(`${advisory.summary}\n\n${advisory.whatToDo}`)}</description>
+      <description>${escapeXml(`${displayTitle(advisory.summary)}\n\n${advisory.whatToDo}`)}</description>
     </item>`;
     })
     .join("\n");
@@ -367,12 +441,12 @@ export function renderAtom(dataset: Dataset): string {
     .map((advisory) => {
       const link = `${SITE_ORIGIN}/advisories/${encodeURIComponent(advisory.id)}/`;
       return `  <entry>
-    <title>${escapeXml(advisory.title)}</title>
+    <title>${escapeXml(displayTitle(advisory.title))}</title>
     <id>${escapeXml(link)}</id>
     <link href="${escapeXml(link)}"/>
     <updated>${escapeXml(advisory.updatedAt)}</updated>
     <published>${escapeXml(advisory.publishedAt)}</published>
-    <summary>${escapeXml(`${advisory.summary}\n\n${advisory.whatToDo}`)}</summary>
+    <summary>${escapeXml(`${displayTitle(advisory.summary)}\n\n${advisory.whatToDo}`)}</summary>
   </entry>`;
     })
     .join("\n");
@@ -398,8 +472,8 @@ export function renderPublicJson(dataset: Dataset, watchlist: Watchlist): string
     advisories: dataset.advisories.map((advisory) => ({
       id: advisory.id,
       url: `${SITE_ORIGIN}/advisories/${advisory.id}/`,
-      title: advisory.title,
-      summary: advisory.summary,
+      title: displayTitle(advisory.title),
+      summary: displayTitle(advisory.summary),
       severity: advisory.severity,
       cvssScore: advisory.cvssScore,
       publishedAt: advisory.publishedAt,
@@ -431,8 +505,8 @@ export function renderFeedIndex(dataset: Dataset, watchlist: Watchlist): string 
       const projects = projectsFor(advisory, watchlist);
       const categories = unique(projects.map((project) => project.category));
       const search = [
-        advisory.title,
-        advisory.summary,
+        displayTitle(advisory.title),
+        displayTitle(advisory.summary),
         advisory.id,
         advisory.cveId ?? "",
         advisory.ghsaId ?? "",
@@ -445,7 +519,8 @@ export function renderFeedIndex(dataset: Dataset, watchlist: Watchlist): string 
         .toLowerCase();
       return {
         id: advisory.id,
-        title: advisory.title,
+        title: displayTitle(advisory.title),
+        titleHtml: renderTitleHtml(advisory.title),
         severity: advisory.severity,
         publishedAt: advisory.publishedAt,
         publishedLabel: formatDate(advisory.publishedAt),
@@ -518,12 +593,13 @@ export function renderRedirects(): string {
 `;
 }
 
-function renderCard(advisory: Advisory, watchlist: Watchlist): string {
+function renderCard(advisory: Advisory, watchlist: Watchlist, options: { hideProject?: string } = {}): string {
   const projects = projectsFor(advisory, watchlist);
   const categories = unique(projects.map((project) => project.category));
+  const title = displayTitle(advisory.title);
   const search = [
-    advisory.title,
-    advisory.summary,
+    title,
+    displayTitle(advisory.summary),
     advisory.id,
     advisory.cveId ?? "",
     advisory.ghsaId ?? "",
@@ -540,9 +616,12 @@ function renderCard(advisory: Advisory, watchlist: Watchlist): string {
       <a class="pill sev-${advisory.severity}" href="/advisories/${escapeHtml(advisory.id)}/">${escapeHtml(labelSeverity(advisory.severity))}</a>
       <time class="when" datetime="${escapeHtml(advisory.publishedAt)}">${escapeHtml(formatDate(advisory.publishedAt))}</time>
     </div>
-    <h2><a href="/advisories/${escapeHtml(advisory.id)}/">${escapeHtml(advisory.title)}</a></h2>
+    <h2><a href="/advisories/${escapeHtml(advisory.id)}/">${renderTitleHtml(advisory.title)}</a></h2>
     <p class="item-meta">
-      ${projects.map((project) => `<a href="/projects/${escapeHtml(project.id)}/">${escapeHtml(project.name)}</a>`).join("")}
+      ${projects
+        .filter((project) => project.id !== options.hideProject)
+        .map((project) => `<a href="/projects/${escapeHtml(project.id)}/">${escapeHtml(project.name)}</a>`)
+        .join("")}
       <span>${escapeHtml(fixedLabel(advisory))}</span>
       <span class="mono">${escapeHtml(advisory.cveId ?? advisory.id)}</span>
     </p>
@@ -576,9 +655,7 @@ function filters(watchlist: Watchlist, options: { action: string; compact?: bool
     ? ""
     : `      <label class="field"><span>${icon("filter", "icon icon-ice")} Category</span><select name="category" data-category>${categories}</select></label>
       <label class="field"><span>${icon("layers", "icon icon-teal")} Project</span><select name="project" data-project>${projects}</select></label>`;
-  const windowFields = options.compact
-    ? ""
-    : `<div class="filter-row">
+  const windowFields = `<div class="filter-row">
       <label class="field"><span>${icon("clock", "icon icon-peri")} Time window</span><select name="window" data-window>
         <option value="all">All</option>
         <option value="week">This week</option>
@@ -588,7 +665,7 @@ function filters(watchlist: Watchlist, options: { action: string; compact?: bool
       <label class="field"><span>${icon("patch", "icon icon-teal")} Patch status</span><select name="patch" data-patch>
         <option value="all">All</option>
         <option value="patched">Patched</option>
-        <option value="unpatched">No fixed version yet</option>
+        <option value="unpatched">${options.compact ? "No patch yet" : "No fixed version yet"}</option>
       </select></label>
     </div>`;
   return `<form class="filters" data-filters action="${escapeHtml(options.action)}" method="get">
@@ -691,7 +768,9 @@ function inlineMarkdown(raw: string): string {
 }
 
 function renderWhatToDo(text: string): string {
-  const lines = text.split("\n");
+  const lines = text.split("\n").map((line) =>
+    line.replace(/Affected versions: ([^.]+)\./g, (_, range: string) => `Affected versions: ${normalizeRange(range) ?? range}.`),
+  );
   let html = "";
   let inList = false;
   for (const line of lines) {
@@ -759,6 +838,10 @@ function linkLabel(url: string): string {
 
 function unique(values: string[]): string[] {
   return [...new Set(values)];
+}
+
+function copyButton(value: string, label: string): string {
+  return `<button type="button" class="copy-button" data-copy="${escapeHtml(value)}" aria-label="${escapeHtml(label)}">${icon("copy", "icon icon-ice")}<span>Copy</span></button>`;
 }
 
 function escapeXml(value: string): string {

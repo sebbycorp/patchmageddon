@@ -1,4 +1,6 @@
+import { canonicalEcosystem } from "./ecosystems.js";
 import { isListedAdvisory } from "./listed.js";
+import { normalizeRange } from "./versions.js";
 import type {
   Advisory,
   AffectedPackage,
@@ -57,14 +59,14 @@ export function buildWhatToDo(affected: AffectedPackage[]): string {
   if (fixed.length > 0) {
     lines.push("Upgrade to a patched release:");
     for (const row of fixed) {
-      const range = row.vulnerableRange ? ` Affected versions: ${row.vulnerableRange}.` : "";
+      const range = row.vulnerableRange ? ` Affected versions: ${normalizeRange(row.vulnerableRange) ?? row.vulnerableRange}.` : "";
       lines.push(`- ${row.packageName} (${row.ecosystem}) to ${row.fixedVersion} or later.${range}`);
     }
   }
   if (open.length > 0) {
     lines.push(fixed.length > 0 ? "No patched version is listed for:" : "No patched version is listed yet.");
     for (const row of open) {
-      const range = row.vulnerableRange ? ` Affected versions: ${row.vulnerableRange}.` : "";
+      const range = row.vulnerableRange ? ` Affected versions: ${normalizeRange(row.vulnerableRange) ?? row.vulnerableRange}.` : "";
       lines.push(`- ${row.packageName} (${row.ecosystem}).${range}`);
     }
     lines.push("Read the advisory and apply the mitigation it describes.");
@@ -339,8 +341,8 @@ function assignAffected(
           projectId,
           ecosystem: canonicalDisplayEcosystem(named.ecosystem),
           packageName: named.packageName,
-          vulnerableRange: pkg.vulnerableRange,
-          fixedVersion: inferFixedVersion(pkg.vulnerableRange, pkg.fixedVersion),
+          vulnerableRange: normalizeRange(pkg.vulnerableRange),
+          fixedVersion: inferFixedVersion(normalizeRange(pkg.vulnerableRange), pkg.fixedVersion),
           source: matches.length > 0 ? pkg.source : raw.source,
         });
       }
@@ -393,29 +395,14 @@ function dedupeAffected(rows: TaggedAffected[]): AffectedPackage[] {
 
 export function inferFixedVersion(vulnerableRange: string | null, fixedVersion: string | null): string | null {
   if (fixedVersion) return fixedVersion;
-  if (!vulnerableRange) return null;
-  const match = /(?:^|,\s*)<\s*([^\s,]+)\s*$/.exec(vulnerableRange);
+  const range = normalizeRange(vulnerableRange);
+  if (!range) return null;
+  const match = /(?:^|,\s*)<\s*([^\s,]+)\s*$/.exec(range);
   return match?.[1] ?? null;
 }
 
 function canonicalDisplayEcosystem(value: string): string {
-  const folded = value.trim().toLowerCase();
-  const map: Record<string, string> = {
-    pypi: "PyPI",
-    pip: "PyPI",
-    npm: "npm",
-    go: "Go",
-    nuget: "NuGet",
-    rust: "crates.io",
-    "crates.io": "crates.io",
-    maven: "Maven",
-    rubygems: "RubyGems",
-    composer: "Packagist",
-    packagist: "Packagist",
-    git: "GIT",
-    github: "GitHub",
-  };
-  return map[folded] ?? value;
+  return canonicalEcosystem(value);
 }
 
 function normalizeIdentifier(id: string): string {

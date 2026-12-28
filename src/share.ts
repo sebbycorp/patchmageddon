@@ -1,3 +1,4 @@
+import { displayTitle } from "./titles.js";
 import type { Advisory, Watchlist } from "./types.js";
 
 export function labelSeverity(severity: string): string {
@@ -19,7 +20,7 @@ export function advisoryProjectName(advisory: Advisory, watchlist: Watchlist): s
 }
 
 export function advisoryShareTitle(advisory: Advisory, watchlist: Watchlist): string {
-  return `${advisoryProjectName(advisory, watchlist)} · ${labelSeverity(advisory.severity)} · ${shortSummary(advisory.title)} · patchmageddon`;
+  return `${advisoryProjectName(advisory, watchlist)} · ${labelSeverity(advisory.severity)} · ${shortSummary(displayTitle(advisory.title).replace(/`/g, ""))} · patchmageddon`;
 }
 
 export function listedFixedVersion(advisory: Advisory): string | null {
