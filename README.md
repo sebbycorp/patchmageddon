@@ -1,6 +1,6 @@
 # patchmageddon
 
-Patchmageddon is a static site of security advisories for the AI agent stack. It covers MCP SDKs and servers, agent frameworks, LLM gateways, model servers, and Kubernetes and Envoy. The domain is [patchmageddon.ai](https://patchmageddon.ai).
+Patchmageddon is a static site of patch status and security advisories for the AI agent stack. It covers MCP SDKs and servers, agent frameworks, LLM gateways, model servers, and Kubernetes and Envoy. The domain is [patchmageddon.ai](https://patchmageddon.ai). The home page is a status board: one tile per watched project, with whether to act and which version to run. The full advisory feed is at `/advisories/`.
 
 A daily GitHub Action fetches the GitHub Advisory Database and OSV.dev, writes `data/advisories.json` when the list changes, builds the site, and deploys it to Cloudflare Workers static assets.
 

@@ -71,7 +71,7 @@ describe("overview", () => {
     expect(html).toContain("The busiest week starts 2 Nov 2026, with 1 advisory.");
     expect(html).toContain("This week counts the 7 days before 15 Dec 2026.");
     expect(html).toContain('href="/projects/vllm/"');
-    expect(html).toContain('href="/?severity=high#feed"');
+    expect(html).toContain('href="/advisories/?severity=high#feed"');
     expect(html).toContain('data-feed-filter="severity"');
     expect(html).toContain("1 advisory includes a patched version for every affected package.");
     expect(html).not.toContain("<script>");

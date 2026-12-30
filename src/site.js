@@ -28,6 +28,8 @@
 
   initCopyButtons();
   initAffectedChecks();
+  initBoard();
+  redirectLegacyFeedQuery();
 
   var form = document.querySelector("[data-filters]");
   if (!form) return;
@@ -291,8 +293,6 @@
     }
   }
 
-  initSwarm();
-
   if (indexUrl) {
     fetch(indexUrl)
       .then(function (response) { return response.json(); })
@@ -319,246 +319,101 @@
     start();
   }
 
-  function initSwarm() {
-    var canvas = document.getElementById("swarm");
-    var dataNode = document.getElementById("swarm-data");
-    var tip = document.querySelector("[data-swarm-tip]");
-    if (!canvas || !dataNode || !canvas.getContext) return;
-    if (window.matchMedia("(max-width: 599px)").matches) return;
-    var payload;
-    try {
-      payload = JSON.parse(dataNode.textContent || "{}");
-    } catch (error) {
-      return;
-    }
-    var nodes = (payload.nodes || []).filter(function (node) { return node && node.id && node.count > 0; });
-    if (!nodes.length) return;
-    var ctx = canvas.getContext("2d");
-    var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    var hover = -1;
-    var points = [];
-    var startAt = performance.now();
+  function redirectLegacyFeedQuery() {
+    if (window.location.pathname !== "/" && window.location.pathname !== "") return;
+    var params = new URLSearchParams(window.location.search);
+    var keys = ["severity", "project", "window", "patch"];
+    var hit = keys.some(function (key) { return params.has(key); });
+    if (!hit && params.get("category") && !document.querySelector("[data-board]")) hit = true;
+    if (!hit) return;
+    if (document.querySelector("[data-board]") && !params.has("severity") && !params.has("project") && !params.has("window") && !params.has("patch")) return;
+    window.location.replace("/advisories/" + window.location.search + window.location.hash);
+  }
 
-    function colors() {
-      var styles = getComputedStyle(root);
-      return {
-        cyan: styles.getPropertyValue("--cyan").trim() || "#5ee7ff",
-        ice: styles.getPropertyValue("--ice").trim() || "#9ad8ff",
-        amber: styles.getPropertyValue("--amber").trim() || "#f5c16c",
-        teal: styles.getPropertyValue("--teal").trim() || "#5eead4",
-        peri: styles.getPropertyValue("--peri").trim() || "#a5b4fc",
-        text: styles.getPropertyValue("--text").trim() || "#e7f3ff",
-      };
-    }
+  function initBoard() {
+    var board = document.querySelector("[data-board]");
+    var form = document.querySelector("[data-board-filters]");
+    if (!board || !form) return;
+    var search = form.querySelector("[data-board-search]");
+    var tiles = Array.prototype.slice.call(board.querySelectorAll("[data-board-tile]"));
+    var shown = board.querySelector("[data-board-shown]");
+    var empty = board.querySelector("[data-board-empty]");
+    var status = "all";
+    var category = "all";
 
-    function severityColor(severity, palette) {
-      if (severity === "critical" || severity === "high") return palette.amber;
-      if (severity === "medium") return palette.ice;
-      if (severity === "low") return palette.teal;
-      return palette.peri;
-    }
-
-    function resize() {
-      var rect = canvas.getBoundingClientRect();
-      var ratio = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.max(1, Math.floor(rect.width * ratio));
-      canvas.height = Math.max(1, Math.floor(rect.height * ratio));
-      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-    }
-
-    function layout(time) {
-      var rect = canvas.getBoundingClientRect();
-      var pad = 36;
-      var cx = rect.width / 2;
-      var cy = rect.height / 2;
-      var spin = reduce ? 0 : time * 0.00012;
-      var maxR = Math.max(24, Math.min(rect.width, rect.height) / 2 - pad);
-      points = nodes.map(function (node, index) {
-        var ring = 0.34 + (index % 4) * 0.14;
-        var angle = spin + (index / nodes.length) * Math.PI * 2 + (index % 2) * 0.18;
-        var radius = Math.min(maxR, Math.min(rect.width, rect.height) * ring);
-        var wobble = reduce ? 0 : Math.sin(time * 0.001 + index) * 3;
-        var r = 5 + Math.min(6, node.count / 8);
-        var x = cx + Math.cos(angle) * (radius + wobble);
-        var y = cy + Math.sin(angle * 1.08) * (radius * 0.72 + wobble);
-        x = Math.min(rect.width - pad - r, Math.max(pad + r, x));
-        y = Math.min(rect.height - pad - r, Math.max(pad + r, y));
-        return { node: node, x: x, y: y, r: r };
-      });
-      return { cx: cx, cy: cy, w: rect.width, h: rect.height };
-    }
-
-    function draw(time) {
-      var palette = colors();
-      var box = layout(time - startAt);
-      ctx.clearRect(0, 0, box.w, box.h);
-      var glow = ctx.createRadialGradient(box.cx, box.cy, 4, box.cx, box.cy, Math.min(box.w, box.h) * 0.28);
-      glow.addColorStop(0, "rgba(232, 248, 255, 0.55)");
-      glow.addColorStop(0.18, "rgba(94, 231, 255, 0.28)");
-      glow.addColorStop(1, "rgba(94, 231, 255, 0)");
-      ctx.fillStyle = glow;
-      ctx.beginPath();
-      ctx.arc(box.cx, box.cy, Math.min(box.w, box.h) * 0.28, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.save();
-      ctx.translate(box.cx, box.cy);
-      for (var arm = 0; arm < 28; arm += 1) {
-        ctx.beginPath();
-        ctx.strokeStyle = palette.cyan;
-        ctx.globalAlpha = 0.1 + (arm % 4) * 0.035;
-        ctx.lineWidth = arm % 5 === 0 ? 1.4 : 1;
-        for (var t = 0; t < 56; t += 1) {
-          var a = (reduce ? 0 : time * 0.00028) + arm * 0.224 + t * 0.11;
-          var rad = 6 + t * 2.7;
-          var x = Math.cos(a) * rad;
-          var y = Math.sin(a) * rad * 0.62;
-          if (t === 0) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
-        }
-        ctx.stroke();
-      }
-      ctx.restore();
-      ctx.globalAlpha = 1;
-      points.forEach(function (point, index) {
-        ctx.beginPath();
-        ctx.moveTo(box.cx, box.cy);
-        ctx.quadraticCurveTo((box.cx + point.x) / 2 + 12, (box.cy + point.y) / 2 - 10, point.x, point.y);
-        ctx.strokeStyle = severityColor(point.node.severity, palette);
-        ctx.globalAlpha = 0.28;
-        ctx.lineWidth = 1;
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.fillStyle = severityColor(point.node.severity, palette);
-        ctx.globalAlpha = 0.95;
-        ctx.arc(point.x, point.y, hover === index ? point.r + 1.6 : point.r, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.beginPath();
-        ctx.strokeStyle = palette.cyan;
-        ctx.globalAlpha = 0.35;
-        ctx.arc(point.x, point.y, point.r + 4, 0, Math.PI * 2);
-        ctx.stroke();
-      });
-      drawLabels(box, palette);
-      ctx.globalAlpha = 1;
-      if (!reduce) requestAnimationFrame(draw);
-    }
-
-    function drawLabels(box, palette) {
-      ctx.font = "600 12.5px Plus Jakarta Sans, sans-serif";
-      var placed = [];
-      points.slice(0, 8).forEach(function (point) {
-        var label = point.node.name;
-        var labelW = ctx.measureText(label).width;
-        var candidates = [
-          { x: point.x + point.r + 8, y: point.y + 4 },
-          { x: point.x - point.r - 8 - labelW, y: point.y + 4 },
-          { x: point.x - labelW / 2, y: point.y - point.r - 10 },
-          { x: point.x - labelW / 2, y: point.y + point.r + 18 },
-          { x: point.x + point.r + 8, y: point.y - 10 },
-          { x: point.x + point.r + 8, y: point.y + 16 },
-          { x: point.x - point.r - 8 - labelW, y: point.y - 10 },
-          { x: point.x - point.r - 8 - labelW, y: point.y + 16 },
-        ];
-        var chosen = null;
-        for (var i = 0; i < candidates.length; i += 1) {
-          var boxLabel = clampLabel(candidates[i], labelW, box);
-          if (!overlaps(boxLabel, placed) && !hitsNode(boxLabel, point)) {
-            chosen = boxLabel;
-            break;
-          }
-        }
-        if (!chosen) return;
-        placed.push(chosen);
-        ctx.globalAlpha = 0.95;
-        ctx.fillStyle = palette.text;
-        ctx.fillText(label, chosen.x, chosen.y);
+    function setPressed(selector, attr, value) {
+      Array.prototype.forEach.call(form.querySelectorAll(selector), function (button) {
+        button.setAttribute("aria-pressed", button.getAttribute(attr) === value ? "true" : "false");
       });
     }
 
-    function clampLabel(candidate, labelW, box) {
-      var x = Math.min(box.w - 8 - labelW, Math.max(8, candidate.x));
-      var y = Math.min(box.h - 10, Math.max(16, candidate.y));
-      return { x: x, y: y, w: labelW, h: 14 };
+    function readUrl() {
+      var params = new URLSearchParams(window.location.search);
+      if (search) search.value = params.get("q") || "";
+      var nextStatus = params.get("status") || "all";
+      if (nextStatus !== "action" && nextStatus !== "clear") nextStatus = "all";
+      status = nextStatus;
+      category = params.get("category") || "all";
+      if (!form.querySelector('[data-board-category="' + category + '"]')) category = "all";
+      setPressed("[data-board-status]", "data-board-status", status);
+      setPressed("[data-board-category]", "data-board-category", category);
     }
 
-    function overlaps(a, placed) {
-      for (var i = 0; i < placed.length; i += 1) {
-        var b = placed[i];
-        if (a.x < b.x + b.w + 6 && a.x + a.w + 6 > b.x && a.y - a.h < b.y + 4 && a.y + 4 > b.y - b.h) return true;
-      }
-      return false;
+    function matches(tile) {
+      var query = search ? search.value.trim().toLowerCase() : "";
+      if (query && (tile.getAttribute("data-search") || "").indexOf(query) === -1) return false;
+      if (status === "action" && tile.getAttribute("data-action") !== "yes") return false;
+      if (status === "clear" && tile.getAttribute("data-status") !== "clear") return false;
+      if (category !== "all" && tile.getAttribute("data-category") !== category) return false;
+      return true;
     }
 
-    function hitsNode(label, self) {
-      for (var i = 0; i < points.length; i += 1) {
-        var point = points[i];
-        if (point === self) continue;
-        var cx = Math.max(label.x, Math.min(point.x, label.x + label.w));
-        var cy = Math.max(label.y - label.h, Math.min(point.y, label.y));
-        var dx = point.x - cx;
-        var dy = point.y - cy;
-        if (dx * dx + dy * dy < (point.r + 6) * (point.r + 6)) return true;
-      }
-      return false;
-    }
-
-    function hit(event) {
-      var rect = canvas.getBoundingClientRect();
-      var x = event.clientX - rect.left;
-      var y = event.clientY - rect.top;
-      var found = -1;
-      points.forEach(function (point, index) {
-        var dx = point.x - x;
-        var dy = point.y - y;
-        if (dx * dx + dy * dy <= (point.r + 8) * (point.r + 8)) found = index;
+    function apply() {
+      var visible = 0;
+      tiles.forEach(function (tile) {
+        var ok = matches(tile);
+        tile.hidden = !ok;
+        if (ok) visible += 1;
       });
-      return found;
+      if (shown) shown.textContent = visible + (visible === 1 ? " project" : " projects");
+      if (empty) empty.hidden = visible !== 0;
+      var params = new URLSearchParams();
+      var query = search ? search.value.trim() : "";
+      if (query) params.set("q", query);
+      if (status !== "all") params.set("status", status);
+      if (category !== "all") params.set("category", category);
+      var next = params.toString();
+      window.history.replaceState(null, "", next ? "/?" + next : "/");
     }
 
-    function showTip(index) {
-      if (!tip) return;
-      if (index < 0) {
-        tip.hidden = true;
-        return;
+    form.addEventListener("submit", function (event) {
+      event.preventDefault();
+      apply();
+    });
+    form.addEventListener("input", apply);
+    form.addEventListener("click", function (event) {
+      var target = event.target && event.target.closest ? event.target.closest("[data-board-status], [data-board-category]") : null;
+      if (!target || !form.contains(target)) return;
+      if (target.hasAttribute("data-board-status")) {
+        status = target.getAttribute("data-board-status") || "all";
+        setPressed("[data-board-status]", "data-board-status", status);
       }
-      var node = points[index].node;
-      tip.hidden = false;
-      tip.textContent = node.name + " · " + node.count + (node.count === 1 ? " advisory" : " advisories") + " · " + node.severity;
-    }
-
-    canvas.addEventListener("mousemove", function (event) {
-      hover = hit(event);
-      canvas.classList.toggle("is-hot", hover >= 0);
-      showTip(hover);
-      if (reduce) draw(performance.now());
+      if (target.hasAttribute("data-board-category")) {
+        category = target.getAttribute("data-board-category") || "all";
+        setPressed("[data-board-category]", "data-board-category", category);
+      }
+      apply();
     });
-    canvas.addEventListener("mouseleave", function () {
-      hover = -1;
-      if (tip) tip.hidden = true;
-      if (reduce) draw(performance.now());
-    });
-    canvas.addEventListener("click", function (event) {
-      var index = hit(event);
-      if (index < 0) return;
-      var node = points[index].node;
-      if (project) project.value = node.id;
-      apply(true);
-      scrollToFeed();
-    });
-
-    resize();
-    draw(performance.now());
-    window.addEventListener("resize", function () {
-      if (window.matchMedia("(max-width: 599px)").matches) return;
-      resize();
-      if (reduce) draw(performance.now());
-    });
+    readUrl();
+    apply();
   }
 
   function initCopyButtons() {
     document.addEventListener("click", function (event) {
       var button = event.target && event.target.closest ? event.target.closest("[data-copy]") : null;
       if (!button) return;
+      event.preventDefault();
+      event.stopPropagation();
       var value = button.getAttribute("data-copy") || "";
       var label = button.querySelector("span");
       function done() {

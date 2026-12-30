@@ -5,24 +5,24 @@ primary_target: "src/render.ts"
 related_targets: ["route:/about","route:/projects","route:/advisories"]
 ---
 
-# Home feed
+# Home status board
 
 Mode: Operate
 
 Audience: platform and security engineers scanning for patches.
 
-Job: see the newest advisories, filter by severity, category, time window, patch status, or project, and open one.
+Job: see, per watched project, whether they are clear or need to act, and which version to run.
 
 ## Direction contract
 
-THESIS: A night-shift triage console for the agent stack. The first viewport is a live watchlist swarm plus a count of advisories in the window, with the feed still one scroll away. It refuses the old Linear reading-list look and apocalypse imagery.
+THESIS: A project status board for the agent stack. The first viewport is the summary and the first tiles. The full advisory feed lives on /advisories/.
 
-OWN-WORLD: Midnight navy ground, hairline grid, ice-blue filaments, emerald live dots, amber for critical and high. Plus Jakarta Sans for UI, JetBrains Mono for IDs and versions. Thin-stroke geometric icons in cyan, teal, ice, periwinkle, and amber.
+OWN-WORLD: Midnight navy ground, hairline grid, ice-blue structure, emerald live dots, amber for critical and high. Plus Jakarta Sans for UI, JetBrains Mono for IDs and versions. Thin-stroke geometric icons.
 
-STORY: The engineer sees how many advisories landed, which projects are lit on the swarm, filters to their stack, and opens one for the upgrade line.
+STORY: The engineer sees which projects need action, copies the upgrade line, and opens a project or advisory.
 
-FIRST VIEWPORT: Sticky header with a cyan orbital mark, wordmark, Feed, Projects, About, and theme toggle. Left: large advisory count, live status, and an animated orbital swarm of watched projects colored by worst severity. Right: activity rail with glowing dots, thin-stroke icons, and recent critical and high items. Filters and the feed follow. Primary action is the advisory title.
+FIRST VIEWPORT: Sticky header with Status, Advisories, Projects, About. Short header, summary, legend, light filters, then project tiles ordered by urgency.
 
-FORM: seed: none (pinned). Cove | Swarm reference: dark midnight dashboard, luminous orbital network, geometric sans, activity rail.
+FORM: seed: none (pinned). Project status board on the existing midnight console.
 
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance

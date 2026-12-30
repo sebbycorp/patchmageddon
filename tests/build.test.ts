@@ -64,14 +64,16 @@ describe("static build", () => {
       ogImage: og,
     });
     const home = readFileSync(join(outDir, "index.html"), "utf8");
-    expect(home).toContain("What to patch in the agent stack.");
-    expect(home).toContain("Published each week");
-    expect(home).toContain("Latest advisories");
-    expect(home).toContain('id="feed"');
+    expect(home).toContain("Patch status for the AI agent stack.");
     expect(home).toContain("data-theme=\"dark\"");
-    expect(home).toContain("&lt;script&gt;");
-    expect(home).not.toContain("<script>alert");
     expect(home).toContain("vLLM");
+    expect(home).toContain("Patch available");
+    const feed = readFileSync(join(outDir, "advisories", "index.html"), "utf8");
+    expect(feed).toContain("Published each week");
+    expect(feed).toContain("Latest advisories");
+    expect(feed).toContain('id="feed"');
+    expect(feed).toContain("&lt;script&gt;");
+    expect(feed).not.toContain("<script>alert");
     const advisory = readFileSync(join(outDir, "advisories", "GHSA-TEST-TEST-TEST", "index.html"), "utf8");
     expect(advisory).toContain("What it means");
     expect(advisory).toContain("callout");

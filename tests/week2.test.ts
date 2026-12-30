@@ -6,7 +6,7 @@ import { buildSite } from "../src/build-site.js";
 import { listedDataset } from "../src/listed.js";
 import { inferFixedVersion } from "../src/normalize.js";
 import { summarize } from "../src/overview.js";
-import { needsALook, renderActivityRail, swarmNodes } from "../src/swarm.js";
+import { importantAdvisories } from "../src/status.js";
 import { displayTitle, looksNonEnglish, renderTitleHtml } from "../src/titles.js";
 import {
   advisoryAffected,
@@ -144,7 +144,7 @@ describe("needs a look ranking", () => {
         publishedAt: "2026-12-15T00:00:00.000Z",
       }),
     ];
-    expect(needsALook(rows).map((item) => item.id)).toEqual([
+    expect(importantAdvisories(rows, 5).map((item) => item.id)).toEqual([
       "critical-unpatched",
       "critical-patched-old",
       "medium-unpatched",
@@ -155,16 +155,10 @@ describe("needs a look ranking", () => {
 
   it("surfaces critical and unpatched advisories from the live dataset", () => {
     const live = listedDataset(JSON.parse(readFileSync("data/advisories.json", "utf8")) as Dataset);
-    const ranked = needsALook(live.advisories);
+    const ranked = importantAdvisories(live.advisories, 5);
     expect(ranked.length).toBeGreaterThan(0);
     expect(ranked.length).toBeLessThanOrEqual(5);
     expect(ranked.some((item) => item.severity === "critical")).toBe(true);
-    const html = renderActivityRail(live, watchlist);
-    expect(html).toContain(ranked[0]?.id ? `/advisories/${ranked[0].id}/` : "Needs a look");
-    expect(html).toContain('data-feed-filter="severity"');
-    expect(html).toContain('data-feed-value="critical"');
-    expect(html).toContain('data-feed-filter="patch"');
-    expect(html).toContain('data-feed-value="unpatched"');
   });
 });
 
@@ -430,15 +424,6 @@ describe("upgrade commands", () => {
   });
 });
 
-describe("swarm nodes", () => {
-  it("hides projects with no advisories", () => {
-    const nodes = swarmNodes(dataset([advisory()]), watchlist);
-    expect(nodes.every((node) => node.count > 0)).toBe(true);
-    expect(nodes.some((node) => node.id === "ollama")).toBe(false);
-    expect(nodes.some((node) => node.id === "vllm")).toBe(true);
-  });
-});
-
 describe("week 2 build", () => {
   it("builds project upgrade advice, filters, copy buttons, and cleaned titles", () => {
     const rows = [
@@ -478,12 +463,15 @@ describe("week 2 build", () => {
     ];
     const outDir = build(dataset(rows));
     const home = readFileSync(join(outDir, "index.html"), "utf8");
-    expect(home).toContain("<code>torch.load</code>");
-    expect(home).not.toContain("不可信");
-    expect(home).toContain("Inspector 2.20");
-    expect(home).toContain("swarm-legend");
-    expect(home).toContain("swarm-bars");
-    expect(home).not.toContain('data-project-id="ollama"');
+    expect(home).toContain("Patch status");
+    expect(home).toContain("vLLM");
+    expect(home).toContain("MCP Inspector");
+    expect(home).not.toContain("swarm-legend");
+    expect(home).not.toContain("swarm-bars");
+    const feed = readFileSync(join(outDir, "advisories", "index.html"), "utf8");
+    expect(feed).toContain("<code>torch.load</code>");
+    expect(feed).not.toContain("不可信");
+    expect(feed).toContain("Inspector 2.20");
 
     const projectPage = readFileSync(join(outDir, "projects", "vllm", "index.html"), "utf8");
     expect(projectPage).toContain("data-window");
@@ -516,7 +504,9 @@ describe("week 2 build", () => {
     const outDir = build(live);
     const home = readFileSync(join(outDir, "index.html"), "utf8");
     expect(home).not.toContain("不可信 MCP App iframe");
-    expect(home).toContain("data-empty");
+    expect(home).toContain("data-board-empty");
+    const feed = readFileSync(join(outDir, "advisories", "index.html"), "utf8");
+    expect(feed).toContain("data-empty");
     const js = readFileSync("src/site.js", "utf8");
     expect(js).toContain("Nothing matches");
     expect(js).toMatch(/filter/i);

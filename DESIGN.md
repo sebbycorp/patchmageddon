@@ -1,6 +1,6 @@
 ---
 name: patchmageddon
-description: Night-shift triage console for AI agent stack advisories.
+description: Midnight patch-status board for the AI agent stack.
 colors:
   bg: "#050914"
   bg-raised: "#0b1424"
@@ -213,20 +213,20 @@ components:
 
 ## Overview
 
-**Creative North Star: "The Night-Shift Triage Console"**
+**Creative North Star: "The Night-Shift Status Board"**
 
-Patchmageddon is a dark midnight console for platform and security engineers scanning the agent stack. The default ground is navy, crossed by a faint cyan hairline grid. Ice-blue filaments, a luminous orbital swarm, and emerald live dots carry the watch. Amber marks critical and high on the swarm and the triage rail. Severity pills keep their own paired foreground and background so the word and the color travel together.
+Patchmageddon is a dark midnight console for platform and security engineers scanning the agent stack. The default ground is navy, crossed by a faint cyan hairline grid. Emerald live dots mark the last refresh. Severity and status pills keep their own paired foreground and background so the word and the color travel together.
 
-The layout is dense and operational. A sticky header holds the orbital mark, the wordmark, Feed, Projects, About, and the theme toggle. Home opens on the advisory count, the line "What to patch in the agent stack.", the swarm, and a triage rail. Filters and the feed follow. Advisory pages lead with the upgrade callout. Project pages keep search, severity filters, and a per-project RSS link. A light theme remaps the same roles onto cooler ice paper.
+The layout is calm and scannable. A sticky header holds the orbital mark, the wordmark, Status, Advisories, Projects, About, and the theme toggle. Home opens on patch status, the last refresh, a one-line summary, a short legend, and one tile per watched project. The full advisory feed lives on `/advisories/`. Advisory pages lead with the upgrade callout. Project pages keep search, severity filters, and a per-project RSS link. A light theme remaps the same roles onto cooler ice paper.
 
-Confirmed rejections: the old Linear reading-list look, hazard stripes, and apocalypse imagery. Personality stays in the name, the orbital mark, and one line of copy.
+Confirmed rejections: the old Linear reading-list look, hazard stripes, apocalypse imagery, a giant advisory count, and a decorative orbital graph. Personality stays in the name, the orbital mark, and one line of copy.
 
 **Key Characteristics:**
 - Midnight navy ground (`#050914`) with a 44px cyan hairline grid
-- Ice-blue structure, emerald live status, amber for critical and high on swarm and rail
+- Ice-blue structure, emerald live status, amber for critical and high
 - Plus Jakarta Sans for UI; JetBrains Mono for IDs, versions, CVSS, and code
 - Thin-stroke geometric icons at 16px, 1.5 stroke, in cyan, ice, teal, periwinkle, and amber
-- Hairline borders, 18px stages, pill filters, and a sticky triage rail from 1100px
+- Hairline borders, 12px tiles, and pill filters
 
 ## Colors
 
@@ -276,8 +276,7 @@ The palette is a night console: cool navy surfaces, ice text, and a small set of
 **Character:** Geometric sans, self-hosted, weights 400 to 700. Tight tracking on headings. Tabular numerals on the body. Mono is reserved for identifiers and versions.
 
 ### Hierarchy
-- **Display** (700, `clamp(3.2rem, 8vw, 4.6rem)`, 0.92, -0.04em): Home window count only.
-- **Headline** (650, 28px / 32px from 720px, 1.15, -0.03em): Page titles. The triage rail title uses 28px at -0.03em.
+- **Headline** (650, 28px / 32px from 720px, 1.15, -0.03em): Page titles, including Patch status.
 - **Title** (600, 16px, 1.4, -0.015em): Advisory titles in the feed. Overview and feed section headings are 20px / 600 / -0.02em.
 - **Body** (400, 15px, 1.5): Default copy. Advisory prose is 16px / 1.6 at 68ch. Markdown is 15px / 1.6 at 72ch. Lede is 16px / 1.5 at 62ch in secondary ice.
 - **Label** (500, 13px): Field labels, nav, filter chips, timestamps, and status.
@@ -286,15 +285,15 @@ The palette is a night console: cool navy surfaces, ice text, and a small set of
 ### Named Rules
 **The Two Face Rule.** Plus Jakarta Sans carries UI. JetBrains Mono carries IDs, versions, CVSS, and code. Body copy stays in the sans.
 
-**The Count Display Rule.** Display scale belongs to the home window count. Other pages open on the 28px headline.
+**The Headline Rule.** Pages open on the 28px headline. Home does not use a display-scale advisory count.
 
 ## Layout
 
-The content wrap is `min(1120px, calc(100% - 32px))`, widening to `calc(100% - 64px)` from 720px. Home from 1100px uses `min(1320px, calc(100% - 48px))` so a 300px triage rail can sit beside the feed with a 24px column gap.
+The content wrap is `min(1120px, calc(100% - 32px))`, widening to `calc(100% - 64px)` from 720px.
 
 The header is sticky, 64px tall, with a 1px bottom hairline. Below 560px it wraps: brand on the first row, nav and theme toggle on the second.
 
-Home stacks count, swarm, rail, filters, feed, then the last-90-days overview. From 720px the hero splits into count and swarm (`0.86fr / 1.14fr`). From 1100px the rail is sticky under the header. Feed items become a 112px severity column plus title from 720px. Filter rows become three columns from 720px. Stats sit in two columns, then four from 720px.
+Home stacks the short header, legend, search and chips, then project tiles. From 720px the board is two columns. At 390px it is a single column. The advisory feed keeps search, filters, and Show more. Feed items become a 112px severity column plus title from 720px. Filter rows become three columns from 720px. Stats sit in two columns, then four from 720px.
 
 Spacing rhythm is 8 / 12 / 16 / 28. Main padding is 28px 0 16px. Feed items pad 18px 12px 16px. The footer sits 64px below content.
 
@@ -349,11 +348,8 @@ Controls are quiet at rest and cyan when selected. Hover shifts border to the st
 - **Links:** 14px / 500, secondary ice, 8px radius, padding 8px 10px. Hover fills with the cyan wash. Current page is cyan.
 - **Mobile:** Below 560px the nav wraps full width under the brand.
 
-### Swarm
-Watchlist projects with advisories orbit a cyan core. Node size grows with advisory count. Critical and high nodes are amber; medium ice; low teal. Filaments run from the core to each node. The eight busiest projects are labeled, and a short color legend sits under the stage. Hover shows a tooltip; click filters the feed to that project and updates the URL. Under 600px the stage becomes a ranked bar list. Reduced motion freezes the orbit and leaves a still frame.
-
-### Activity rail
-Triage heading, ice mission line, three activity rows, then the Needs a look list ranked by critical, then no fixed version, then newest. Category counts follow, sorted by advisory count. The critical and no-fixed-version lines filter the feed in place. Dots glow: emerald for live, amber for critical, cyan for ice. Category rows carry the thin-stroke category icon and a tabular count.
+### Status board
+One tile per watched project, including projects with no advisories in the window. Each tile shows the project name, category, status pill, worst open severity, critical and high counts, newest advisory date, the version to run, and one or two open advisories. Tiles sort No fix yet, Patch available, Watch, then Clear.
 
 ### Charts
 Last-90-days overview uses a ruled stat strip, stacked weekly bars in severity foregrounds, a 132px severity donut, cyan horizontal bars, and a teal / ice / amber fix split. Each chart has a data table behind a summary disclosure.
@@ -365,7 +361,7 @@ Last-90-days overview uses a ruled stat strip, stacked weekly bars in severity f
 - **Do** self-host Plus Jakarta Sans (400–700) and JetBrains Mono (400–500).
 - **Do** pair every severity color with the severity word or a labeled count.
 - **Do** draw icons as 1.5-stroke geometric SVGs in cyan, ice, teal, periwinkle, or amber.
-- **Do** keep the live emerald dot, swarm orbit, and filter transitions on the 160ms / 2.4s ease, and freeze them under `prefers-reduced-motion: reduce`.
+- **Do** keep the live emerald dot and filter transitions on the 160ms / 2.4s ease, and freeze them under `prefers-reduced-motion: reduce`.
 - **Do** keep filters, the theme toggle, and feed titles keyboard reachable, with a 2px focus ring.
 
 ### Don't:

@@ -16,7 +16,7 @@ Platform and security engineers who run AI agents. They open the site to see wha
 
 ## Product Purpose
 
-Publish a free, public feed of CVEs and security advisories for a watchlist of the AI agent stack. Success means an engineer can filter to a project, open one advisory, and leave with the affected package, the severity, the fixed version, and the upgrade line.
+Publish patch status for a watchlist of the AI agent stack. Success means an engineer can see, per project, whether they are clear or need to act, which version to run, and can open the advisory for the affected package, the severity, and the upgrade line.
 
 ## Positioning
 
@@ -32,7 +32,7 @@ The site is static. There is no Worker API, D1 database, cron trigger, or Worker
 
 ## Brand Commitments
 
-The name is patchmageddon. Personality stays in the name, the logo mark, and one line of copy. Sebastian asked for a dark midnight visual language matching the Cove Swarm reference: obsidian ground, ice-blue glow, emerald live status, amber for critical and high, Plus Jakarta Sans, thin-stroke geometric icons, a luminous orbital swarm, and an activity rail. A light theme remains available. Voice is plain and direct: no em dashes, no contrastive "not X but Y" framing, no inflated marketing words.
+The name is patchmageddon. Personality stays in the name, the logo mark, and one line of copy. The visual language stays midnight: obsidian ground, ice-blue structure, emerald live status, amber for critical and high, Plus Jakarta Sans, JetBrains Mono, and thin-stroke geometric icons. A light theme remains available. Voice is plain and direct: no em dashes, no contrastive "not X but Y" framing, no inflated marketing words.
 
 ## Evidence on Hand
 
@@ -40,7 +40,8 @@ Live advisory records from the GitHub Advisory Database and OSV.dev, fetched for
 
 ## Product Principles
 
-Show the advisory, the affected package, the severity, and the fixed version before anything else.
+Show whether each watched project is clear or needs a patch, and the version to run, before the full advisory list.
+Show the advisory, the affected package, the severity, and the fixed version on advisory pages.
 Keep the watchlist in one config file so adding a project is a data change.
 Prefer the vendor's words for what the issue means.
 Make the feed, the RSS, and the JSON file describe the same records.

@@ -5,24 +5,24 @@ primary_target: "home"
 related_targets: ["route:/about","route:/projects","route:/advisories"]
 ---
 
-# Home feed
+# Home status board
 
 Mode: Operate
 
 Audience: platform and security engineers scanning for patches.
 
-Job: see the newest advisories, filter by severity, category, or project, and open one.
+Job: see, per watched project, whether they are clear or need to act, and which version to run.
 
 ## Direction contract
 
-THESIS: A reading list with a chart header for the current window. Weekly severity, the mix, and which projects carry advisories. It refuses hazard stripes and apocalypse imagery. The counts sit in one ruled strip.
+THESIS: A project status board for the agent stack. One glance says clear or act, and the version to run. It refuses a giant advisory count, an orbital graph, and a triage rail.
 
-OWN-WORLD: Near-black and white surfaces, 1px borders, Inter, soft shadows, and severity pills as the only saturated color. A small inverse monogram sits beside the wordmark.
+OWN-WORLD: Midnight navy ground, hairline grid, ice text, Plus Jakarta Sans, JetBrains Mono, thin-stroke icons. Status pills carry the word and the color.
 
-STORY: The engineer sees the newest advisories, narrows them to their stack, and opens one for the summary and the upgrade line.
+STORY: The engineer reads the summary, scans tiles by urgency, copies an upgrade command, and opens a project or advisory when they need the rest.
 
-FIRST VIEWPORT: Sticky header with the wordmark, Feed, Projects, About, and the theme toggle. Then the heading Advisories, the line "What to patch in the agent stack.", a status line, and the chart header (counts, weekly bars, severity, projects). The feed follows. The primary action is the advisory title.
+FIRST VIEWPORT: Sticky header with the mark, wordmark, Status, Advisories, Projects, About, and theme toggle. Then Patch status, last refreshed, the one-line summary, a short legend, search, and status and category chips. Tiles follow. Primary action is the project tile.
 
-FORM: seed: none (pinned). "Linear/Vercel-style: lots of whitespace, Inter, restrained palette with severity colors as the only strong accents, subtle borders and soft shadows, smooth hover, light/dark toggle with dark default. Personality stays in the name, the logo, and one line of copy."
+FORM: seed: none (pinned). "Project status board: one tile per watched project, urgency order, calm midnight console."
 
 FINISH: "unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance"
