@@ -36,10 +36,10 @@ export function renderAdvisoryOgPng(advisory: Advisory, watchlist: Watchlist): B
   }
 }
 
-export function renderHomeOgPng(): Buffer | null {
+export function renderHomeOgPng(summary?: { line: string; needsAction: number; unfixed: number; clear: number }): Buffer | null {
   try {
     const fontFiles = FONT_CANDIDATES.filter((path) => existsSync(path));
-    const resvg = new Resvg(homeOgSvg(), {
+    const resvg = new Resvg(homeOgSvg(summary), {
       fitTo: { mode: "width", value: 1200 },
       font: {
         fontFiles,
@@ -86,7 +86,16 @@ export function advisoryOgSvg(advisory: Advisory, watchlist: Watchlist): string 
 </svg>`;
 }
 
-export function homeOgSvg(): string {
+export function homeOgSvg(summary?: { line: string; needsAction: number; unfixed: number; clear: number }): string {
+  const line = summary?.line ?? "Patch status for the AI agent stack.";
+  const needs = summary ? String(summary.needsAction) : "";
+  const unfixed = summary ? String(summary.unfixed) : "";
+  const clear = summary ? String(summary.clear) : "";
+  const stats = summary
+    ? `<text x="80" y="430" fill="#f5c16c" font-size="28" font-family="Plus Jakarta Sans, Liberation Sans, sans-serif">${escapeXml(needs)} need action</text>
+  <text x="360" y="430" fill="#ffb4ab" font-size="28" font-family="Plus Jakarta Sans, Liberation Sans, sans-serif">${escapeXml(unfixed)} unfixed</text>
+  <text x="600" y="430" fill="#34d399" font-size="28" font-family="Plus Jakarta Sans, Liberation Sans, sans-serif">${escapeXml(clear)} clear</text>`
+    : "";
   return `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
   <rect width="1200" height="630" fill="#050914"/>
@@ -97,8 +106,10 @@ export function homeOgSvg(): string {
   </g>
   <circle cx="146" cy="98" r="4.5" fill="#f5c16c"/>
   <text x="168" y="128" fill="#e7f3ff" font-size="32" font-family="Plus Jakarta Sans, Liberation Sans, sans-serif" font-weight="600">patchmageddon</text>
-  <text x="80" y="300" fill="#e7f3ff" font-size="68" font-family="Plus Jakarta Sans, Liberation Sans, sans-serif" font-weight="700">Advisories</text>
-  <text x="80" y="360" fill="#9ad8ff" font-size="30" font-family="Plus Jakarta Sans, Liberation Sans, sans-serif">What to patch in the agent stack.</text>
+  <text x="80" y="280" fill="#e7f3ff" font-size="64" font-family="Plus Jakarta Sans, Liberation Sans, sans-serif" font-weight="700">Patch status</text>
+  <text x="80" y="340" fill="#9ad8ff" font-size="28" font-family="Plus Jakarta Sans, Liberation Sans, sans-serif">What to run in the AI agent stack.</text>
+  <text x="80" y="390" fill="#e7f3ff" font-size="24" font-family="Plus Jakarta Sans, Liberation Sans, sans-serif">${escapeXml(line)}</text>
+  ${stats}
   <text x="80" y="540" fill="#8aa3bb" font-size="22" font-family="Plus Jakarta Sans, Liberation Sans, sans-serif">MCP, agent frameworks, gateways, model servers, Kubernetes, Envoy</text>
 </svg>`;
 }

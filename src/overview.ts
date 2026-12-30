@@ -176,8 +176,8 @@ export function renderOverview(dataset: Dataset, watchlist: Watchlist): string {
     <h2 class="overview-heading" id="overview-heading">Last ${overview.lookbackDays} days</h2>
     <div class="stats">
       <a class="stat" href="#feed"><span class="stat-ico">${icon("radar", "icon icon-cyan")}</span><span class="stat-n">${overview.total}</span><span class="stat-l">Advisories</span></a>
-      <a class="stat" href="/?severity=critical#feed" data-feed-filter="severity" data-feed-value="critical"><span class="stat-ico">${icon("alert", "icon icon-amber")}</span><span class="stat-n sev-critical">${overview.severities.critical}</span><span class="stat-l">Critical</span></a>
-      <a class="stat" href="/?severity=high#feed" data-feed-filter="severity" data-feed-value="high"><span class="stat-ico">${icon("alert", "icon icon-amber")}</span><span class="stat-n sev-high">${overview.severities.high}</span><span class="stat-l">High</span></a>
+      <a class="stat" href="/advisories/?severity=critical#feed" data-feed-filter="severity" data-feed-value="critical"><span class="stat-ico">${icon("alert", "icon icon-amber")}</span><span class="stat-n sev-critical">${overview.severities.critical}</span><span class="stat-l">Critical</span></a>
+      <a class="stat" href="/advisories/?severity=high#feed" data-feed-filter="severity" data-feed-value="high"><span class="stat-ico">${icon("alert", "icon icon-amber")}</span><span class="stat-n sev-high">${overview.severities.high}</span><span class="stat-l">High</span></a>
       <div class="stat"><span class="stat-ico">${icon("clock", "icon icon-ice")}</span><span class="stat-n">${overview.thisWeek}</span><span class="stat-l">This week</span></div>
     </div>
     <p class="overview-note">This week counts the 7 days before ${escapeHtml(formatDate(overview.generatedAt))}.</p>
@@ -255,7 +255,7 @@ function renderSeverityChart(overview: Overview, present: Severity[]): string {
   const legend = present
     .map((severity, index) => {
       const count = overview.severities[severity];
-      return `<a class="legend-row" href="/?severity=${severity}#feed" data-feed-filter="severity" data-feed-value="${severity}"><span class="dot sev-${severity}" aria-hidden="true"></span><span class="legend-name">${escapeHtml(labelSeverity(severity))}</span><span class="legend-n">${count}</span><span class="legend-pct">${shares[index]}%</span></a>`;
+      return `<a class="legend-row" href="/advisories/?severity=${severity}#feed" data-feed-filter="severity" data-feed-value="${severity}"><span class="dot sev-${severity}" aria-hidden="true"></span><span class="legend-name">${escapeHtml(labelSeverity(severity))}</span><span class="legend-n">${count}</span><span class="legend-pct">${shares[index]}%</span></a>`;
     })
     .join("");
   return `<figure class="chart">
@@ -319,7 +319,7 @@ function renderCategoriesChart(overview: Overview): string {
   const max = overview.categories.reduce((peak, category) => Math.max(peak, category.count), 0);
   const rows = overview.categories
     .map(
-      (category) => `<li><a class="hbar" href="/?category=${escapeHtml(category.id)}#feed" data-feed-filter="category" data-feed-value="${escapeHtml(category.id)}"><span class="hbar-name">${escapeHtml(category.name)}</span><span class="hbar-track" aria-hidden="true"><span class="hbar-fill ${widthClass(category.count, max)}"></span></span><span class="hbar-n">${category.count}</span></a></li>`,
+      (category) => `<li><a class="hbar" href="/advisories/?category=${escapeHtml(category.id)}#feed" data-feed-filter="category" data-feed-value="${escapeHtml(category.id)}"><span class="hbar-name">${escapeHtml(category.name)}</span><span class="hbar-track" aria-hidden="true"><span class="hbar-fill ${widthClass(category.count, max)}"></span></span><span class="hbar-n">${category.count}</span></a></li>`,
     )
     .join("");
   return `<figure class="chart">

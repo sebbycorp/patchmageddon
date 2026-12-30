@@ -9,6 +9,7 @@ import { advisoryOgPath } from "./share.js";
 import { loadWatchlist } from "./watchlist.js";
 import {
   renderAbout,
+  renderAdvisories,
   renderAdvisory,
   renderAtom,
   renderFeedIndex,
@@ -22,6 +23,7 @@ import {
   renderRss,
   renderSitemap,
 } from "./render.js";
+import { buildBoard, summarizeBoard } from "./status.js";
 
 export function buildSite(options: {
   dataset: Dataset;
@@ -42,7 +44,7 @@ export function buildSite(options: {
   writeFile(join(options.outDir, "assets", jsName), options.js);
   cpSync(options.fontsDir, join(options.outDir, "fonts"), { recursive: true });
   cpSync(options.favicon, join(options.outDir, "favicon.svg"));
-  const homeOg = renderHomeOgPng();
+  const homeOg = renderHomeOgPng(summarizeBoard(buildBoard(dataset, options.watchlist)));
   if (homeOg) writeBinary(join(options.outDir, "og.png"), homeOg);
   else cpSync(options.ogImage, join(options.outDir, "og.png"));
   const assets = { css: `/assets/${cssName}`, js: `/assets/${jsName}` };
@@ -56,6 +58,7 @@ export function buildSite(options: {
   }
 
   writeFile(join(options.outDir, "index.html"), renderHome(dataset, options.watchlist, assets));
+  writeFile(join(options.outDir, "advisories", "index.html"), renderAdvisories(dataset, options.watchlist, assets));
   writeFile(join(options.outDir, "about", "index.html"), renderAbout(dataset, assets));
   writeFile(join(options.outDir, "projects", "index.html"), renderProjects(dataset, options.watchlist, assets));
   for (const project of options.watchlist.projects) {
@@ -91,6 +94,7 @@ export function buildSite(options: {
   writeFile(join(options.outDir, "feed-index.json"), renderFeedIndex(dataset, options.watchlist));
   const paths = [
     "/",
+    "/advisories/",
     "/about/",
     "/projects/",
     ...options.watchlist.projects.map((project) => `/projects/${project.id}/`),

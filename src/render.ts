@@ -7,7 +7,7 @@ import { listedDataset } from "./listed.js";
 import { oneLine } from "./normalize.js";
 import { renderOverview, renderSeverityMeter, severityPhrase, tallySeverities } from "./overview.js";
 import { advisoryOgPath, advisoryShareTitle, labelSeverity } from "./share.js";
-import { renderActivityRail, renderHero } from "./swarm.js";
+import { renderStatusBoard } from "./board.js";
 import { displayTitle, renderTitleHtml } from "./titles.js";
 import type { Advisory, Dataset, Watchlist, WatchProject } from "./types.js";
 import { minimumSafeUpgrades, normalizeRange, upgradeCommand } from "./versions.js";
@@ -35,7 +35,7 @@ export function contentSecurityPolicy(): string {
   ].join("; ");
 }
 
-type Nav = "feed" | "projects" | "about" | "";
+type Nav = "status" | "advisories" | "projects" | "about" | "";
 
 type Page = {
   title: string;
@@ -98,16 +98,30 @@ export function renderPage(page: Page, assets: { css: string; js: string }): str
 
 export function renderHome(dataset: Dataset, watchlist: Watchlist, assets: { css: string; js: string }): string {
   dataset = listedDataset(dataset);
+  const description = "Patch status for the AI agent stack: MCP, agent frameworks, gateways, model servers, Kubernetes, and Envoy.";
+  return renderPage(
+    {
+      title: "Patch status · patchmageddon",
+      description,
+      path: "/",
+      nav: "status",
+      body: renderStatusBoard(dataset, watchlist),
+    },
+    assets,
+  );
+}
+
+export function renderAdvisories(dataset: Dataset, watchlist: Watchlist, assets: { css: string; js: string }): string {
+  dataset = listedDataset(dataset);
   const description = "Security advisories for the AI agent stack: MCP, agent frameworks, gateways, model servers, Kubernetes, and Envoy.";
   const visible = dataset.advisories.slice(0, HOME_PAGE_SIZE);
   const body = `
-    <div class="home-stage">
-    ${renderHero(dataset, watchlist)}
-    ${renderActivityRail(dataset, watchlist)}
+    <h1>Advisories</h1>
+    <p class="lede">The full advisory feed for the last ${dataset.lookbackDays} days. The <a href="/">status board</a> shows what to run for each watched project.</p>
     <section class="feed-section" aria-labelledby="feed-heading" data-generated-at="${escapeHtml(dataset.generatedAt)}" data-page-size="${HOME_PAGE_SIZE}" data-feed-index="/feed-index.json">
       <h2 class="feed-heading" id="feed-heading">Latest advisories</h2>
       <noscript class="noscript">Search and filters need JavaScript. The list below is the newest ${Math.min(HOME_PAGE_SIZE, dataset.advisories.length)} advisories. The full feed is in <a href="/rss.xml">RSS</a> and <a href="/advisories.json">JSON</a>.</noscript>
-      ${filters(watchlist, { action: "/" })}
+      ${filters(watchlist, { action: "/advisories/" })}
       <p class="shown" data-shown>${dataset.advisories.length} advisories</p>
       <p class="empty" data-empty hidden>Nothing matches. Clear the active filters or the search box.</p>
       <ol class="feed" id="feed">
@@ -120,10 +134,9 @@ export function renderHome(dataset: Dataset, watchlist: Watchlist, assets: { css
       }
     </section>
     ${renderOverview(dataset, watchlist)}
-    </div>
   `;
   return renderPage(
-    { title: "Advisories · patchmageddon", description, path: "/", nav: "feed", body },
+    { title: "Advisories · patchmageddon", description, path: "/advisories/", nav: "advisories", body },
     assets,
   );
 }
@@ -154,7 +167,7 @@ export function renderAdvisory(
       .filter((value): value is string => Boolean(value)),
   );
   const body = `
-    <p class="crumb"><a href="/">Advisories</a> / ${escapeHtml(advisory.id)}</p>
+    <p class="crumb"><a href="/advisories/">Advisories</a> / ${escapeHtml(advisory.id)}</p>
     <div class="item-top">
       <span class="pill sev-${advisory.severity}">${escapeHtml(labelSeverity(advisory.severity))}${advisory.withdrawnAt ? `<span class="withdrawn">Withdrawn</span>` : ""}</span>
       <time class="when" datetime="${escapeHtml(advisory.publishedAt)}">${escapeHtml(formatDate(advisory.publishedAt))}</time>
@@ -235,7 +248,7 @@ export function renderAdvisory(
       title: advisoryShareTitle(advisory, watchlist),
       description,
       path: `/advisories/${advisory.id}/`,
-      nav: "feed",
+      nav: "advisories",
       ogType: "article",
       ogImage: options.ogImage ?? advisoryOgPath(advisory, false),
       body,
@@ -377,7 +390,7 @@ export function renderAbout(dataset: Dataset, assets: { css: string; js: string 
       </section>
       <section class="section">
         <h2>Feeds</h2>
-        <p>The home page is newest first. <a href="/rss.xml">RSS</a> and <a href="/atom.xml">Atom</a> list the same advisories. <a href="/advisories.json">advisories.json</a> is the JSON file for a newsletter or an X account. Each object has id, url, title, summary, severity, publishedAt, whatToDo, affected packages, projects, and references.</p>
+        <p>The home page is a status board for every watched project. The full advisory list is on <a href="/advisories/">Advisories</a>, newest first. <a href="/rss.xml">RSS</a> and <a href="/atom.xml">Atom</a> list the same advisories. <a href="/advisories.json">advisories.json</a> is the JSON file for a newsletter or an X account. Each object has id, url, title, summary, severity, publishedAt, whatToDo, affected packages, projects, and references.</p>
         <p>Check the linked advisory before you upgrade. This site repeats public advisory data and can lag the vendor by a day.</p>
       </section>
     </div>
@@ -401,7 +414,7 @@ export function renderNotFound(assets: { css: string; js: string }): string {
       description: "That page is not on patchmageddon.",
       path: "/404.html",
       nav: "",
-      body: `<h1>Page not found</h1><p class="lede">That page is not on this site. The feed is on the <a href="/">home page</a>.</p>`,
+      body: `<h1>Page not found</h1><p class="lede">That page is not on this site. Patch status is on the <a href="/">home page</a>. The advisory feed is on <a href="/advisories/">Advisories</a>.</p>`,
     },
     assets,
   );
@@ -628,7 +641,7 @@ function renderCard(advisory: Advisory, watchlist: Watchlist, options: { hidePro
   </li>`;
 }
 
-function filters(watchlist: Watchlist, options: { action: string; compact?: boolean } = { action: "/" }): string {
+function filters(watchlist: Watchlist, options: { action: string; compact?: boolean } = { action: "/advisories/" }): string {
   const severities = ["all", "critical", "high", "medium", "low", "unknown"] as const;
   const buttons = severities
     .map((severity) => {
@@ -689,7 +702,8 @@ function header(nav: Nav): string {
     <div class="wrap header-inner">
       <a class="brand" href="/"><span class="mark" aria-hidden="true">${icon("mark", "icon icon-mark")}</span>patchmageddon</a>
       <nav class="nav" aria-label="Primary">
-        ${link("/", "feed", "Feed")}
+        ${link("/", "status", "Status")}
+        ${link("/advisories/", "advisories", "Advisories")}
         ${link("/projects/", "projects", "Projects")}
         ${link("/about/", "about", "About")}
         <button type="button" class="icon-button" data-theme-toggle aria-label="Use light theme">
