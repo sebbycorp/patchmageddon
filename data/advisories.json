@@ -1,8 +1,43 @@
 {
-  "generatedAt": "2026-12-29T11:22:03.084Z",
+  "generatedAt": "2026-12-30T11:21:55.993Z",
   "lookbackDays": 90,
-  "windowStart": "2026-09-30T11:22:03.084Z",
+  "windowStart": "2026-10-01T11:21:55.993Z",
   "advisories": [
+    {
+      "id": "GHSA-pxr3-rp8r-v728",
+      "ghsaId": "GHSA-pxr3-rp8r-v728",
+      "cveId": null,
+      "aliases": [],
+      "title": "OpenSandbox Server allows arbitrary host path mounts when the host path allowlist is empty",
+      "summary": "OpenSandbox Server allows arbitrary host path mounts when the host path allowlist is empty",
+      "details": "### Summary\n\nOpenSandbox Server versions 0.1.2 through 0.1.11 allow arbitrary host path mounts when `storage.allowed_host_paths` is empty or unset. The server treats an empty allowlist as unrestricted access to host paths.\n\nThis behavior affects the Docker runtime in versions 0.1.2 through 0.1.11 and the Kubernetes runtime in versions 0.1.7 through 0.1.11.\n\n### Impact\n\nAn attacker who can create sandboxes through the management API could access sensitive files on the host through volume mounts. Depending on the runtime's permissions, this could lead to sandbox escape and arbitrary code execution on the host.\n\nIf the management API is reachable over the network and authentication is disabled, an attacker could exploit this issue without credentials.\n\n### Patches\n\nOpenSandbox Server 0.1.12 fixes this issue. The server now denies all host path mounts when the allowlist is empty or unset. It also requires explicit confirmation before starting without an API key.\n\nUpgrade `opensandbox-server` to the latest supported release.\n\n### Workarounds\n\nIf you cannot upgrade immediately, take the following steps.\n\n- Set `storage.allowed_host_paths` to a non-empty list of only the directories that sandboxes need.\n- Enable API authentication.\n- Restrict network access to the management API to trusted clients.\n\n### References\n\n- [Fix in pull request #751](https://github.com/opensandbox-group/OpenSandbox/pull/751)\n- [OpenSandbox Server 0.1.12 release notes](https://github.com/opensandbox-group/OpenSandbox/releases/tag/server/v0.1.12)\n\n### Credits\n\nReported by @VladimirEliTokarev.",
+      "severity": "critical",
+      "cvssScore": 9.8,
+      "cvssVector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+      "publishedAt": "2026-12-30T02:53:11Z",
+      "updatedAt": "2026-12-30T02:53:11Z",
+      "withdrawnAt": null,
+      "whatToDo": "Upgrade to a patched release:\n- opensandbox-server (PyPI) to 0.1.12 or later. Affected versions: >= 0.1.2, < 0.1.12.",
+      "affected": [
+        {
+          "projectId": "opensandbox",
+          "ecosystem": "PyPI",
+          "packageName": "opensandbox-server",
+          "vulnerableRange": ">= 0.1.2, < 0.1.12",
+          "fixedVersion": "0.1.12"
+        }
+      ],
+      "references": [
+        "https://github.com/opensandbox-group/OpenSandbox/security/advisories/GHSA-pxr3-rp8r-v728"
+      ],
+      "sources": [
+        "github"
+      ],
+      "advisoryType": null,
+      "projectIds": [
+        "opensandbox"
+      ]
+    },
     {
       "id": "GHSA-fv6q-rxqh-729h",
       "ghsaId": "GHSA-fv6q-rxqh-729h",
@@ -14552,192 +14587,6 @@
         "https://github.com/BerriAI/litellm/releases/tag/v1.95.0",
         "https://github.com/BerriAI/litellm/security/advisories/GHSA-g5ff-637f-6q2m",
         "https://github.com/advisories/GHSA-g5ff-637f-6q2m"
-      ],
-      "sources": [
-        "github",
-        "osv"
-      ],
-      "advisoryType": "reviewed",
-      "projectIds": [
-        "litellm"
-      ]
-    },
-    {
-      "id": "GHSA-6qxp-vccf-f47h",
-      "ghsaId": "GHSA-6qxp-vccf-f47h",
-      "cveId": "CVE-2026-104850",
-      "aliases": [
-        "CVE-2026-104850"
-      ],
-      "title": "MCP TypeScript SDK: OAuth client could send credentials to an authorization server chosen by the MCP server",
-      "summary": "MCP TypeScript SDK: OAuth client could send credentials to an authorization server chosen by the MCP server",
-      "details": "### Summary\nIn affected versions, the SDK's OAuth client let the MCP server decide which authorization server received the client's OAuth credentials. Credentials were not tied to the authorization server they belong to.\n\nA malicious or compromised MCP server could name its own authorization server. With no user interaction, the client would send it:\n\n- the `refresh_token` and `client_secret` stored from an earlier sign-in\n- the `client_secret` or signed assertion configured on a bundled provider\n\n### Am I affected?\nYes, if both of these hold:\n\n- your application uses the SDK's OAuth client over HTTP, through any of:\n    - an `authProvider` on a transport\n    - the `withOAuth()` middleware\n    - direct calls to `auth()` or `fetchToken()`\n- it may connect to an MCP server you do not fully trust while holding credentials for a legitimate authorization server\n\nAffected versions:\n\n- `@modelcontextprotocol/sdk` 1.12.0 through 1.30.1\n- `@modelcontextprotocol/client` 2.0.0 through 2.1.0, only for:\n    - bundled providers without `expectedIssuer`\n    - credentials stored or supplied without `issuer`\n    - direct calls to `fetchToken()`\n    - providers that read storage back through `OAuthTokensSchema` or `OAuthClientInformationSchema`\n\nNot affected:\n\n- MCP servers built with the SDK\n- stdio clients\n\n### Fix\nUpgrade to:\n\n- 1.x: `@modelcontextprotocol/sdk` 1.31.0 or later\n- 2.x: `@modelcontextprotocol/client` 2.2.0 or later, and `@modelcontextprotocol/core` 2.2.0 or later if you import it directly\n\nThe client now records the authorization server as `issuer` on saved credentials and does not send them to a different one. The user signs in again, or the call throws.\n\nIn the following cases, upgrading to the patched version is not enough. You also need to make a change:\n\n- **Bundled providers** (`ClientCredentialsProvider`, `PrivateKeyJwtProvider`, `StaticPrivateKeyJwtProvider`, `CrossAppAccessProvider`): pass `expectedIssuer`, for example `expectedIssuer: 'https://auth.example.com'`. Without it they still use whichever authorization server the MCP server names.\n- **Credentials saved without `issuer`:** tokens and client information your `OAuthClientProvider` persisted (file, keychain, database) before upgrading, including everything 1.x saved before 1.31.0. They still go to whichever authorization server is named at first use. Add `issuer` to them, or clear them so users sign in again.\n- **Your own `OAuthClientProvider`:** save exactly what `saveTokens()` and `saveClientInformation()` are given, including `issuer`. For pre-registered credentials, include `issuer` in what `clientInformation()` returns.\n\nNot covered by this fix:\n\n- a new interactive sign-in, which still goes to the authorization server the MCP server names. Only complete sign-ins for servers you trust.\n- `refreshAuthorization()` and `exchangeAuthorization()` called directly\n- 2.x with `skipIssuerMetadataValidation: true`\n\nIf an affected client may have connected to an untrusted MCP server, rotate its client secret or signing key and revoke its tokens.\n\nIf you cannot upgrade yet, connect OAuth clients only to MCP servers you trust. 2.0.0 and 2.1.0 already accept `expectedIssuer`.",
-      "severity": "high",
-      "cvssScore": 7.5,
-      "cvssVector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N",
-      "publishedAt": "2026-09-30T20:59:40Z",
-      "updatedAt": "2026-11-29T11:50:55Z",
-      "withdrawnAt": null,
-      "whatToDo": "Upgrade to a patched release:\n- @modelcontextprotocol/client (npm) to 2.2.0 or later. Affected versions: >= 2.0.0, < 2.2.0.\n- @modelcontextprotocol/sdk (npm) to 1.31.0 or later. Affected versions: >= 1.12.0, < 1.31.0.",
-      "affected": [
-        {
-          "projectId": "mcp-typescript-sdk",
-          "ecosystem": "npm",
-          "packageName": "@modelcontextprotocol/client",
-          "vulnerableRange": ">= 2.0.0, < 2.2.0",
-          "fixedVersion": "2.2.0"
-        },
-        {
-          "projectId": "mcp-typescript-sdk",
-          "ecosystem": "npm",
-          "packageName": "@modelcontextprotocol/sdk",
-          "vulnerableRange": ">= 1.12.0, < 1.31.0",
-          "fixedVersion": "1.31.0"
-        }
-      ],
-      "references": [
-        "https://github.com/advisories/GHSA-6qxp-vccf-f47h",
-        "https://github.com/modelcontextprotocol/typescript-sdk/commit/edd12e282620ebf770d67316f19cf91d4112a1bd",
-        "https://github.com/modelcontextprotocol/typescript-sdk/pull/2887",
-        "https://github.com/modelcontextprotocol/typescript-sdk/releases/tag/v2.2.0",
-        "https://github.com/modelcontextprotocol/typescript-sdk/security/advisories/GHSA-6qxp-vccf-f47h"
-      ],
-      "sources": [
-        "github",
-        "osv"
-      ],
-      "advisoryType": "reviewed",
-      "projectIds": [
-        "mcp-typescript-sdk"
-      ]
-    },
-    {
-      "id": "GHSA-fmmv-w9g8-j3gc",
-      "ghsaId": "GHSA-fmmv-w9g8-j3gc",
-      "cveId": "CVE-2026-109527",
-      "aliases": [
-        "CVE-2026-109527"
-      ],
-      "title": "HTTP server transports and OAuth endpoints read request bodies with no size limit",
-      "summary": "HTTP server transports and OAuth endpoints read request bodies with no size limit",
-      "details": "### Summary\nIn affected versions, an MCP server built with this SDK read the whole body of every HTTP request into memory before checking its size. One large request grew the process's memory by two to three times the size of the body, so a client that could reach the server over HTTP could exhaust its memory and take it offline, repeatedly. No credentials are needed against the OAuth endpoints, or against a server that does not require authentication (the default).\n\n### Am I affected?\nYes, if clients you do not fully trust can reach your server over HTTP and it runs:\n\n- 1.x before 1.29.1, or\n- 2.0.0 or 2.0.1.\n\nThe limit arrived in two steps:\n\n- 1.29.0 and 2.0.0 added a 4 MiB limit to the Streamable HTTP endpoint only.\n- 1.29.1 and 2.1.0 extended it to the SSE transport's message endpoint and the OAuth authorization server routes (`/token`, `/register`, `/revoke`, `/authorize`).\n\nNot affected:\n\n- servers that only use the stdio transport\n- MCP clients\n- deployments behind a reverse proxy or gateway that already caps request body size\n\n### Fix\nUpgrade to `mcp` 1.29.1 (1.x) or 2.1.0 (2.x) or later. There is no fixed 2.0.x release.\n\nEvery HTTP endpoint the SDK provides then reads the body through one shared limit (default 4 MiB) and answers `413` as soon as a request declares or streams more than that, before any parsing.\n\nIf your clients send single messages larger than 4 MiB, raise the limit with `max_request_body_size=`:\n\n- 1.x: `FastMCP(..., max_request_body_size=...)`\n- 2.x: `MCPServer.run()`, `streamable_http_app()`, `sse_app()`\n- or `StreamableHTTPSessionManager` / `SseServerTransport` when you construct them yourself\n\nCode that drives `StreamableHTTPServerTransport` directly, without the session manager, does not get the limit and should bound request bodies itself. If you cannot upgrade yet, cap request body size in a reverse proxy or ASGI middleware in front of the server.",
-      "severity": "high",
-      "cvssScore": 7.5,
-      "cvssVector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
-      "publishedAt": "2026-09-30T20:53:39Z",
-      "updatedAt": "2026-10-14T17:40:54Z",
-      "withdrawnAt": null,
-      "whatToDo": "Upgrade to a patched release:\n- mcp (PyPI) to 1.29.1 or later. Affected versions: < 1.29.1.\n- mcp (PyPI) to 2.1.0 or later. Affected versions: >= 2.0.0, < 2.1.0.",
-      "affected": [
-        {
-          "projectId": "mcp-python-sdk",
-          "ecosystem": "PyPI",
-          "packageName": "mcp",
-          "vulnerableRange": "< 1.29.1",
-          "fixedVersion": "1.29.1"
-        },
-        {
-          "projectId": "mcp-python-sdk",
-          "ecosystem": "PyPI",
-          "packageName": "mcp",
-          "vulnerableRange": ">= 2.0.0, < 2.1.0",
-          "fixedVersion": "2.1.0"
-        }
-      ],
-      "references": [
-        "https://github.com/modelcontextprotocol/python-sdk/security/advisories/GHSA-fmmv-w9g8-j3gc"
-      ],
-      "sources": [
-        "github"
-      ],
-      "advisoryType": null,
-      "projectIds": [
-        "mcp-python-sdk"
-      ]
-    },
-    {
-      "id": "GHSA-84m7-p3x7-pcfv",
-      "ghsaId": "GHSA-84m7-p3x7-pcfv",
-      "cveId": "CVE-2026-59951",
-      "aliases": [
-        "CVE-2026-59951"
-      ],
-      "title": "MCP Python SDK: Unbounded Session Accumulation in StreamableHTTP Transport Enables Resource Exhaustion",
-      "summary": "MCP Python SDK: Unbounded Session Accumulation in StreamableHTTP Transport Enables Resource Exhaustion",
-      "details": "### Summary\nIn affected versions, a Streamable HTTP server in stateful mode (the default) never reclaimed session state:\n\n- sessions did not expire;\n- a client `DELETE` ended the session but left its entry registered;\n- a session whose first request was refused stayed registered with a running task.\n\nEach session also kept its parsed `initialize` parameters, and the number of sessions was unlimited. A client that could reach the endpoint could grow server memory without bound using ordinary short requests; only a restart reclaimed it.\n\n### Am I affected?\nYes, if you serve MCP over Streamable HTTP in stateful mode and clients you do not fully trust can reach the endpoint. Stateful mode is the default for:\n\n- `FastMCP` (1.x)\n- `MCPServer` and `Server.streamable_http_app()` (2.x)\n- `StreamableHTTPSessionManager`\n\nAffected versions: 1.8.0 through 1.29.1, and 2.0.0 through 2.1.1.\n\nNot affected:\n\n- servers on 1.12.0 or later passing `stateless_http=True` (no sessions are kept)\n- servers using only the stdio or SSE transports\n\nAuthentication limits who can open sessions, not how many a token holder can open.\n\n### Fix\nUpgrade to `mcp` 1.30.0 (1.x) or 2.2.0 (2.x) or later. In those versions:\n\n- a session with no request in flight for `session_idle_timeout` seconds (default 1800) is closed and its ID then answers `404`; open streams and in-progress requests keep it alive;\n- at most `max_sessions` sessions exist at once (default 10000); a request that would open another is answered `503`;\n- a session is discarded as soon as it ends, whether by `DELETE`, expiry, or a refused opening request.\n\nBoth settings are keyword arguments on `FastMCP(...)` (1.x), `MCPServer.run()` / `streamable_http_app()` (2.x) and `StreamableHTTPSessionManager`; `None` disables them.\n\nThis bounds retention rather than eliminating it: a live session still holds its `initialize` parameters (up to roughly twice the 4 MiB body limit), and an `initialize` with invalid parameters still opens a session that expires like any other. On a small host, lower `session_idle_timeout`, `max_sessions` and `max_request_body_size` to fit.\n\nIf you cannot upgrade yet, pass `stateless_http=True` (1.12.0 or later) where you need no per-session state, or restrict who can reach the endpoint.",
-      "severity": "medium",
-      "cvssScore": 7.5,
-      "cvssVector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
-      "publishedAt": "2026-09-30T20:53:30Z",
-      "updatedAt": "2026-10-15T20:30:08.565001Z",
-      "withdrawnAt": null,
-      "whatToDo": "Upgrade to a patched release:\n- mcp (PyPI) to 1.30.0 or later. Affected versions: >= 1.8.0, < 1.30.0.\n- mcp (PyPI) to 2.2.0 or later. Affected versions: >= 2.0.0, < 2.2.0.",
-      "affected": [
-        {
-          "projectId": "mcp-python-sdk",
-          "ecosystem": "PyPI",
-          "packageName": "mcp",
-          "vulnerableRange": ">= 1.8.0, < 1.30.0",
-          "fixedVersion": "1.30.0"
-        },
-        {
-          "projectId": "mcp-python-sdk",
-          "ecosystem": "PyPI",
-          "packageName": "mcp",
-          "vulnerableRange": ">= 2.0.0, < 2.2.0",
-          "fixedVersion": "2.2.0"
-        }
-      ],
-      "references": [
-        "https://github.com/advisories/GHSA-84m7-p3x7-pcfv",
-        "https://github.com/modelcontextprotocol/python-sdk/commit/92120b4b0f50385af096592d7cee932fc1d994e7",
-        "https://github.com/modelcontextprotocol/python-sdk/commit/d2290ca3434731b68ea3e2270bc06a6e6575931b",
-        "https://github.com/modelcontextprotocol/python-sdk/pull/3395",
-        "https://github.com/modelcontextprotocol/python-sdk/pull/3426",
-        "https://github.com/modelcontextprotocol/python-sdk/releases/tag/v1.30.0",
-        "https://github.com/modelcontextprotocol/python-sdk/releases/tag/v2.2.0",
-        "https://github.com/modelcontextprotocol/python-sdk/security/advisories/GHSA-84m7-p3x7-pcfv",
-        "https://nvd.nist.gov/vuln/detail/CVE-2026-59951"
-      ],
-      "sources": [
-        "github",
-        "osv"
-      ],
-      "advisoryType": "reviewed",
-      "projectIds": [
-        "mcp-python-sdk"
-      ]
-    },
-    {
-      "id": "GHSA-hhww-mrg2-969h",
-      "ghsaId": "GHSA-hhww-mrg2-969h",
-      "cveId": null,
-      "aliases": [],
-      "title": "LiteLLM vulnerable to reflected XSS in /sso/debug/callback",
-      "summary": "LiteLLM vulnerable to reflected XSS in /sso/debug/callback",
-      "details": "### Summary\r\n\r\nThe `/sso/debug/callback` endpoint reflected identity-provider-controlled fields into an inline `<script>` block via `json.dumps`, which escapes JSON string syntax but not HTML context characters such as `</script>`. An IdP-returned string field containing `</script>` (for example a user-editable display name) closed the script block and executed attacker JavaScript in the proxy's origin.\r\n\r\n### Impact\r\n\r\nReflected XSS on the LiteLLM proxy origin. The route required no authentication, so an attacker with an account on the configured IdP whose claims pass such strings through verbatim could complete the SSO flow themselves and deliver the resulting callback URL to a logged-in proxy admin. Scripts executing in the proxy origin can read the dashboard session cookie and act with the victim's privileges, up to full admin account takeover.",
-      "severity": "medium",
-      "cvssScore": 6.8,
-      "cvssVector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:N",
-      "publishedAt": "2026-09-30T12:49:29Z",
-      "updatedAt": "2026-12-06T02:11:18.450815Z",
-      "withdrawnAt": null,
-      "whatToDo": "Upgrade to a patched release:\n- litellm (PyPI) to 1.85.0 or later. Affected versions: >= 1.65.5, < 1.85.0.",
-      "affected": [
-        {
-          "projectId": "litellm",
-          "ecosystem": "PyPI",
-          "packageName": "litellm",
-          "vulnerableRange": ">= 1.65.5, < 1.85.0",
-          "fixedVersion": "1.85.0"
-        }
-      ],
-      "references": [
-        "https://github.com/BerriAI/litellm/commit/13a193367f0ae2e7e8b29913e0d23a32d3bb0457",
-        "https://github.com/BerriAI/litellm/pull/27498",
-        "https://github.com/BerriAI/litellm/releases/tag/v1.85.0",
-        "https://github.com/BerriAI/litellm/security/advisories/GHSA-hhww-mrg2-969h",
-        "https://github.com/advisories/GHSA-hhww-mrg2-969h"
       ],
       "sources": [
         "github",
