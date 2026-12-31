@@ -1,8 +1,218 @@
 {
-  "generatedAt": "2026-12-30T11:21:55.993Z",
+  "generatedAt": "2026-12-31T11:22:08.404Z",
   "lookbackDays": 90,
-  "windowStart": "2026-10-01T11:21:55.993Z",
+  "windowStart": "2026-10-02T11:22:08.404Z",
   "advisories": [
+    {
+      "id": "GHSA-p599-486r-7964",
+      "ghsaId": "GHSA-p599-486r-7964",
+      "cveId": null,
+      "aliases": [],
+      "title": "Headers with invalid UTF-8 are hidden from CEL expressions",
+      "summary": "Headers with invalid UTF-8 are hidden from CEL expressions",
+      "details": "## Summary\r\n\r\nIf any value of a request header was not valid UTF-8, the header was missing from `request.headers` in CEL expressions, but was still sent to the backend. Thiscould be used to bypass authorization rules that reject requests containing a header.\r\n\r\n## Example\r\n\r\nThis rule should reject any request with an `x-skip` header:\r\n\r\n```yaml\r\nauthorization:\r\n  rules:\r\n  - '!(\"x-skip\" in request.headers)'\r\n```\r\n\r\nA client could bypass it by sending a second `x-skip` header containing an invalid byte, such as `0xFF`. The rule would see no `x-skip` header, and the backend would receive both.\r\n\r\n## Am I impacted?\r\n\r\nYou may be impacted if you have CEL rules that reject requests based on a header being present or having a certain value. Rules that require a header to have a specific value are not impacted.\r\n\r\n## Fix details\r\n\r\nHeaders with invalid UTF-8 are now visible to CEL expressions, with invalid bytes replaced by `U+FFFD`.",
+      "severity": "medium",
+      "cvssScore": 6.5,
+      "cvssVector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:L/A:N",
+      "publishedAt": "2026-12-30T18:23:24Z",
+      "updatedAt": "2026-12-30T18:23:24Z",
+      "withdrawnAt": null,
+      "whatToDo": "Upgrade to a patched release:\n- agentgateway/agentgateway (GitHub) to v1.9.0 or later. Affected versions: < v1.9.0.",
+      "affected": [
+        {
+          "projectId": "agentgateway",
+          "ecosystem": "GitHub",
+          "packageName": "agentgateway/agentgateway",
+          "vulnerableRange": "< v1.9.0",
+          "fixedVersion": "v1.9.0"
+        }
+      ],
+      "references": [
+        "https://github.com/agentgateway/agentgateway/security/advisories/GHSA-p599-486r-7964"
+      ],
+      "sources": [
+        "github"
+      ],
+      "advisoryType": null,
+      "projectIds": [
+        "agentgateway"
+      ]
+    },
+    {
+      "id": "GHSA-4vgj-v936-6fc8",
+      "ghsaId": "GHSA-4vgj-v936-6fc8",
+      "cveId": null,
+      "aliases": [],
+      "title": "Memory exhaustion when translating LLM requests",
+      "summary": "Memory exhaustion when translating LLM requests",
+      "details": "## Summary\r\n\r\nAgentgateway translates LLM requests between provider formats. In some cases the translated request could be far larger than the original, with no limit. A small request could use large amounts of memory and potentially crash (OOM) the gateway or use excessive CPU.\r\n\r\n## Am I impacted?\r\n\r\nYou may be impacted if untrusted clients can send LLM requests that agentgateway translates to another provider's format, such as OpenAI requests sent to Gemini, Vertex, or Bedrock. \r\n\r\nIf you require authentication, only authenticated clients can trigger this.\r\n\r\n## Details\r\n\r\nTranslation now has a number of safeguards to prevent these issues and future issues like this, including limits on how much a request can grow.",
+      "severity": "medium",
+      "cvssScore": 6.5,
+      "cvssVector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H",
+      "publishedAt": "2026-12-30T18:23:21Z",
+      "updatedAt": "2026-12-30T18:23:21Z",
+      "withdrawnAt": null,
+      "whatToDo": "Upgrade to a patched release:\n- agentgateway/agentgateway (GitHub) to v1.9.0 or later. Affected versions: < v1.9.0.",
+      "affected": [
+        {
+          "projectId": "agentgateway",
+          "ecosystem": "GitHub",
+          "packageName": "agentgateway/agentgateway",
+          "vulnerableRange": "< v1.9.0",
+          "fixedVersion": "v1.9.0"
+        }
+      ],
+      "references": [
+        "https://github.com/agentgateway/agentgateway/security/advisories/GHSA-4vgj-v936-6fc8"
+      ],
+      "sources": [
+        "github"
+      ],
+      "advisoryType": null,
+      "projectIds": [
+        "agentgateway"
+      ]
+    },
+    {
+      "id": "GHSA-whx2-22m8-f79h",
+      "ghsaId": "GHSA-whx2-22m8-f79h",
+      "cveId": null,
+      "aliases": [],
+      "title": "Localhost admin interface accepts requests from websites (DNS rebinding)",
+      "summary": "Localhost admin interface accepts requests from websites (DNS rebinding)",
+      "details": "## Summary\r\n\r\nThe Agentgateway admin interface listens on `localhost:15000` by default and has no authentication, as it is only intended to be reached from the local machine.\r\n\r\nIf a user runs Agentgateway on the same machine as their browser, a malicious website they visit could, in some circumstances, send requests to it.\r\n\r\n## Details\r\n\r\nThere are two ways a website could do this:\r\n\r\n**Cross-origin requests:** this allows a browser to send a request, though it cannot read it. This is [blocked by modern browsers](https://developer.chrome.com/blog/local-network-access) in most cases.\r\n\r\n**DNS rebinding.** An attacker can serve a page from `attacker.example.com`, then later change its DNS record to `127.0.0.1`. The browser treats Agentgateway as part of the attacker's website, CORS defenses are limited. [Local network access](https://developer.chrome.com/blog/local-network-access) restrictions still greatly limit this in practice.\r\n\r\nIn Agentgateway v1.9, we have applied the following protections:\r\n* The generated default configuration binds the UI to localhost only by default. Note: this is only to reduce the access surface before a user adds authentication to the UI; users are always recommended to add authentication. Existing users, who wish to continue to run without authentication, can pick up these changes manually:\r\n```yaml\r\n gateways:\r\n    default:\r\n      port: 4000\r\n      bindAddress: 127.0.0.1 # New: bind to only localhost\r\n  ui:\r\n    gateways: default\r\n    hostnames: [localhost, 127.0.0.1] # New: allow requests only from localhost hostname\r\n```\r\n* Requests to the admin interface must come from `localhost`.\r\n\r\n\r\n\r\n## Impact\r\n\r\nA successful cross-origin attack could shut down the proxy or change its log level. A successful DNS rebinding attack could read and modify the configuration which can be used to run commands as the user running Agentgateway.\r\n\r\nDue to browser protections, we consider this difficult to exploit in practice and mostly consider this a defense-in-depth patch.\r\n\r\n### Am I impacted?\r\n\r\nAll described issues can only occur when a browser runs in the same machine/network as Agentgateway itself; typical server or Kubernetes deployments are not impacted.\r\n\r\n## Impacted versions\r\n\r\nThis issue is fixed in Agentgateway v1.9.0. All previous versions are impacted.",
+      "severity": "medium",
+      "cvssScore": null,
+      "cvssVector": null,
+      "publishedAt": "2026-12-30T18:23:19Z",
+      "updatedAt": "2026-12-30T18:23:19Z",
+      "withdrawnAt": null,
+      "whatToDo": "Upgrade to a patched release:\n- agentgateway/agentgateway (GitHub) to v1.9.0 or later. Affected versions: < v1.9.0.",
+      "affected": [
+        {
+          "projectId": "agentgateway",
+          "ecosystem": "GitHub",
+          "packageName": "agentgateway/agentgateway",
+          "vulnerableRange": "< v1.9.0",
+          "fixedVersion": "v1.9.0"
+        }
+      ],
+      "references": [
+        "https://github.com/agentgateway/agentgateway/security/advisories/GHSA-whx2-22m8-f79h"
+      ],
+      "sources": [
+        "github"
+      ],
+      "advisoryType": null,
+      "projectIds": [
+        "agentgateway"
+      ]
+    },
+    {
+      "id": "GHSA-63x3-fjm6-xf2h",
+      "ghsaId": "GHSA-63x3-fjm6-xf2h",
+      "cveId": null,
+      "aliases": [],
+      "title": "CEL `map` and `filter` on large lists can cause excessive CPU usage",
+      "summary": "CEL `map` and `filter` on large lists can cause excessive CPU usage",
+      "details": "## Summary\r\n\r\nThe CEL `map` and `filter` functions took time quadratic to the size of the list.\r\n\r\nIf an expression uses these on a list from the request, such as LLM messages, a client can send a request with a very large list to consume excessive CPU. Multiple requests can make the Gateway unresponsive.\r\n\r\n## Am I impacted?\r\n\r\nYou are potentially impacted if **all** of the following apply:\r\n\r\n* You have a CEL expression using `map` or `filter` on a list controlled by the client, such as `llm.prompt` or `json(request.body)`.\r\n* An untrusted client can send requests that evaluate this expression.\r\n\r\nIf your routes require authentication, only authenticated clients can typically trigger this.\r\n\r\n## Impacted versions\r\n\r\nThis issue is fixed in Agentgateway v1.9.0. All previous versions are impacted.",
+      "severity": "medium",
+      "cvssScore": 5.3,
+      "cvssVector": "CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:N/I:N/A:H",
+      "publishedAt": "2026-12-30T18:23:16Z",
+      "updatedAt": "2026-12-30T18:23:16Z",
+      "withdrawnAt": null,
+      "whatToDo": "Upgrade to a patched release:\n- agentgateway/agentgateway (GitHub) to v1.9.0 or later. Affected versions: < v1.9.0.",
+      "affected": [
+        {
+          "projectId": "agentgateway",
+          "ecosystem": "GitHub",
+          "packageName": "agentgateway/agentgateway",
+          "vulnerableRange": "< v1.9.0",
+          "fixedVersion": "v1.9.0"
+        }
+      ],
+      "references": [
+        "https://github.com/agentgateway/agentgateway/security/advisories/GHSA-63x3-fjm6-xf2h"
+      ],
+      "sources": [
+        "github"
+      ],
+      "advisoryType": null,
+      "projectIds": [
+        "agentgateway"
+      ]
+    },
+    {
+      "id": "GHSA-8x46-3gfc-q3r7",
+      "ghsaId": "GHSA-8x46-3gfc-q3r7",
+      "cveId": null,
+      "aliases": [],
+      "title": "Duplicate multipart `model` fields can bypass model restrictions",
+      "summary": "Duplicate multipart `model` fields can bypass model restrictions",
+      "details": "## Summary\r\n\r\nSome LLM requests, such as audio transcriptions, send the `model` as a multipart form field.\r\nIf a request had multiple `model` fields, Agentgateway used the first one for authorization and routing, but forwarded all of them to the provider.\r\nIf the provider uses a different one, a client could use a model they are not authorized to use.\r\n\r\n## Am I impacted?\r\n\r\nYou are potentially impacted if **all** of the following apply:\r\n\r\n* You restrict which models clients can use, such as with `allowedModels` on an API key.\r\n* You expose endpoints that use multipart requests, such as `/v1/audio/transcriptions`.\r\n* The restricted model is available from the same provider with the same credentials.\r\n* Agentgateway does not override the model sent to the provider.\r\n* The provider does not use the same field as Agentgateway. Our testing suggests OpenAI does this for some requests but not others.\r\n\r\nJSON requests are not affected.\r\n\r\n## Impacted versions\r\n\r\nThis issue is fixed in Agentgateway v1.9.0, which rejects requests with multiple `model` fields.",
+      "severity": "medium",
+      "cvssScore": 4.3,
+      "cvssVector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:L/A:N",
+      "publishedAt": "2026-12-30T18:23:11Z",
+      "updatedAt": "2026-12-30T18:23:11Z",
+      "withdrawnAt": null,
+      "whatToDo": "Upgrade to a patched release:\n- agentgateway/agentgateway (GitHub) to v1.9.0 or later. Affected versions: < v1.9.0.",
+      "affected": [
+        {
+          "projectId": "agentgateway",
+          "ecosystem": "GitHub",
+          "packageName": "agentgateway/agentgateway",
+          "vulnerableRange": "< v1.9.0",
+          "fixedVersion": "v1.9.0"
+        }
+      ],
+      "references": [
+        "https://github.com/agentgateway/agentgateway/security/advisories/GHSA-8x46-3gfc-q3r7"
+      ],
+      "sources": [
+        "github"
+      ],
+      "advisoryType": null,
+      "projectIds": [
+        "agentgateway"
+      ]
+    },
+    {
+      "id": "GHSA-fxw6-5qrw-g5f9",
+      "ghsaId": "GHSA-fxw6-5qrw-g5f9",
+      "cveId": null,
+      "aliases": [],
+      "title": "GCP credentials in a Secret can read files from the Gateway",
+      "summary": "GCP credentials in a Secret can read files from the Gateway",
+      "details": "# Summary\r\n\r\nAn `AgentgatewayPolicy` or `AgentgatewayBackend` can use GCP credentials from a Secret with `auth.gcp.secretRef`.\r\nGCP credentials of type `external_account` can reference a local file, which is read and sent to a configurable `token_url`.\r\nAgentgateway did not restrict this, so a user in one namespace could read files from a shared Gateway.\r\n\r\n## Am I impacted?\r\n\r\nThis issue is a namespace boundary limitation, and requires a user in one namespace to author configurations to escalate privileges for another namespace.\r\n\r\n**There is no remotely exploitable** surface.\r\n\r\nIf your environment is not concerned about multi-tenant insider threats, you are not impacted. Standalone deployments are not impacted.\r\n\r\nYou are potentially impacted if **all** of the following apply:\r\n\r\n* Mutually untrusted users administer different Kubernetes namespaces.\r\n* An attacker can create a Secret, and an AgentgatewayBackend or AgentgatewayPolicy.\r\n* An attacker can attach a route to a Gateway shared with other namespaces.\r\n\r\n## Affected versions\r\n\r\nThis issue is resolved in v1.9.0 and later.",
+      "severity": "medium",
+      "cvssScore": 6.5,
+      "cvssVector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:N/A:N",
+      "publishedAt": "2026-12-30T18:23:08Z",
+      "updatedAt": "2026-12-30T18:23:08Z",
+      "withdrawnAt": null,
+      "whatToDo": "Upgrade to a patched release:\n- agentgateway/agentgateway (GitHub) to v1.9.0 or later. Affected versions: < v1.9.0.",
+      "affected": [
+        {
+          "projectId": "agentgateway",
+          "ecosystem": "GitHub",
+          "packageName": "agentgateway/agentgateway",
+          "vulnerableRange": "< v1.9.0",
+          "fixedVersion": "v1.9.0"
+        }
+      ],
+      "references": [
+        "https://github.com/agentgateway/agentgateway/security/advisories/GHSA-fxw6-5qrw-g5f9"
+      ],
+      "sources": [
+        "github"
+      ],
+      "advisoryType": null,
+      "projectIds": [
+        "agentgateway"
+      ]
+    },
     {
       "id": "GHSA-pxr3-rp8r-v728",
       "ghsaId": "GHSA-pxr3-rp8r-v728",
@@ -3615,14 +3825,14 @@
       "aliases": [
         "CVE-2026-15978"
       ],
-      "title": "Unauthenticated model weight exfiltration and tampering through distributed weight-transfer endpoints (CVE-2026-15978)",
-      "summary": "Unauthenticated model weight exfiltration and tampering through distributed weight-transfer endpoints (CVE-2026-15978)",
+      "title": "SGLang: Unauthenticated model weight exfiltration and tampering through distributed weight-transfer endpoints (CVE-2026-15978)",
+      "summary": "SGLang: Unauthenticated model weight exfiltration and tampering through distributed weight-transfer endpoints (CVE-2026-15978)",
       "details": "### Summary\n\nSGLang's weight-transfer endpoints let an HTTP caller do two things:\n\n- enroll an address it controls as a member of the distributed process group, and then have the server broadcast every model weight to it;\n- push weights into the served model.\n\nBefore 1.0.0 these endpoints needed no credential on servers started without API keys (the default), so anyone who could reach the HTTP port could use them.\n\nCVE-2026-15978 covers weight disclosure through the two broadcast endpoints. This advisory also covers related access to read and replace weights through three other endpoints fixed in the same release, which is why it includes an integrity impact.\n\n### Details\n\nAffected endpoints:\n\n- `/init_weights_send_group_for_remote_instance` and `/send_weights_to_remote_instance` (from 0.5.3rc0; first stable release 0.5.3), which broadcast the weights to the enrolled address;\n- `/init_weights_update_group`, `/update_weights_from_distributed` and `/get_weights_by_name` (from 0.4.0), which read or replace weights.\n\nThey cross from the HTTP control plane into the `torch.distributed` model-management plane.\n\n### Impact\n\n- Theft of proprietary model weights.\n- Silent replacement of weights to change model behaviour.\n\nBoth apply on servers reachable without API keys.\n\n### Patches\n\nFixed in **1.0.0** (#49895, #49896). These routes now require `--admin-api-key` and are refused with 403 when no admin key is configured.\n\n### Workarounds\n\n- Restrict these routes to trusted administrators at the network boundary or a reverse proxy. If you use an admin key on an affected release, also block untrusted access to both `/server_info` and `/get_server_info`, which disclose it before 1.0.0 (CVE-2026-15977), and rotate any keys that may have been exposed. Do not rely on API keys alone.",
       "severity": "critical",
       "cvssScore": 9.1,
       "cvssVector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N",
       "publishedAt": "2026-12-16T08:37:59Z",
-      "updatedAt": "2026-12-16T08:37:59Z",
+      "updatedAt": "2026-12-30T22:00:04.101066Z",
       "withdrawnAt": null,
       "whatToDo": "Upgrade to a patched release:\n- sglang (PyPI) to 1.0.0 or later. Affected versions: >= 0.4.0, < 1.0.0.",
       "affected": [
@@ -3635,12 +3845,16 @@
         }
       ],
       "references": [
-        "https://github.com/sgl-project/sglang/security/advisories/GHSA-cpqq-22v3-2wfm"
+        "https://github.com/advisories/GHSA-cpqq-22v3-2wfm",
+        "https://github.com/sgl-project/sglang/security/advisories/GHSA-cpqq-22v3-2wfm",
+        "https://nvd.nist.gov/vuln/detail/CVE-2026-15978",
+        "https://thoughts.apoorvdayal.com/posts/sglang-disclosures"
       ],
       "sources": [
-        "github"
+        "github",
+        "osv"
       ],
-      "advisoryType": null,
+      "advisoryType": "reviewed",
       "projectIds": [
         "sglang"
       ]
@@ -3689,14 +3903,14 @@
       "aliases": [
         "CVE-2026-15977"
       ],
-      "title": "`/server_info` discloses the configured API keys (CVE-2026-15977)",
-      "summary": "`/server_info` discloses the configured API keys (CVE-2026-15977)",
+      "title": "SGLang: `/server_info` discloses the configured API keys (CVE-2026-15977)",
+      "summary": "SGLang: `/server_info` discloses the configured API keys (CVE-2026-15977)",
       "details": "### Summary\n\nSGLang's `/server_info` and deprecated `/get_server_info` endpoints returned sensitive configuration values, including API keys and, when configured, the SSL key-file password.\n\nFrom 0.5.20, the response also included the original launch command, which could contain these credentials.\n\nDepending on the server configuration, clients could obtain credentials that granted them additional privileges.\n\nThis is CVE-2026-15977. CVE-2026-105245 also covers this issue.\n\n### Impact\n\nDisclosure of an admin key could give a client control over weight updates, LoRA loading, profiling and logging.\n\n### Patches\n\n**1.0.0** is the first release to redact these credentials from server-info responses (#48518). It replaces secret values with `<redacted>`, including where they appear in the launch command.\n\n### Workarounds\n\n- Block `/server_info` and `/get_server_info` at a reverse proxy.\n- If native gRPC is enabled, restrict its port (`--grpc-port` or `SGLANG_GRPC_PORT`) to trusted clients. Blocking the HTTP routes alone does not cover `GetServerInfo`.\n- Rotate keys and passwords that may have been exposed.\n\n### Credits\n\nReported by udolemi together with the other researchers credited on this advisory.",
       "severity": "high",
       "cvssScore": 7.5,
       "cvssVector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N",
       "publishedAt": "2026-12-16T08:14:13Z",
-      "updatedAt": "2026-12-16T08:14:13Z",
+      "updatedAt": "2026-12-30T21:56:04.490607Z",
       "withdrawnAt": null,
       "whatToDo": "Upgrade to a patched release:\n- sglang (PyPI) to 1.0.0 or later. Affected versions: >= 0.5.8, < 1.0.0.",
       "affected": [
@@ -3709,12 +3923,16 @@
         }
       ],
       "references": [
-        "https://github.com/sgl-project/sglang/security/advisories/GHSA-r8xv-p3w3-58q4"
+        "https://github.com/advisories/GHSA-r8xv-p3w3-58q4",
+        "https://github.com/sgl-project/sglang/security/advisories/GHSA-r8xv-p3w3-58q4",
+        "https://nvd.nist.gov/vuln/detail/CVE-2026-15977",
+        "https://thoughts.apoorvdayal.com/posts/sglang-disclosures"
       ],
       "sources": [
-        "github"
+        "github",
+        "osv"
       ],
-      "advisoryType": null,
+      "advisoryType": "reviewed",
       "projectIds": [
         "sglang"
       ]
@@ -4665,12 +4883,12 @@
       ],
       "title": "SafeUnpickler allowlist bypass allows remote code execution (CVE-2026-15969)",
       "summary": "SafeUnpickler allowlist bypass allows remote code execution (CVE-2026-15969)",
-      "details": "### Summary\r\n\r\nSGLang 0.5.4.post1 introduced `SafeUnpickler` to mitigate CVE-2025-10164 (unsafe pickle deserialization of serialized tensor data sent to the weight-update API). Its checks could be bypassed. A crafted payload in the serialized tensor data of `/update_weights_from_tensor`, or of `/load_lora_adapter_from_tensors` when LoRA is enabled, executes arbitrary code in the server process.\r\n\r\nVersions before 0.5.4.post1 have no `SafeUnpickler` and are affected by CVE-2025-10164 itself. This advisory covers the incomplete fix.\r\n\r\n### Details\r\n\r\n`MultiprocessingSerializer.deserialize` decodes the serialized tensor data with `SafeUnpickler`. Before 0.5.21, `SafeUnpickler` accepted any global under a set of module prefixes (for example `builtins.`, `operator.`, `functools.` and `torch.`), minus a short deny list. A payload could resolve callables the deny list did not name, for example a nested `torch.load(..., weights_only=False)`, and chain them into code execution.\r\n\r\nTwo routes reach the vulnerable code:\r\n\r\n- `/update_weights_from_tensor`, in all affected versions.\r\n- `/load_lora_adapter_from_tensors`, added in 0.5.8. It only processes tensor data when the server runs with `--enable-lora`.\r\n\r\nWho can call them depends on the version and the keys configured:\r\n\r\n- **0.5.4.post1–0.5.7:** only `--api-key` exists. If it is set, every route requires it. If not, both routes are open to anyone who can reach the HTTP port.\r\n- **0.5.8–0.5.20, `/update_weights_from_tensor`:** the route is `ADMIN_OPTIONAL`. It requires `--admin-api-key` if set, otherwise `--api-key` if set, otherwise no key.\r\n- **0.5.8–0.5.20, `/load_lora_adapter_from_tensors`:** the route follows the normal rules. It requires `--api-key` if set, otherwise no key, even when `--admin-api-key` is set. With both keys set, the regular API key is enough.\r\n\r\n### Impact\r\n\r\nRemote code execution as the SGLang server user. Anyone who can reach the HTTP port can exploit it on servers without API keys. Depending on the version and keys configured (see above), holders of the regular API key can also exploit it.\r\n\r\n### Patches\r\n\r\nFixed in **0.5.21**:\r\n\r\n- `SafeUnpickler` now allows only an exact set of `(module, name)` pairs (#39858, #40259);\r\n- `torch.storage._load_from_bytes` is redirected to a `weights_only=True` load.\r\n\r\nAs a separate safeguard, 1.0.0 requires `--admin-api-key` for both routes and refuses them when no admin key is configured (#49896).\r\n\r\n### Workarounds\r\n\r\nIf you cannot upgrade:\r\n\r\n- At the reverse proxy, block `/update_weights_from_tensor` and `/load_lora_adapter_from_tensors` if you don't use them. If you need them, allow them only for trusted administrators.\r\n- Make sure clients cannot reach the SGLang backend port directly (bind it to `127.0.0.1` or firewall it), so the proxy rules cannot be bypassed.\r\n- Don't enable LoRA (`--enable-lora`) unless you need it.\r\n- As an additional precaution, set `--api-key` and `--admin-api-key`. On 0.5.8–0.5.20 this does not stop holders of the regular API key from using the LoRA tensor route.",
+      "details": "### Summary\r\n\r\nSGLang 0.5.4.post1 introduced `SafeUnpickler` to mitigate CVE-2025-10164 (unsafe pickle deserialization of serialized tensor data sent to the weight-update API). Its checks could be bypassed. A crafted payload in the serialized tensor data of `/update_weights_from_tensor`, or of `/load_lora_adapter_from_tensors` when LoRA is enabled, executes arbitrary code in the server process.\r\n\r\nVersions before 0.5.4.post1 have no `SafeUnpickler` and are affected by CVE-2025-10164 itself. This advisory covers the incomplete fix.\r\n\r\nThis advisory covers CVE-2026-15969 (`/load_lora_adapter_from_tensors`) and CVE-2026-86793 (`/update_weights_from_tensor`). Both vulnerabilities arise from the same `SafeUnpickler` allowlist bypass and share the same fix.\r\n\r\n### Details\r\n\r\n`MultiprocessingSerializer.deserialize` decodes the serialized tensor data with `SafeUnpickler`. Before 0.5.21, `SafeUnpickler` accepted any global under a set of module prefixes (for example `builtins.`, `operator.`, `functools.` and `torch.`), minus a short deny list. A payload could resolve callables the deny list did not name, for example a nested `torch.load(..., weights_only=False)`, and chain them into code execution.\r\n\r\nTwo routes reach the vulnerable code:\r\n\r\n- `/update_weights_from_tensor`, in all affected versions.\r\n- `/load_lora_adapter_from_tensors`, added in 0.5.8. It only processes tensor data when the server runs with `--enable-lora`.\r\n\r\nWho can call them depends on the version and the keys configured:\r\n\r\n- **0.5.4.post1–0.5.7:** only `--api-key` exists. If it is set, every route requires it. If not, both routes are open to anyone who can reach the HTTP port.\r\n- **0.5.8–0.5.20, `/update_weights_from_tensor`:** the route is `ADMIN_OPTIONAL`. It requires `--admin-api-key` if set, otherwise `--api-key` if set, otherwise no key.\r\n- **0.5.8–0.5.20, `/load_lora_adapter_from_tensors`:** the route follows the normal rules. It requires `--api-key` if set, otherwise no key, even when `--admin-api-key` is set. With both keys set, the regular API key is enough.\r\n\r\n### Impact\r\n\r\nRemote code execution as the SGLang server user. Anyone who can reach the HTTP port can exploit it on servers without API keys. Depending on the version and keys configured (see above), holders of the regular API key can also exploit it.\r\n\r\n### Patches\r\n\r\nFixed in **0.5.21**:\r\n\r\n- `SafeUnpickler` now allows only an exact set of `(module, name)` pairs (#39858, #40259);\r\n- `torch.storage._load_from_bytes` is redirected to a `weights_only=True` load.\r\n\r\nAs a separate safeguard, 1.0.0 requires `--admin-api-key` for both routes and refuses them when no admin key is configured (#49896).\r\n\r\n### Workarounds\r\n\r\nIf you cannot upgrade:\r\n\r\n- At the reverse proxy, block `/update_weights_from_tensor` and `/load_lora_adapter_from_tensors` if you don't use them. If you need them, allow them only for trusted administrators.\r\n- Make sure clients cannot reach the SGLang backend port directly (bind it to `127.0.0.1` or firewall it), so the proxy rules cannot be bypassed.\r\n- Don't enable LoRA (`--enable-lora`) unless you need it.\r\n- As an additional precaution, set `--api-key` and `--admin-api-key`. On 0.5.8–0.5.20 this does not stop holders of the regular API key from using the LoRA tensor route.",
       "severity": "critical",
       "cvssScore": 9.8,
       "cvssVector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
       "publishedAt": "2026-12-14T19:47:00Z",
-      "updatedAt": "2026-12-15T23:34:37Z",
+      "updatedAt": "2026-12-30T20:09:33Z",
       "withdrawnAt": null,
       "whatToDo": "Upgrade to a patched release:\n- sglang (PyPI) to 0.5.21 or later. Affected versions: >= 0.5.4.post1, < 0.5.21.",
       "affected": [
@@ -14504,97 +14722,6 @@
       "advisoryType": null,
       "projectIds": [
         "agentgateway"
-      ]
-    },
-    {
-      "id": "GHSA-g5ff-637f-6q2m",
-      "ghsaId": "GHSA-g5ff-637f-6q2m",
-      "cveId": "CVE-2026-145673",
-      "aliases": [
-        "CVE-2026-145673"
-      ],
-      "title": "LiteLLM: internal_user_viewer arbitrary local file read via `vertex_ai_credentials`",
-      "summary": "LiteLLM: internal_user_viewer arbitrary local file read via `vertex_ai_credentials`",
-      "details": "## Summary\r\n\r\n`/utils/transform_request` builds a provider request from a caller-supplied `request_body`. Before 1.85.0 the proxy's request-body safety check did not look inside `request_body`, so any authenticated user could pass `vertex_credentials` there. 1.85.0 added that check, but the blocklist missed `vertex_ai_credentials`, which the Vertex AI code accepts as the same setting. In both cases a caller-supplied Google `external_account` credential reached the Vertex AI credential loader.\r\n\r\n## Impact\r\n\r\nAny authenticated user, including `internal_user_viewer` (which many deployments grant through SSO), could make the proxy read a local file named in `credential_source.file` and send its contents to an attacker-controlled `token_url`. Reading files such as `/proc/self/environ` can disclose `LITELLM_MASTER_KEY` and provider API keys, which leads to full proxy-admin control. If `GOOGLE_EXTERNAL_ACCOUNT_ALLOW_EXECUTABLES=1` is set in the proxy's environment, the same request can use `credential_source.executable` to run an arbitrary command as the proxy process, which is root in the default Docker image.\r\n\r\n## Remediation\r\n\r\nUpgrade to a patched version. The fix adds the missing alias to the request-body blocklist, so no configuration change is needed once you upgrade. There is no reliable configuration workaround on affected versions.",
-      "severity": "high",
-      "cvssScore": 8.1,
-      "cvssVector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:N",
-      "publishedAt": "2026-10-01T13:57:14Z",
-      "updatedAt": "2026-12-23T23:31:55Z",
-      "withdrawnAt": null,
-      "whatToDo": "Upgrade to a patched release:\n- litellm (PyPI) to 1.88.6 or later. Affected versions: < 1.88.6.\n- litellm (PyPI) to 1.89.7 or later. Affected versions: >= 1.89.0, < 1.89.7.\n- litellm (PyPI) to 1.90.7 or later. Affected versions: >= 1.90.0, < 1.90.7.\n- litellm (PyPI) to 1.91.5 or later. Affected versions: >= 1.91.0, < 1.91.5.\n- litellm (PyPI) to 1.92.2 or later. Affected versions: >= 1.92.0, < 1.92.2.\n- litellm (PyPI) to 1.93.2 or later. Affected versions: >= 1.93.0, < 1.93.2.\n- litellm (PyPI) to 1.94.3 or later. Affected versions: >= 1.94.0, < 1.94.3.\n- litellm (PyPI) to 1.95.0 or later. Affected versions: < 1.95.0.",
-      "affected": [
-        {
-          "projectId": "litellm",
-          "ecosystem": "PyPI",
-          "packageName": "litellm",
-          "vulnerableRange": "< 1.88.6",
-          "fixedVersion": "1.88.6"
-        },
-        {
-          "projectId": "litellm",
-          "ecosystem": "PyPI",
-          "packageName": "litellm",
-          "vulnerableRange": ">= 1.89.0, < 1.89.7",
-          "fixedVersion": "1.89.7"
-        },
-        {
-          "projectId": "litellm",
-          "ecosystem": "PyPI",
-          "packageName": "litellm",
-          "vulnerableRange": ">= 1.90.0, < 1.90.7",
-          "fixedVersion": "1.90.7"
-        },
-        {
-          "projectId": "litellm",
-          "ecosystem": "PyPI",
-          "packageName": "litellm",
-          "vulnerableRange": ">= 1.91.0, < 1.91.5",
-          "fixedVersion": "1.91.5"
-        },
-        {
-          "projectId": "litellm",
-          "ecosystem": "PyPI",
-          "packageName": "litellm",
-          "vulnerableRange": ">= 1.92.0, < 1.92.2",
-          "fixedVersion": "1.92.2"
-        },
-        {
-          "projectId": "litellm",
-          "ecosystem": "PyPI",
-          "packageName": "litellm",
-          "vulnerableRange": ">= 1.93.0, < 1.93.2",
-          "fixedVersion": "1.93.2"
-        },
-        {
-          "projectId": "litellm",
-          "ecosystem": "PyPI",
-          "packageName": "litellm",
-          "vulnerableRange": ">= 1.94.0, < 1.94.3",
-          "fixedVersion": "1.94.3"
-        },
-        {
-          "projectId": "litellm",
-          "ecosystem": "PyPI",
-          "packageName": "litellm",
-          "vulnerableRange": "< 1.95.0",
-          "fixedVersion": "1.95.0"
-        }
-      ],
-      "references": [
-        "https://github.com/BerriAI/litellm/commit/065faf6e695be64a1a367601271839914e4a6621",
-        "https://github.com/BerriAI/litellm/pull/34189",
-        "https://github.com/BerriAI/litellm/releases/tag/v1.95.0",
-        "https://github.com/BerriAI/litellm/security/advisories/GHSA-g5ff-637f-6q2m",
-        "https://github.com/advisories/GHSA-g5ff-637f-6q2m"
-      ],
-      "sources": [
-        "github",
-        "osv"
-      ],
-      "advisoryType": "reviewed",
-      "projectIds": [
-        "litellm"
       ]
     }
   ]
